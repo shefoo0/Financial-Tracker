@@ -1,6 +1,6 @@
 # Budgeting and refinement: research and plan (for review)
 
-Status: **draft for the developer's review. No app code changes until approved.**
+Status: **approved by the developer on 2026-12-20, with the recommended answer to every question in section 11. B0 (look) is in `design/budget/`.**
 Second version (20 Dec 2026). It replaces the first draft on the `claude/budget-plan` branch, which was written
 before accounts, credit cards, Move money and the Pro purchase existed.
 

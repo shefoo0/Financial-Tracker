@@ -61,6 +61,13 @@ Legend: `[ ]` to do · `[~]` in progress · `[x]` done
   - [x] M4.4 Store screenshots: iPhone 6.9-inch set in run 45413350000's artifact (01 setup, 02 recurring form, 03 plan, 04 dashboard, 05 month, 06 settings); the iPhone simulator run's screenshot flow (.maestro-screens/screens.yaml, realistic plan, 6.9-inch) at the end; Google Play phone shots (aspect ≤ 2:1) from the phone or /release-app
   - [x] M4.7 Pre-flight passed (8b71f51, all 12 steps, free + Pro preview walkthroughs); Android free test build android.yml run 45406352340 PASSED (expo-iap compiles; APK built; all 9 Maestro flows passed on the emulator). [x] iPhone simulator run ios-simulator.yml 45413350000 (c729b4a, new Expo build with expo-iap) PASSED: build ok, all 9 Maestro flows + the screenshot flow passed (artifact `moneyplanner-ios-simulator`)
   - Later, at release (needs the developer): upload key, signed AAB, Play closed test, Apple program
+- [~] Budget milestone (plan: research/budgeting-plan.md, approved by the developer 2026-12-20 with the recommended answers: payday period with calendar month as an option, a new Budget tab between Month and Plan, the Free/Pro split in section 7, goal money set aside in the forecast, look first)
+  - [x] B0 Look: mock-ups of 7 screens in light and dark with the real theme tokens (design/budget/mockups.html; PNGs from `node apps/moneyplanner/design/budget/render.mjs`): budget tab, groups further down, category sheet, goals, Home card + Undo, quick add, first-time setup. [ ] Developer approves the look
+  - [ ] B1 Schema v7, backup v4, budget engine, unit tests
+  - [ ] B2 Budget tab, category sheet, setup, rollover
+  - [ ] B3 Home Budget card, quick add, alerts, notes
+  - [ ] B4 Goals + forecast set-aside, Pro items
+  - [ ] B5 Polish, review, QC, listing; pre-flight, Android run, iPhone simulator run, APK
 
 ## Release bar: beat the competition (developer, 2026-11-22)
 Ship only when every row is done. Source: ideas/2026-11-21-similar-modular-finance-forecast.md (competitor complaints).
