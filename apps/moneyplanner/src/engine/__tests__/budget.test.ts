@@ -2,6 +2,7 @@ import {
   budgetAmount,
   budgetPeriodFor,
   carriedInto,
+  categoryHistory,
   emergencyTarget,
   goalProgress,
   goalsThisPeriod,
@@ -219,6 +220,18 @@ describe('periodBudget', () => {
     expect(b.leftToPlan).toBe(1800000);
   });
 
+  it('counts the plan\'s monthly income in a period that has not ended, even before the first payday', () => {
+    // A salary added today (first payday 25 Dec) still funds this period's plan; an ended salary does not.
+    const fresh = paydayInput({ recurring: [rec({ ...salary(25), startDate: '2026-12-20' }), rec({ id: 'old', kind: 'income', categoryId: 'salary', amount: 50000, endDate: '2026-10-31' })] });
+    expect(periodBudget(fresh, today).income).toBe(1800000);
+    // A period that has ended keeps what really came in.
+    const i = paydayInput();
+    expect(periodBudget({ ...fresh }, today, shiftPeriod(budgetPeriodFor(today, i), -1, i)).income).toBe(0);
+    // More income than the plan (a bonus) counts in full.
+    const bonus = paydayInput({ recurring: [salary(25)], transactions: [tx({ kind: 'income', categoryId: 'salary', amount: 500000, date: '2026-12-10' })] });
+    expect(periodBudget(bonus, today).income).toBe(2300000);
+  });
+
   it('leaves out archived categories but still counts what they hold', () => {
     const b = periodBudget(
       paydayInput({ categories: [...CATS, cat('old', { archived: true, monthlyLimit: 5000 })], transactions: [tx({ categoryId: 'old', amount: 3000, date: '2026-12-01' })] }),
@@ -234,6 +247,22 @@ describe('periodBudget', () => {
     expect(next).toMatchObject({ progress: 0, daysLeft: 31 });
     const last = periodBudget(i, today, shiftPeriod(budgetPeriodFor(today, i), -1, i));
     expect(last).toMatchObject({ progress: 1, daysLeft: 0, perDay: 0 });
+  });
+});
+
+describe('categoryHistory', () => {
+  const today = '2026-12-15';
+  it('gives the last 6 periods, oldest first, with what was used and the budget of each', () => {
+    const i = paydayInput({
+      budgets: [{ categoryId: 'groceries', periodStart: '2026-10-25', amount: 150000 }],
+      transactions: [tx({ amount: 90000, date: '2026-11-01' }), tx({ amount: 20000, date: '2026-12-02' }), tx({ kind: 'income', amount: 5000, date: '2026-12-03' })],
+    });
+    const h = categoryHistory('groceries', budgetPeriodFor(today, i), i, today);
+    expect(h.map((p) => p.period.start)).toEqual(['2026-06-25', '2026-07-25', '2026-08-25', '2026-09-25', '2026-10-25', '2026-11-25']);
+    expect(h.map((p) => p.used)).toEqual([0, 0, 0, 0, 90000, 15000]);
+    // The old monthly limit before the first budget row, the row after it.
+    expect(h.map((p) => p.budget)).toEqual([120000, 120000, 120000, 120000, 150000, 150000]);
+    expect(categoryHistory('dining', budgetPeriodFor(today, i), i, today, 2).map((p) => p.budget)).toEqual([null, null]);
   });
 });
 

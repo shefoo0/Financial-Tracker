@@ -245,7 +245,10 @@ export interface PeriodBudget {
   /** What's left a day until the period ends, never below 0. */
   perDay: Fils;
   status: PaceStatus;
-  /** Income in the period (refunds not included). */
+  /**
+   * Income in the period (refunds not included). For a period that has not ended it is at least the plan's monthly
+   * income (recurring income that is still running), so a salary added today counts before its first payday.
+   */
   income: Fils;
   /**
    * Known costs that are not budgets: recurring and planned items without a budgeted category, debt payments and
@@ -351,6 +354,7 @@ export function periodBudget(input: PlanInput, today: ISODate, period: BudgetPer
   const daysLeft =
     compareDates(today, period.end) > 0 ? 0 : compareDates(today, period.start) < 0 ? period.days : diffDays(today, period.end) + 1;
   const goals = goalsThisPeriod(input, today);
+  const income = compareDates(period.end, today) < 0 ? flows.income : Math.max(flows.income, plannedMonthlyIncome(input, period));
 
   const groupRows: GroupBudget[] = groups
     .map((g) => {
@@ -379,12 +383,19 @@ export function periodBudget(input: PlanInput, today: ISODate, period: BudgetPer
     left,
     perDay: daysLeft > 0 ? Math.max(0, Math.floor(left / daysLeft)) : 0,
     status: categories.length === 0 ? 'ok' : paceStatus(available, spent, spent + upcoming, progress),
-    income: flows.income,
+    income,
     bills,
     unbudgetedSpent,
     goals,
-    leftToPlan: flows.income - bills - available - goals,
+    leftToPlan: income - bills - available - goals,
   };
+}
+
+/** Monthly income of the recurring income items that have not ended before the period starts. */
+function plannedMonthlyIncome(input: PlanInput, period: BudgetPeriod): Fils {
+  return input.recurring
+    .filter((r) => r.kind === 'income' && (r.endDate == null || compareDates(r.endDate, period.start) >= 0))
+    .reduce((s, r) => s + monthlyEquivalent(r), 0);
 }
 
 /** Known costs (recurring and planned items) of one category in the period, refunds not included. */
@@ -426,6 +437,30 @@ export function suggestBudget(categoryId: string, period: BudgetPeriod, input: P
     lastPeriod: totals[0],
     average3: withSpend.length === 0 ? null : roundUpTo50(Math.round(totals.reduce((s, t) => s + t, 0) / 3)),
   };
+}
+
+export interface CategoryHistoryPoint {
+  period: BudgetPeriod;
+  /** Spent and known in that period, refunds taken off (never below 0). */
+  used: Fils;
+  /** That period's budget, or null when it had none. */
+  budget: Fils | null;
+}
+
+/** A category's last `n` periods up to and including `period`, oldest first (the bars in the category sheet). */
+export function categoryHistory(categoryId: string, period: BudgetPeriod, input: PlanInput, today: ISODate, n = 6): CategoryHistoryPoint[] {
+  const category = input.categories.find((c) => c.id === categoryId);
+  const out: CategoryHistoryPoint[] = [];
+  for (let i = n - 1; i >= 0; i--) {
+    const p = shiftPeriod(period, -i, input);
+    const f = periodFlows(p, input, today);
+    out.push({
+      period: p,
+      used: Math.max(0, (f.spent.get(categoryId) ?? 0) + (f.upcoming.get(categoryId) ?? 0)),
+      budget: category ? budgetAmount(category, p.start, input.budgets) : null,
+    });
+  }
+  return out;
 }
 
 // ---- Goals ----

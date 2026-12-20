@@ -11,6 +11,7 @@ import { useColorScheme } from '@/hooks/use-color-scheme';
 const TABS = [
   { name: 'index', label: 'Home', icon: require('@/assets/images/tabs/dashboard.png') },
   { name: 'month', label: 'Month', icon: require('@/assets/images/tabs/month.png') },
+  { name: 'budget', label: 'Budget', icon: require('@/assets/images/tabs/budget.png') },
   { name: 'plan', label: 'Plan', icon: require('@/assets/images/tabs/plan.png') },
   { name: 'settings', label: 'Settings', icon: require('@/assets/images/tabs/settings.png') },
 ] as const;

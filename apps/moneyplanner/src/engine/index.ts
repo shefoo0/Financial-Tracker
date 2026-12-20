@@ -35,6 +35,7 @@ export { cardsWithPurchases } from './forecast';
 export { cardPurchases, statementDateFor } from './debts/schedule';
 export {
   budgetAmount,
+  categoryHistory,
   budgetPeriodFor,
   carriedInto,
   emergencyTarget,
@@ -51,4 +52,4 @@ export {
   shiftPeriod,
   suggestBudget,
 } from './budget';
-export type { BudgetPeriod, BudgetSuggestion, CategoryBudget, GoalProgress, GroupBudget, PaceStatus, PeriodBudget } from './budget';
+export type { BudgetPeriod, BudgetSuggestion, CategoryBudget, CategoryHistoryPoint, GoalProgress, GroupBudget, PaceStatus, PeriodBudget } from './budget';

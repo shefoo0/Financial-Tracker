@@ -1,0 +1,53 @@
+# Budget tab (B2): set up a budget in 3 steps, then change a category's amount in its sheet (free and Pro).
+appId: com.shefoo.moneyplanner
+name: Budget
+---
+- launchApp:
+    clearState: true
+# Wizard: go on until Start is shown.
+- repeat:
+    while:
+      notVisible:
+        id: onboarding-start
+    commands:
+      - tapOn:
+          id: onboarding-next
+- tapOn:
+    id: onboarding-start
+- tapOn: "Budget"
+- assertVisible:
+    id: budget-empty
+- tapOn:
+    id: budget-setup-start
+- assertVisible:
+    id: budget-setup-period-now
+- tapOn:
+    id: budget-setup-next
+- assertVisible:
+    id: budget-setup-fill
+- tapOn:
+    id: budget-setup-amount-groceries
+- inputText: "1200"
+- runFlow: common/dismiss-keyboard.yaml
+- tapOn:
+    id: budget-setup-next
+- assertVisible:
+    id: budget-setup-done
+- tapOn:
+    id: budget-setup-next
+- assertVisible:
+    id: budget-hero
+- tapOn:
+    id: budget-cat-groceries
+- assertVisible:
+    id: budget-sheet-amount
+- tapOn:
+    id: budget-sheet-amount
+- eraseText: 12
+- inputText: "900"
+- runFlow: common/dismiss-keyboard.yaml
+- tapOn:
+    id: budget-sheet-save
+- assertVisible:
+    id: budget-hero
+- assertVisible: ".*left of 900.*"

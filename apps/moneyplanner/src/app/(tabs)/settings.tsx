@@ -67,7 +67,7 @@ export default function SettingsScreen() {
         />
         <SettingsRow
           title="Money"
-          value={`${settings.currency} · ${formatMoney(settings.startingBalance, settings.currency)} · ${formatPayday(settings.payday)}`}
+          value={`${settings.currency} · ${formatMoney(settings.startingBalance, settings.currency)} · ${formatPayday(settings.payday)}${settings.budgetPeriod === 'month' ? ' · Budget by month' : ''}`}
           onPress={() => setSheet('money')}
           testID="settings-money-row"
         />

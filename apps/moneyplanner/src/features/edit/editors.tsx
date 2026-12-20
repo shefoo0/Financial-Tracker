@@ -101,6 +101,28 @@ export function PaydayEditor({ settings }: { settings: Settings }) {
   );
 }
 
+export function BudgetPeriodEditor({ settings }: { settings: Settings }) {
+  const { set } = useSettingSetter();
+  return (
+    <View style={{ gap: Spacing.one }}>
+      <T variant="label">Budget period</T>
+      <Segmented
+        label="Budget period"
+        options={[
+          { value: 'payday', label: 'Payday to payday' },
+          { value: 'month', label: 'Calendar month' },
+        ]}
+        value={settings.budgetPeriod}
+        onChange={(budgetPeriod) => void set({ budgetPeriod })}
+        testID="settings-budget-period"
+      />
+      <T variant="caption" tone="secondary">
+        How long one budget on the Budget tab runs.
+      </T>
+    </View>
+  );
+}
+
 export function ChartRangeEditor({ settings }: { settings: Settings }) {
   const { set } = useSettingSetter();
   const spoken: Record<ChartRange, string> = { '1M': '1 month', '2M': '2 months', '6M': '6 months', '1Y': '1 year' };
