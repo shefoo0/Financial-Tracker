@@ -81,12 +81,13 @@ Legend: `[ ]` to do · `[~]` in progress · `[x]` done
     - Walkthrough: sections 2-4 had November 2026 typed in ("Nov 2026", "15 Dec 2026") and failed in December; they now use months relative to today
     - Tests: engine (history, planned income), save rules, screen tests for the tab, sheet and setup (7); walkthrough section 15 (setup, spending on/fast/over, sheet, add, periods, dark); Maestro flow 10-budget and a Budget shot (05b) in the screenshot flow
     - Screens for review: design/budget/b2-screens/ (light and dark)
-  - [~] B3 Home Budget card, quick add, alerts, notes (2026-12-20; waiting for pre-flight and the developer's look)
+  - [~] B3 Home Budget card, quick add, alerts, notes (2026-12-20; pre-flight passed, free + Pro preview; waiting for the developer's look)
     - Home Budget card (features/budget/BudgetCard.tsx, card id `budget` after payday; shown once a category has a budget; appended hidden to saved layouts like other new cards): ring with % used, left / over, days and a-day amount, pace chip, the 3 categories closest to their limit, "Open budget ›"
     - Quick add (features/quickadd/QuickCost.tsx + pad.ts): the + sheet opens on "Add a cost": big amount on a number pad (decimal point, 2 decimals, delete), cost / money back, Today / Yesterday, paid from (when there is more than one place), category chips (most used in 90 days, then budgeted) with "AED N left" on budgeted ones; Save closes the sheet and the snackbar says what is left this period, with Undo (5 s). Money back saves income in the cost category ("Groceries refund"), which lowers its spending. The old options stay below under "More ways to add"
     - Alerts (engine budgetAlerts, free): a category at 80% (info) and over its budget (caution), listed on Home and in Alerts for the period, routed to Budget; the phone is notified only on the day it happened, so never twice. Each category's sheet has "Alert me at 80% and when over" (settings.budgetAlertsMuted)
     - Period notes (features/budget/PeriodNote.tsx, free): a note card on the Budget tab per period, saved when the field loses focus; blank deletes
     - Fix found by the tests: QuickAddButton's writes moved into children that render only with plan data, so the button still works outside DataProvider (import entry-point tests)
+    - Screens for review: design/budget/b3-screens/ (light and dark)
     - Tests: pad (7), quick add (4: errors, chips + snackbar, Undo, refund yesterday), budget alerts (7), alert route, sheet toggle, notes, Home card (2); walkthrough section 16; Maestro 10-budget adds quick add + Undo + the Home card; screenshot flow adds 05c-quick-add
   - [ ] B4 Goals + forecast set-aside, Pro items
   - [ ] B5 Polish, review, QC, listing; pre-flight, Android run, iPhone simulator run, APK
