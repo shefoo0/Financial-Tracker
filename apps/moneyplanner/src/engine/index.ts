@@ -33,3 +33,22 @@ export { accountOf, cardOf, isTransfer, cashAccounts, startOf } from './accounts
 export { accountBalances, accountBalanceAt, cardsOwed, totalBalanceAt } from './balances';
 export { cardsWithPurchases } from './forecast';
 export { cardPurchases, statementDateFor } from './debts/schedule';
+export {
+  budgetAmount,
+  budgetPeriodFor,
+  carriedInto,
+  emergencyTarget,
+  EVERYDAY_GROUP,
+  goalProgress,
+  goalsThisPeriod,
+  groupOf,
+  paceStatus,
+  periodBudget,
+  periodMonth,
+  periodProgress,
+  periodStartDay,
+  roundUpTo50,
+  shiftPeriod,
+  suggestBudget,
+} from './budget';
+export type { BudgetPeriod, BudgetSuggestion, CategoryBudget, GoalProgress, GroupBudget, PaceStatus, PeriodBudget } from './budget';

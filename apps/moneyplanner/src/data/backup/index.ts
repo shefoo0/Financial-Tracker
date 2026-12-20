@@ -6,9 +6,15 @@ import { BACKUP_FORMAT, BACKUP_VERSION, type BackupData, type Repository } from 
 import { inRange, isAmount, isBool, isDate, isId, isInt, isObj, isStr, nullOr } from '@/data/guards';
 import { readBackupSettings } from '@/data/settingsSchema';
 import { MAIN_ACCOUNT_ID } from '@/types';
+import { DEFAULT_GROUPS } from '@/data/defaults';
 import type {
   Account,
+  Budget,
   Category,
+  CategoryGroup,
+  Goal,
+  GoalMove,
+  PeriodNote,
   BalanceSnapshot,
   CategoryRuleRecord,
   Cheque,
@@ -50,8 +56,22 @@ function isSchedule(v: unknown): boolean {
   return false;
 }
 
+const isRollover = (v: unknown) => v === undefined || v === 'off' || v === 'leftover' || v === 'all';
+
 const isCategory = (v: unknown): v is Category =>
-  isObj(v) && isId(v.id) && isStr(v.name) && isKind(v.kind) && isInt(v.sort) && isBool(v.archived) && (v.monthlyLimit === undefined || nullOr(v.monthlyLimit, isAmount));
+  isObj(v) && isId(v.id) && isStr(v.name) && isKind(v.kind) && isInt(v.sort) && isBool(v.archived) &&
+  (v.monthlyLimit === undefined || nullOr(v.monthlyLimit, isAmount)) && isLink(v.groupId) && isRollover(v.rollover) &&
+  (v.rolloverSince === undefined || nullOr(v.rolloverSince, isDate));
+
+const isGroup = (v: unknown): v is CategoryGroup => isObj(v) && isId(v.id) && isStr(v.name) && (v.name as string).trim().length > 0 && isInt(v.sort);
+const isBudget = (v: unknown): v is Budget => isObj(v) && isId(v.categoryId) && isDate(v.periodStart) && isAmount(v.amount);
+const GOAL_KINDS = ['school', 'rent', 'car', 'travel', 'eid', 'emergency', 'custom'];
+const isGoal = (v: unknown): v is Goal =>
+  isObj(v) && isId(v.id) && isStr(v.name) && (v.name as string).trim().length > 0 && GOAL_KINDS.includes(v.kind as string) &&
+  isAmount(v.target) && nullOr(v.dueDate, isDate) && isLink(v.accountId) && isBool(v.archived) && isInt(v.sort) && isDate(v.createdAt);
+const isGoalMove = (v: unknown): v is GoalMove =>
+  isObj(v) && isId(v.id) && isId(v.goalId) && isDate(v.date) && isInt(v.amount) && Number.isSafeInteger(v.amount) && isStr(v.note);
+const isNote = (v: unknown): v is PeriodNote => isObj(v) && isDate(v.periodStart) && isStr(v.text);
 
 const isRecurring = (v: unknown): v is RecurringItem =>
   isObj(v) &&
@@ -257,6 +277,27 @@ export function parseBackup(text: string): BackupData {
   ) {
     throw new Error(DAMAGED);
   }
+  // The budget (version 4): older backups get the default groups and no budget rows, goals or notes.
+  const categoryGroups = raw.categoryGroups ?? DEFAULT_GROUPS;
+  const budgets = raw.budgets ?? [];
+  const goals = raw.goals ?? [];
+  const goalMoves = raw.goalMoves ?? [];
+  const periodNotes = raw.periodNotes ?? [];
+  if (
+    !listOk(categoryGroups, isGroup) ||
+    !hasUniqueIds(categoryGroups as CategoryGroup[]) ||
+    !listOk(budgets, isBudget) ||
+    new Set((budgets as Budget[]).map((b) => `${b.categoryId}|${b.periodStart}`)).size !== (budgets as Budget[]).length ||
+    !listOk(goals, isGoal) ||
+    !hasUniqueIds(goals as Goal[]) ||
+    !listOk(goalMoves, isGoalMove) ||
+    !hasUniqueIds(goalMoves as GoalMove[]) ||
+    (goalMoves as GoalMove[]).some((m) => !(goals as Goal[]).some((g) => g.id === m.goalId)) ||
+    !listOk(periodNotes, isNote) ||
+    new Set((periodNotes as PeriodNote[]).map((n) => n.periodStart)).size !== (periodNotes as PeriodNote[]).length
+  ) {
+    throw new Error(DAMAGED);
+  }
   const debts: Debt[] = [];
   for (const d of rawDebts) {
     const debt = readDebt(d);
@@ -292,6 +333,11 @@ export function parseBackup(text: string): BackupData {
     categoryRules: categoryRules as CategoryRuleRecord[],
     balanceSnapshots: balanceSnapshots as BalanceSnapshot[],
     accounts: accounts as Account[],
+    categoryGroups: categoryGroups as CategoryGroup[],
+    budgets: budgets as Budget[],
+    goals: goals as Goal[],
+    goalMoves: goalMoves as GoalMove[],
+    periodNotes: (periodNotes as PeriodNote[]).filter((n) => n.text.trim() !== ''),
   };
 }
 

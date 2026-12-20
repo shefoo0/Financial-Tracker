@@ -3,8 +3,8 @@ import * as Sharing from 'expo-sharing';
 import { createMemoryRepository } from '@/data/memory/memory-repository';
 import { buildChequesCsv, buildDebtsCsv, buildCombinedCsv, buildRecurringCsv, buildTransactionsCsv, exportAllCsv, exportBackup, restoreBackupFromFile, csvField, filsToDecimal, parseBackup, serializeBackup } from '@/data/backup';
 import { BACKUP_VERSION } from '@/data/repository';
-import { DEFAULT_CATEGORIES } from '@/data/defaults';
-import { card, chq, dovr, dpay, loan, ovr, plan, rec, txn } from '@/data/memory/repository-contract';
+import { DEFAULT_CATEGORIES, DEFAULT_GROUPS } from '@/data/defaults';
+import { card, chq, dovr, dpay, gmove, goal, loan, ovr, plan, rec, txn } from '@/data/memory/repository-contract';
 
 jest.mock('expo-document-picker', () => ({ getDocumentAsync: jest.fn() }));
 jest.mock('expo-sharing', () => ({ isAvailableAsync: jest.fn(), shareAsync: jest.fn() }));
@@ -342,6 +342,57 @@ describe('parseBackup debts and cheques', () => {
     await target.importAll(parseBackup(serializeBackup(data)));
     expect((await target.exportAll()).debts).toEqual(data.debts);
     expect(await target.listCheques()).toEqual(data.cheques);
+  });
+});
+
+describe('parseBackup budget (version 4)', () => {
+  async function withBudget() {
+    const repo = createMemoryRepository({
+      categoryGroups: [...DEFAULT_GROUPS, { id: 'kids', name: 'Kids', sort: 4 }],
+      budgets: [{ categoryId: 'groceries', periodStart: '2026-11-25', amount: 120000 }],
+      goals: [goal({ accountId: 'acc-2' })],
+      goalMoves: [gmove(), gmove({ id: 'gm2', amount: -5000 })],
+      periodNotes: [{ periodStart: '2026-11-25', text: 'Eid' }],
+    });
+    await repo.init();
+    const g = (await repo.listCategories()).find((c) => c.id === 'groceries')!;
+    await repo.upsertCategory({ ...g, groupId: 'kids', rollover: 'all', rolloverSince: '2026-11-25' });
+    return repo.exportAll();
+  }
+
+  it('round-trips the budget lists and a category with its group and rollover', async () => {
+    const data = await withBudget();
+    expect(data.version).toBe(4);
+    expect(parseBackup(serializeBackup(data))).toEqual(data);
+  });
+
+  it('restores a version 3 file with the default groups and no budget, goals or notes', async () => {
+    const old: any = { ...(await sample()), version: 3 };
+    delete old.categoryGroups; delete old.budgets; delete old.goals; delete old.goalMoves; delete old.periodNotes;
+    const parsed = parseBackup(JSON.stringify(old));
+    expect(parsed).toMatchObject({ version: BACKUP_VERSION, categoryGroups: DEFAULT_GROUPS, budgets: [], goals: [], goalMoves: [], periodNotes: [] });
+  });
+
+  it('drops blank notes', async () => {
+    const data: any = await withBudget();
+    data.periodNotes = [{ periodStart: '2026-11-25', text: ' ' }];
+    expect(parseBackup(JSON.stringify(data)).periodNotes).toEqual([]);
+  });
+
+  it('rejects damaged budget lists', async () => {
+    const data = await withBudget();
+    const bad = (patch: object) => expect(() => parseBackup(JSON.stringify({ ...data, ...patch }))).toThrow('damaged');
+    bad({ categoryGroups: [{ id: 'a', name: '', sort: 0 }] });
+    bad({ categoryGroups: [{ id: 'a', name: 'A', sort: 0 }, { id: 'a', name: 'B', sort: 1 }] });
+    bad({ budgets: [{ categoryId: 'g', periodStart: '2026-11-25', amount: -1 }] });
+    bad({ budgets: [{ categoryId: 'g', periodStart: '2026-11-25', amount: 1 }, { categoryId: 'g', periodStart: '2026-11-25', amount: 2 }] });
+    bad({ goals: [goal({ kind: 'yacht' as any })] });
+    bad({ goals: [goal({ dueDate: '2026-02-30' })] });
+    bad({ goalMoves: [gmove({ goalId: 'missing' })] });
+    bad({ goalMoves: [gmove({ amount: 1.5 })] });
+    bad({ periodNotes: [{ periodStart: '2026-11-25', text: 'a' }, { periodStart: '2026-11-25', text: 'b' }] });
+    bad({ categories: data.categories.map((c) => ({ ...c, rollover: 'sometimes' })) });
+    bad({ categories: data.categories.map((c) => ({ ...c, rolloverSince: 'soon' })) });
   });
 });
 

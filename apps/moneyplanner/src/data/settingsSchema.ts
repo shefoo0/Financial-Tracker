@@ -66,6 +66,7 @@ export const SETTINGS_SCHEMA: { [K in keyof Settings]-?: SettingDescriptor<Setti
   mainAccountName: { default: () => 'Main account', validate: (v) => (isStr(v) && v.trim().length >= 1 && v.length <= 40 ? v : undefined) },
   defaultAccountId: { default: () => null, validate: (v) => (nullOr(v, isStr) ? (v as string | null) : undefined) },
   spendingPeriod: { default: () => 'month', validate: (v) => (v === 'month' || v === 'year' ? v : undefined) },
+  budgetPeriod: { default: () => 'payday', validate: (v) => (v === 'payday' || v === 'month' ? v : undefined) },
 };
 
 type Key = keyof Settings;

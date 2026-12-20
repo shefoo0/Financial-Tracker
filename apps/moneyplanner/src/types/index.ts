@@ -16,9 +16,21 @@ export interface Category {
   kind: Kind;
   sort: number;
   archived: boolean;
-  /** Optional monthly spending limit for a cost category; null or missing means none (repositories return null). */
+  /**
+   * Optional monthly spending limit for a cost category; null or missing means none (repositories return null).
+   * Since the budget (schema v7) it is the category's default budget each period, used until a Budget row changes it.
+   */
   monthlyLimit?: Fils | null;
+  /** Budget group (CategoryGroup.id); missing or null = the group the engine gives it (see engine/budget.ts groupOf). */
+  groupId?: string | null;
+  /** What happens to the money left at the end of a budget period (Pro); missing = 'off'. */
+  rollover?: Rollover;
+  /** Start of the first budget period that can pass money on (set when rollover is turned on); missing = none yet. */
+  rolloverSince?: ISODate | null;
 }
+
+/** Carry nothing, carry what's left (never below 0), or carry what's left and the overspend. */
+export type Rollover = 'off' | 'leftover' | 'all';
 
 /**
  * When a recurring item happens. The anchor is the item's startDate.
@@ -170,6 +182,62 @@ export interface Settings {
   mainAccountName: string;
   /** Account new items use (Pro); null = the main account. */
   defaultAccountId: string | null;
+  /** Budget periods run from payday to the day before the next payday, or by calendar month. */
+  budgetPeriod: BudgetPeriodKind;
+}
+
+export type BudgetPeriodKind = 'payday' | 'month';
+
+// ---- Budget (schema v7) ----
+
+/** A group of categories on the Budget screen. Four come by default (DEFAULT_GROUPS); Pro adds and renames. */
+export interface CategoryGroup {
+  id: string;
+  name: string;
+  sort: number;
+}
+
+/**
+ * A category's budget from the period starting on `periodStart` onwards (budgets repeat until changed).
+ * One row per (categoryId, periodStart). Amount 0 = no budget from that period.
+ */
+export interface Budget {
+  categoryId: string;
+  periodStart: ISODate;
+  amount: Fils;
+}
+
+/** The ready-made goal it started from (its icon and wording), or 'custom'. */
+export type GoalKind = 'school' | 'rent' | 'car' | 'travel' | 'eid' | 'emergency' | 'custom';
+
+/** Money set aside for a big cost (a sinking fund). What's saved is the sum of its moves. */
+export interface Goal {
+  id: string;
+  name: string;
+  kind: GoalKind;
+  target: Fils;
+  /** When the money is needed; null = no date (no monthly amount is worked out). */
+  dueDate: ISODate | null;
+  /** The account the money sits in (Pro); null or missing = not linked. */
+  accountId?: string | null;
+  archived: boolean;
+  sort: number;
+  createdAt: ISODate;
+}
+
+/** Money added to a goal (amount > 0) or used from it (amount < 0). */
+export interface GoalMove {
+  id: string;
+  goalId: string;
+  date: ISODate;
+  amount: Fils;
+  note: string;
+}
+
+/** The user's note on one budget period. */
+export interface PeriodNote {
+  periodStart: ISODate;
+  text: string;
 }
 
 // ---- Money accounts (milestone 3b) ----
@@ -430,6 +498,11 @@ export interface PlanInput {
   balanceSnapshots?: BalanceSnapshot[];
   /** Bank and cash accounts besides the main one (milestone 3b). Optional: missing means only the main account. */
   accounts?: Account[];
+  /** Budget (schema v7). Optional: missing means the default groups, no budget rows, no goals. */
+  categoryGroups?: CategoryGroup[];
+  budgets?: Budget[];
+  goals?: Goal[];
+  goalMoves?: GoalMove[];
 }
 
 /** The balance the user said they had at the end of `date`. Anchors the balance history. */

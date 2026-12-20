@@ -98,7 +98,7 @@ export function useRepoMutation<A extends unknown[], R>(write: (repo: Repository
 }
 
 async function loadPlanInput(r: Repository): Promise<PlanInput> {
-  const [settings, categories, recurring, overrides, transactions, debts, debtPayments, debtOverrides, cheques, balanceSnapshots, accounts] = await Promise.all([
+  const [settings, categories, recurring, overrides, transactions, debts, debtPayments, debtOverrides, cheques, balanceSnapshots, accounts, categoryGroups, budgets, goals, goalMoves] = await Promise.all([
     r.getSettings(),
     r.listCategories(),
     r.listRecurring(),
@@ -110,8 +110,15 @@ async function loadPlanInput(r: Repository): Promise<PlanInput> {
     r.listCheques(),
     r.listBalanceSnapshots(),
     r.listAccounts(),
+    r.listCategoryGroups(),
+    r.listBudgets(),
+    r.listGoals(),
+    r.listGoalMoves(),
   ]);
-  return { settings, categories, recurring, overrides, transactions, debts: debts.filter((d) => !d.archived), debtPayments, debtOverrides, cheques, balanceSnapshots, accounts };
+  return {
+    settings, categories, recurring, overrides, transactions, debts: debts.filter((d) => !d.archived), debtPayments, debtOverrides, cheques,
+    balanceSnapshots, accounts, categoryGroups, budgets, goals, goalMoves,
+  };
 }
 
 /**

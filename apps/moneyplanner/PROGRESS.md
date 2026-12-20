@@ -62,8 +62,14 @@ Legend: `[ ]` to do · `[~]` in progress · `[x]` done
   - [x] M4.7 Pre-flight passed (8b71f51, all 12 steps, free + Pro preview walkthroughs); Android free test build android.yml run 45406352340 PASSED (expo-iap compiles; APK built; all 9 Maestro flows passed on the emulator). [x] iPhone simulator run ios-simulator.yml 45413350000 (c729b4a, new Expo build with expo-iap) PASSED: build ok, all 9 Maestro flows + the screenshot flow passed (artifact `moneyplanner-ios-simulator`)
   - Later, at release (needs the developer): upload key, signed AAB, Play closed test, Apple program
 - [~] Budget milestone (plan: research/budgeting-plan.md, approved by the developer 2026-12-20 with the recommended answers: payday period with calendar month as an option, a new Budget tab between Month and Plan, the Free/Pro split in section 7, goal money set aside in the forecast, look first)
-  - [x] B0 Look: mock-ups of 7 screens in light and dark with the real theme tokens (design/budget/mockups.html; PNGs from `node apps/moneyplanner/design/budget/render.mjs`): budget tab, groups further down, category sheet, goals, Home card + Undo, quick add, first-time setup. [ ] Developer approves the look
-  - [ ] B1 Schema v7, backup v4, budget engine, unit tests
+  - [x] B0 Look: mock-ups of 7 screens in light and dark with the real theme tokens (design/budget/mockups.html; PNGs from `node apps/moneyplanner/design/budget/render.mjs`): budget tab, groups further down, category sheet, goals, Home card + Undo, quick add, first-time setup. Approved by the developer 2026-12-20
+  - [x] B1 Data and engine (2026-12-20), no screens yet:
+    - Types: CategoryGroup, Budget (row per category and period start, repeats until changed; 0 = none), Goal + GoalMove (signed), PeriodNote; Category.groupId / rollover / rolloverSince; setting budgetPeriod ('payday' default, or 'month')
+    - Schema v7 (category_groups with the 4 defaults, categories.group_id / rollover / rollover_since, budgets, goals, goal_moves, period_notes); upgrade tests from v1-v6; repository methods on SQLite and memory (shared contract tests)
+    - Backup v4 (older files restore with the default groups and nothing else; damaged budget lists rejected); DataProvider loads groups, budgets, goals and moves into PlanInput
+    - Engine src/engine/budget.ts: payday periods (clamped for short months; salary day when payday is empty; calendar month option), groupOf (default groups for the starting categories), budgetAmount (latest row, else the old monthly limit), periodBudget (spent / upcoming / refunds per category, transfers and card payments never spending, card purchases on the day bought, bills, Left to plan, pace ok/fast/over with 5% room, per day), rollover from rolloverSince (max 12 periods, a period without a budget ends it), suggestions (last period, 3-period average rounded up to AED 50), goals (saved, %, monthly amount), emergency fund target (3 months of bills)
+    - Tests: 1,278 pass (28 engine, 8 contract x2, 7 migration, 4 backup new); tsc clean; lint 0 errors
+    - Decision: rollover carries only from the period it was turned on (rolloverSince), so turning it on never pulls in months of old leftovers
   - [ ] B2 Budget tab, category sheet, setup, rollover
   - [ ] B3 Home Budget card, quick add, alerts, notes
   - [ ] B4 Goals + forecast set-aside, Pro items

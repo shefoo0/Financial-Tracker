@@ -4,6 +4,11 @@
 import type {
   CategoryRuleRecord,
   Account,
+  Budget,
+  CategoryGroup,
+  Goal,
+  GoalMove,
+  PeriodNote,
   BalanceSnapshot,
   Category,
   Cheque,
@@ -24,8 +29,10 @@ export const BACKUP_FORMAT = 'moneyplanner-backup';
  * 2 adds debts, debt payments, debt overrides and cheques. Version 1 files still restore (those lists empty).
  * 3 adds money accounts, and the account / card of items, recurring items, imports and import layouts. Version 1
  * and 2 files still restore, with only the main account.
+ * 4 adds the budget: category groups, budget rows, goals and their moves, period notes (and a category's group and
+ * rollover). Older files still restore, with the default groups and no budget rows, goals or notes.
  */
-export const BACKUP_VERSION = 3;
+export const BACKUP_VERSION = 4;
 
 /** Everything the user has entered. Written to and read from backup files. */
 export interface BackupData {
@@ -49,6 +56,12 @@ export interface BackupData {
   balanceSnapshots?: BalanceSnapshot[];
   /** Money accounts besides the main one (milestone 3b). Optional: older backups restore with only the main account. */
   accounts?: Account[];
+  /** Budget (version 4). Optional: older backups restore with the default groups and nothing else. */
+  categoryGroups?: CategoryGroup[];
+  budgets?: Budget[];
+  goals?: Goal[];
+  goalMoves?: GoalMove[];
+  periodNotes?: PeriodNote[];
 }
 
 export interface Repository {
@@ -126,6 +139,31 @@ export interface Repository {
   listBalanceSnapshots(): Promise<BalanceSnapshot[]>;
   /** One snapshot per date: saving a date again replaces its balance. */
   upsertBalanceSnapshot(snapshot: BalanceSnapshot): Promise<void>;
+
+  // ---- Budget (schema v7) ----
+  /** In their order. Starts with the four default groups. */
+  listCategoryGroups(): Promise<CategoryGroup[]>;
+  upsertCategoryGroup(group: CategoryGroup): Promise<void>;
+  /** Deletes the group; its categories go back to the group the engine gives them (groupId null). */
+  removeCategoryGroup(id: string): Promise<void>;
+  /** Sorted by category id, then period start. */
+  listBudgets(): Promise<Budget[]>;
+  /** One row per (categoryId, periodStart): setting it again replaces the amount. */
+  setBudget(budget: Budget): Promise<void>;
+  deleteBudget(categoryId: string, periodStart: ISODate): Promise<void>;
+  /** In their order (archived ones included). */
+  listGoals(): Promise<Goal[]>;
+  upsertGoal(goal: Goal): Promise<void>;
+  /** Also deletes the goal's moves. */
+  deleteGoal(id: string): Promise<void>;
+  /** Sorted by date, then id. */
+  listGoalMoves(goalId?: string): Promise<GoalMove[]>;
+  upsertGoalMove(move: GoalMove): Promise<void>;
+  deleteGoalMove(id: string): Promise<void>;
+  /** Sorted by period start. */
+  listPeriodNotes(): Promise<PeriodNote[]>;
+  /** One note per period: saving replaces it, and empty (or blank) text deletes it. */
+  setPeriodNote(note: PeriodNote): Promise<void>;
 
   exportAll(): Promise<BackupData>;
   /** Replaces ALL data with the backup, in one transaction (all or nothing). */

@@ -1,10 +1,15 @@
 // In-memory repository: same behaviour as SQLite. Used by tests and the web preview.
-import { defaultSettings, DEFAULT_CATEGORIES } from '@/data/defaults';
+import { defaultSettings, DEFAULT_CATEGORIES, DEFAULT_GROUPS } from '@/data/defaults';
 import { BACKUP_FORMAT, BACKUP_VERSION, type BackupData, type Repository } from '@/data/repository';
 import { applySettingsPatch, keepDeviceLocal, settingsFromStored } from '@/data/settingsSchema';
 import type {
   Account,
+  Budget,
   Category,
+  CategoryGroup,
+  Goal,
+  GoalMove,
+  PeriodNote,
   BalanceSnapshot,
   CategoryRuleRecord,
   Cheque,
@@ -42,7 +47,27 @@ function putRule(list: CategoryRuleRecord[], rule: CategoryRuleRecord): Category
   return rest;
 }
 
-const bySortThenId = (a: Account, b: Account) => a.sort - b.sort || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+/** Like SQLite: a category's group and rollover start are absent when null, and its rollover when 'off'. */
+function normCategory(c: Category): Category {
+  const { groupId, rollover, rolloverSince, ...rest } = c;
+  return {
+    ...rest,
+    ...(groupId != null ? { groupId } : {}),
+    ...(rollover != null && rollover !== 'off' ? { rollover } : {}),
+    ...(rolloverSince != null ? { rolloverSince } : {}),
+  };
+}
+
+const byBudgetKey = (a: Budget, b: Budget) =>
+  a.categoryId < b.categoryId ? -1 : a.categoryId > b.categoryId ? 1 : a.periodStart < b.periodStart ? -1 : a.periodStart > b.periodStart ? 1 : 0;
+
+/** Like SQLite: a goal's account is absent when null. */
+function normGoal(g: Goal): Goal {
+  const { accountId, ...rest } = g;
+  return { ...rest, ...(accountId != null ? { accountId } : {}) };
+}
+
+const bySortThenId = (a: { sort: number; id: string }, b: { sort: number; id: string }) => a.sort - b.sort || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
 
 export function createMemoryRepository(seed?: Partial<BackupData>): Repository {
   let settings: Settings = defaultSettings();
@@ -59,6 +84,11 @@ export function createMemoryRepository(seed?: Partial<BackupData>): Repository {
   let categoryRules: CategoryRuleRecord[] = [];
   let balanceSnapshots: BalanceSnapshot[] = [];
   let accounts: Account[] = [];
+  let categoryGroups: CategoryGroup[] = clone(DEFAULT_GROUPS);
+  let budgets: Budget[] = [];
+  let goals: Goal[] = [];
+  let goalMoves: GoalMove[] = [];
+  let periodNotes: PeriodNote[] = [];
   let initialised = false;
 
   function reset() {
@@ -76,6 +106,11 @@ export function createMemoryRepository(seed?: Partial<BackupData>): Repository {
     categoryRules = [];
     balanceSnapshots = [];
     accounts = [];
+    categoryGroups = clone(DEFAULT_GROUPS);
+    budgets = [];
+    goals = [];
+    goalMoves = [];
+    periodNotes = [];
   }
 
   /** `base` with the patch applied, checked by the settings schema (nested objects merged with the defaults). */
@@ -84,7 +119,7 @@ export function createMemoryRepository(seed?: Partial<BackupData>): Repository {
   function replaceAll(d: Partial<BackupData>) {
     reset();
     if (d.settings) settings = settingsFromStored(d.settings);
-    if (d.categories) categories = clone(d.categories);
+    if (d.categories) categories = clone(d.categories).map(normCategory);
     if (d.recurring) recurring = clone(d.recurring);
     if (d.overrides) overrides = clone(d.overrides);
     if (d.transactions) transactions = clone(d.transactions);
@@ -96,6 +131,11 @@ export function createMemoryRepository(seed?: Partial<BackupData>): Repository {
     if (d.importTemplates) importTemplates = clone(d.importTemplates);
     if (d.balanceSnapshots) balanceSnapshots = clone(d.balanceSnapshots);
     if (d.accounts) accounts = clone(d.accounts);
+    if (d.categoryGroups) categoryGroups = clone(d.categoryGroups);
+    if (d.budgets) budgets = clone(d.budgets);
+    if (d.goals) goals = clone(d.goals).map(normGoal);
+    if (d.goalMoves) goalMoves = clone(d.goalMoves);
+    if (d.periodNotes) periodNotes = clone(d.periodNotes).filter((n) => n.text.trim() !== '');
     if (d.categoryRules) categoryRules = clone(d.categoryRules).reduce<CategoryRuleRecord[]>((all, r) => putRule(all, r), []);
   }
 
@@ -121,7 +161,7 @@ export function createMemoryRepository(seed?: Partial<BackupData>): Repository {
       return clone([...categories].sort((a, b) => a.sort - b.sort || (a.id < b.id ? -1 : 1)));
     },
     async upsertCategory(category) {
-      upsertById(categories, clone(category));
+      upsertById(categories, normCategory(clone(category)));
     },
     async removeCategory(id) {
       const used = recurring.some((r) => r.categoryId === id) || transactions.some((t) => t.categoryId === id);
@@ -129,6 +169,7 @@ export function createMemoryRepository(seed?: Partial<BackupData>): Repository {
         categories = categories.map((c) => (c.id === id ? { ...c, archived: true } : c));
       } else {
         categories = categories.filter((c) => c.id !== id);
+        budgets = budgets.filter((b) => b.categoryId !== id);
       }
     },
 
@@ -270,6 +311,52 @@ export function createMemoryRepository(seed?: Partial<BackupData>): Repository {
       categoryRules = categoryRules.filter((r) => r.id !== id);
     },
 
+    async listCategoryGroups() {
+      return clone(categoryGroups).sort(bySortThenId);
+    },
+    async upsertCategoryGroup(group) {
+      upsertById(categoryGroups, clone(group));
+    },
+    async removeCategoryGroup(id) {
+      categoryGroups = categoryGroups.filter((g) => g.id !== id);
+      categories = categories.map((c) => (c.groupId === id ? normCategory({ ...c, groupId: null }) : c));
+    },
+    async listBudgets() {
+      return clone(budgets).sort(byBudgetKey);
+    },
+    async setBudget(b) {
+      budgets = [...budgets.filter((x) => !(x.categoryId === b.categoryId && x.periodStart === b.periodStart)), clone(b)];
+    },
+    async deleteBudget(categoryId, periodStart) {
+      budgets = budgets.filter((x) => !(x.categoryId === categoryId && x.periodStart === periodStart));
+    },
+    async listGoals() {
+      return clone(goals).sort(bySortThenId);
+    },
+    async upsertGoal(goal) {
+      upsertById(goals, normGoal(clone(goal)));
+    },
+    async deleteGoal(id) {
+      goals = goals.filter((g) => g.id !== id);
+      goalMoves = goalMoves.filter((m) => m.goalId !== id);
+    },
+    async listGoalMoves(goalId) {
+      return clone(goalMoves.filter((m) => goalId === undefined || m.goalId === goalId).sort(byDateThenId));
+    },
+    async upsertGoalMove(move) {
+      upsertById(goalMoves, clone(move));
+    },
+    async deleteGoalMove(id) {
+      goalMoves = goalMoves.filter((m) => m.id !== id);
+    },
+    async listPeriodNotes() {
+      return clone(periodNotes).sort((a, b) => (a.periodStart < b.periodStart ? -1 : a.periodStart > b.periodStart ? 1 : 0));
+    },
+    async setPeriodNote(note) {
+      periodNotes = periodNotes.filter((n) => n.periodStart !== note.periodStart);
+      if (note.text.trim() !== '') periodNotes.push(clone(note));
+    },
+
     async exportAll() {
       return {
         format: BACKUP_FORMAT,
@@ -289,6 +376,11 @@ export function createMemoryRepository(seed?: Partial<BackupData>): Repository {
         categoryRules: clone(categoryRules),
         balanceSnapshots: clone(balanceSnapshots).sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0)),
         accounts: clone(accounts).sort(bySortThenId),
+        categoryGroups: clone(categoryGroups).sort(bySortThenId),
+        budgets: clone(budgets).sort(byBudgetKey),
+        goals: clone(goals).sort(bySortThenId),
+        goalMoves: clone(goalMoves).sort(byDateThenId),
+        periodNotes: clone(periodNotes).sort((a, b) => (a.periodStart < b.periodStart ? -1 : a.periodStart > b.periodStart ? 1 : 0)),
       };
     },
     async importAll(data) {

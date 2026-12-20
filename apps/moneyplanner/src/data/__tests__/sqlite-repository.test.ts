@@ -353,3 +353,37 @@ describe('migration to v6 (money accounts) from every earlier version', () => {
     });
   }
 });
+
+describe('migration to v7 (budget) from every earlier version', () => {
+  // A database at each earlier version upgrades; its categories keep their limit and read as before (no group, no
+  // rollover), and it gets the four default groups and empty budget tables.
+  for (let from = 1; from <= 6; from++) {
+    it(`upgrades a v${from} database, adding the default groups`, async () => {
+      const { __make } = require('expo-sqlite');
+      const db = __make();
+      for (let i = 0; i < from; i++) db.raw.exec(`BEGIN;\n${MIGRATIONS[i]}\nPRAGMA user_version = ${i + 1};\nCOMMIT;`);
+      db.raw.prepare(`INSERT INTO categories (id, name, kind, sort, archived) VALUES ('groceries', 'Groceries', 'cost', 5, 0)`).run();
+      if (from >= 3) db.raw.prepare(`UPDATE categories SET monthly_limit = 120000 WHERE id = 'groceries'`).run();
+      await migrate(db);
+      expect(db.raw.prepare('PRAGMA user_version').get().user_version).toBe(MIGRATIONS.length);
+      expect(db.raw.prepare("SELECT monthly_limit, group_id, rollover, rollover_since FROM categories WHERE id = 'groceries'").get()).toEqual({
+        monthly_limit: from >= 3 ? 120000 : null, group_id: null, rollover: null, rollover_since: null,
+      });
+      expect(db.raw.prepare('SELECT id FROM category_groups ORDER BY sort').all().map((r: any) => r.id)).toEqual(['bills', 'everyday', 'savings', 'debt']);
+      for (const t of ['budgets', 'goals', 'goal_moves', 'period_notes']) expect(db.raw.prepare(`SELECT COUNT(*) AS n FROM ${t}`).get().n).toBe(0);
+    });
+  }
+
+  it('reads an upgraded database through the repository with its limit kept', async () => {
+    const { __make } = require('expo-sqlite');
+    const db = __make();
+    for (let i = 0; i < 6; i++) db.raw.exec(`BEGIN;\n${MIGRATIONS[i]}\nPRAGMA user_version = ${i + 1};\nCOMMIT;`);
+    db.raw.prepare(`INSERT INTO settings (key, value) VALUES ('currency', '"AED"')`).run();
+    db.raw.prepare(`INSERT INTO categories (id, name, kind, sort, archived, monthly_limit) VALUES ('groceries', 'Groceries', 'cost', 5, 0, 120000)`).run();
+    (globalThis as any).__nextDb = db;
+    const repo = createSqliteRepository('upgraded.db');
+    expect(await repo.listCategories()).toEqual([{ id: 'groceries', name: 'Groceries', kind: 'cost', sort: 5, archived: false, monthlyLimit: 120000 }]);
+    expect((await repo.listCategoryGroups()).map((g) => g.id)).toEqual(['bills', 'everyday', 'savings', 'debt']);
+    expect((await repo.getSettings()).budgetPeriod).toBe('payday');
+  });
+});
