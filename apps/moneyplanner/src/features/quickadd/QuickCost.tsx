@@ -63,6 +63,8 @@ export function QuickCost({
   const amount: Fils = padFils(text);
   const date = defaultDate ?? (yesterday ? addDays(today, -1) : today);
   const money = (v: number) => formatMoney(v, currency);
+  // Non-breaking spaces keep "AED 1,144.50" on one line when the snackbar wraps.
+  const snack = (v: number) => money(v).replace(/ /g, '\u00a0');
 
   const save = async () => {
     const category = input.categories.find((x) => x.id === categoryId);
@@ -76,8 +78,8 @@ export function QuickCost({
       // Only a date in this period changes what the snackbar says is left.
       const inPeriod = date >= pb.period.start && date <= pb.period.end;
       const after = before == null || !inPeriod ? null : before + (refund ? amount : -amount);
-      const head = refund ? `${money(amount)} back in ${category.name}` : `${money(amount)} added to ${category.name}`;
-      const tail = after == null ? '' : after < 0 ? ` · ${money(-after)} over this period` : ` · ${money(after)} left this period`;
+      const head = refund ? `${snack(amount)} back in ${category.name}` : `${snack(amount)} added to ${category.name}`;
+      const tail = after == null ? '' : after < 0 ? ` · ${snack(-after)} over this period` : ` · ${snack(after)} left this period`;
       await onSave(item, head + tail);
     } finally {
       setSaving(false);

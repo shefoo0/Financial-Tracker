@@ -944,7 +944,7 @@ add('16 Budget on Home, quick add, alerts and notes (B3)', async (d, step) => {
   const keys = async (s) => { for (const k of s) await d.tap(`#quick-key-${k === '.' ? 'dot' : k}`); };
   await step('Home shows the Budget card: ring, what is left, the closest categories', async () => {
     await d.tab('Home'); await d.see('#home-budget-card'); await d.see('#home-budget-cat-shopping');
-    await d.seeText('#home-budget-left', /AED [\d,]+ (left|over)/);
+    await d.seeText('#home-budget-left', /AED [\d,]+(\.\d\d)? (left|over)/);
     await d.page.locator('[data-testid="home-budget-card"]').filter({ visible: true }).first().scrollIntoViewIfNeeded(); await d.shot('home-budget');
     await d.tap('#home-budget-open'); await d.see('#budget-screen');
   });

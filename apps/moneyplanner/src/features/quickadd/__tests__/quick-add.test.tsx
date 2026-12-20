@@ -85,7 +85,7 @@ describe('Add a cost', () => {
       expect(await repo.listTransactions()).toEqual([expect.objectContaining({ kind: 'cost', categoryId: 'groceries', amount: 4550, date: today(), description: 'Groceries' })]),
     );
     expect(screen.queryByTestId('quick-add-sheet')).toBeNull();
-    expect(await screen.findByText('AED 45.50 added to Groceries · AED 1,154.50 left this period')).toBeTruthy();
+    expect(await screen.findByText('AED\u00a045.50 added to Groceries · AED\u00a01,154.50 left this period')).toBeTruthy();
   });
 
   it('takes the cost back with Undo', async () => {
