@@ -34,6 +34,7 @@ export { accountBalances, accountBalanceAt, cardsOwed, totalBalanceAt } from './
 export { cardsWithPurchases } from './forecast';
 export { cardPurchases, statementDateFor } from './debts/schedule';
 export {
+  budgetAlerts,
   budgetAmount,
   categoryHistory,
   budgetPeriodFor,

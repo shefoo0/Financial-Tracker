@@ -11,6 +11,7 @@ import { usePlanInput } from '@/data/DataProvider';
 import { budgetPeriodFor, periodBudget, periodStartDay, shiftPeriod, type CategoryBudget, type PeriodBudget } from '@/engine';
 import { CategorySheet } from '@/features/budget/CategorySheet';
 import { periodLabel } from '@/features/budget/labels';
+import { PeriodNoteCard } from '@/features/budget/PeriodNote';
 import { CategoryTile, LineIcon, PACE_WORDS, PaceBar, PaceChip, ProgressRing, StackBar, usePlanColors } from '@/features/budget/visuals';
 import { ErrorScreen, LoadingScreen } from '@/features/dashboard/Parts';
 import { useToday } from '@/features/dashboard/useToday';
@@ -164,6 +165,7 @@ function BudgetBody({ input }: { input: PlanInput }) {
               </View>
             </Card>
           )}
+          <PeriodNoteCard periodStart={period.start} />
           <QuickAddSpacer />
         </View>
       </Screen>

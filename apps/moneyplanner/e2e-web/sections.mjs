@@ -938,3 +938,52 @@ add('15 Budget (B2)', async (d, step) => {
     await setAppearance(d, 'light');
   });
 });
+
+add('16 Budget on Home, quick add, alerts and notes (B3)', async (d, step) => {
+  // Follows section 15: groceries 1,200 (10 spent), dining 700 (580 spent), shopping 500 (640 spent), transport 400.
+  const keys = async (s) => { for (const k of s) await d.tap(`#quick-key-${k === '.' ? 'dot' : k}`); };
+  await step('Home shows the Budget card: ring, what is left, the closest categories', async () => {
+    await d.tab('Home'); await d.see('#home-budget-card'); await d.see('#home-budget-cat-shopping');
+    await d.seeText('#home-budget-left', /AED [\d,]+ (left|over)/);
+    await d.page.locator('[data-testid="home-budget-card"]').filter({ visible: true }).first().scrollIntoViewIfNeeded(); await d.shot('home-budget');
+    await d.tap('#home-budget-open'); await d.see('#budget-screen');
+  });
+  await step('quick add: number pad, chips with what is left, Save, then Undo', async () => {
+    await d.tab('Home'); await d.tap('#quick-add'); await d.see('#quick-cost'); await d.see('#quick-cost-cat-groceries');
+    await keys('45.5'); await d.seeText('#quick-cost-amount', /45\.5/);
+    await d.tap('#quick-cost-cat-groceries'); await d.shot('quick-add-cost');
+    await d.tap('#quick-cost-save'); await d.notSee('#quick-add-sheet');
+    await d.seeText('#quick-cost-undo', /AED 45\.50 added to Groceries · AED 1,144\.50 left this period/); await d.shot('quick-add-undo');
+    await d.tap('#undo-button'); await d.notSee('#quick-cost-undo');
+    await d.tab('Budget'); await d.seeText('#budget-cat-groceries', /1,190/);
+  });
+  await step('quick add: money back is a refund in the category', async () => {
+    await d.tab('Home'); await d.tap('#quick-add'); await d.tap('#quick-cost-refund'); await d.see('Money back');
+    await keys('40'); await d.tap('#quick-cost-cat-shopping'); await d.tap('#quick-cost-save');
+    await d.seeText('#quick-cost-undo', /AED 40\.00 back in Shopping · AED 100\.00 over this period/);
+  });
+  await step('alerts: over budget and at 80% show on Home', async () => {
+    await d.tab('Home'); await d.see('#alerts-card'); await d.see(/Shopping is over budget/); await d.see(/Dining & Coffee is at 8\d% of its budget/);
+    await d.page.locator('[data-testid="alerts-card"]').filter({ visible: true }).first().scrollIntoViewIfNeeded(); await d.shot('home-budget-alerts');
+  });
+  await step('the alerts can be turned off for one category', async () => {
+    await d.tab('Budget'); await d.tap('#budget-cat-shopping'); await d.see('#budget-sheet-alerts');
+    await d.tap('#budget-sheet-alerts'); await d.tap('#budget-sheet-save'); await d.notSee('#budget-sheet');
+    await d.tab('Home'); await d.see(/Dining & Coffee is at 8\d% of its budget/); await d.notSee(/Shopping is over budget/);
+  });
+  await step('a note for this period', async () => {
+    await d.tab('Budget'); await d.type('#budget-note-input', 'Eid gifts and the car service');
+    await d.page.keyboard.press('Tab'); await d.see('Note saved.'); await d.shot('budget-note');
+    await d.tap('#budget-next'); await d.notSee('Eid gifts and the car service'); await d.tap('#budget-today');
+    await d.tab('Home'); await d.tab('Budget'); await d.see('#budget-note-input');
+    const v = await d.page.locator('[data-testid="budget-note-input"]').filter({ visible: true }).first().inputValue();
+    if (v !== 'Eid gifts and the car service') throw new Error('note not kept: ' + v);
+  });
+  await step('dark mode', async () => {
+    await setAppearance(d, 'dark'); await d.tab('Home'); await d.see('#home-budget-card');
+    await d.page.locator('[data-testid="home-budget-card"]').filter({ visible: true }).first().scrollIntoViewIfNeeded(); await d.shot('home-budget-dark');
+    await d.tap('#quick-add'); await d.see('#quick-cost'); await keys('12'); await d.tap('#quick-cost-cat-dining'); await d.settle(400); await d.shot('quick-add-cost-dark');
+    await closeSheet(d); await d.notSee('#quick-add-sheet');
+    await setAppearance(d, 'light');
+  });
+});

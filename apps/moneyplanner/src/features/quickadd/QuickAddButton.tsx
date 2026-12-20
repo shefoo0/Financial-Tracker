@@ -1,16 +1,21 @@
-// Thumb-reach floating "+" button: opens a bottom sheet with the three things you can add (one-time item first).
+// Thumb-reach floating "+" button: opens a bottom sheet with "Add a cost" on a number pad first (budget B3), then
+// the other things you can add. A saved cost shows a snackbar with what is left in its budget, and Undo.
 import { useRouter } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, type ComponentProps } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { IconBadge, Sheet, T } from '@/components/ui';
 import { GradientFill, hiddenFromA11y, withAlpha } from '@/components/ui/internal';
 import { Radius, Spacing } from '@/constants/theme';
-import { usePlanInputIfAny } from '@/data/DataProvider';
+import { usePlanInputIfAny, useRepoMutation } from '@/data/DataProvider';
+import { useToday } from '@/features/dashboard/useToday';
+import { UndoBar } from '@/features/payday/UndoBar';
 import { useTheme } from '@/hooks/use-theme';
 import { usePro } from '@/lib/pro';
 
 import { loadLastChoice, QUICK_ADD_DEFAULT, saveLastChoice } from './lastChoice';
+import { QuickCost } from './QuickCost';
+import type { Transaction } from '@/types';
 
 export const QUICK_ADD_SIZE = 60;
 export const QUICK_ADD_MARGIN = 16;
@@ -32,6 +37,9 @@ export function QuickAddButton({ testID = 'quick-add', defaultDate }: { testID?:
   const { isPro } = usePro();
   const input = usePlanInputIfAny()?.data;
   const [open, setOpen] = useState(false);
+  const today = useToday();
+  const [undo, setUndo] = useState<{ id: string; message: string } | null>(null);
+  const dismissUndo = useCallback(() => setUndo(null), []);
 
   const [last, setLast] = useState(QUICK_ADD_DEFAULT);
   useEffect(() => {
@@ -78,7 +86,22 @@ export function QuickAddButton({ testID = 'quick-add', defaultDate }: { testID?:
           </View>
         </Pressable>
       </View>
-      <Sheet visible={open} onClose={() => setOpen(false)} title="Add" testID="quick-add-sheet">
+      <Sheet visible={open} onClose={() => setOpen(false)} testID="quick-add-sheet">
+        {input ? (
+          <SavingQuickCost
+            input={input}
+            today={today}
+            isPro={isPro}
+            defaultDate={defaultDate}
+            onSaved={(id, message) => {
+              setOpen(false);
+              setUndo({ id, message });
+            }}
+          />
+        ) : null}
+        <T variant="label" tone="secondary" style={styles.more} accessibilityRole="header">
+          More ways to add
+        </T>
         <View style={styles.list}>
           {options.map((o) => (
             <Pressable
@@ -92,7 +115,7 @@ export function QuickAddButton({ testID = 'quick-add', defaultDate }: { testID?:
                 styles.row,
                 { backgroundColor: pressed ? c.backgroundSelected : c.glass, borderColor: o.id === last ? c.accent : c.glassBorder, borderWidth: o.id === last ? 2 : 1 },
               ]}>
-              <IconBadge glyph={o.glyph} color={o.color} size={44} />
+              <IconBadge glyph={o.glyph} color={o.color} size={36} />
               <View style={styles.text}>
                 <T variant="label" numberOfLines={1}>
                   {o.title}
@@ -105,7 +128,38 @@ export function QuickAddButton({ testID = 'quick-add', defaultDate }: { testID?:
           ))}
         </View>
       </Sheet>
+      {undo ? <QuickUndo id={undo.id} message={undo.message} onDone={dismissUndo} /> : null}
     </>
+  );
+}
+
+// The writes live in children that render only with plan data, so the button also works outside <DataProvider>.
+function SavingQuickCost({ onSaved, ...props }: Omit<ComponentProps<typeof QuickCost>, 'onSave'> & { onSaved: (id: string, message: string) => void }) {
+  const saveItem = useRepoMutation((r, t: Transaction) => r.upsertTransaction(t));
+  return (
+    <QuickCost
+      {...props}
+      onSave={async (item, message) => {
+        await saveItem(item);
+        onSaved(item.id, message);
+      }}
+    />
+  );
+}
+
+function QuickUndo({ id, message, onDone }: { id: string; message: string; onDone: () => void }) {
+  const deleteItem = useRepoMutation((r, itemId: string) => r.deleteTransaction(itemId));
+  return (
+    <UndoBar
+      message={message}
+      onUndo={() => {
+        void deleteItem(id);
+        onDone();
+      }}
+      onDismiss={onDone}
+      testID="quick-cost-undo"
+      wide
+    />
   );
 }
 
@@ -115,11 +169,12 @@ const styles = StyleSheet.create({
   clip: { flex: 1, borderRadius: QUICK_ADD_SIZE / 2, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
   plus: { fontSize: 34, lineHeight: 40, fontWeight: '500' },
   list: { gap: Spacing.two, paddingBottom: Spacing.two },
+  more: { marginTop: Spacing.three, marginBottom: Spacing.two },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.three,
-    minHeight: 60,
+    minHeight: 52,
     paddingHorizontal: Spacing.three,
     paddingVertical: Spacing.two,
     borderRadius: Radius.md,

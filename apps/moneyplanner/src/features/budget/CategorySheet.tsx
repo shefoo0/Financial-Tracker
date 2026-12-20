@@ -1,5 +1,5 @@
 // The category budget sheet (design/budget/sheet.png): the amount, suggestions from past spending (Pro), the last
-// 6 periods against the budget, the group, and carrying over what's left (Pro). Saving writes from the shown period.
+// 6 periods against the budget, the group, the 80%/over alerts, and carrying over what's left (Pro). Saving writes from the shown period.
 import { useMemo, useState } from 'react';
 import { AccessibilityInfo, Pressable, StyleSheet, View } from 'react-native';
 import Svg, { Line } from 'react-native-svg';
@@ -49,6 +49,8 @@ function SheetBody({ category, period, input, today, onClose }: { category: Cate
   const groups = input.categoryGroups ?? DEFAULT_GROUPS;
   const [groupId, setGroupId] = useState(groupOf(category, groups));
   const [rollover, setRollover] = useState<Rollover>(category.rollover ?? 'off');
+  const muted = input.settings.budgetAlertsMuted ?? [];
+  const [alertsOn, setAlertsOn] = useState(!muted.includes(category.id));
   const [saving, setSaving] = useState(false);
   // The field keeps its own text: a new key shows an amount picked from a suggestion.
   const [fieldKey, setFieldKey] = useState(0);
@@ -56,9 +58,10 @@ function SheetBody({ category, period, input, today, onClose }: { category: Cate
   const suggestion = useMemo(() => suggestBudget(category.id, period, input, today), [category.id, period, input, today]);
   const history = useMemo(() => categoryHistory(category.id, period, input, today), [category.id, period, input, today]);
 
-  const save = useRepoMutation(async (r, budgets: Budget[], cat: Category | null) => {
+  const save = useRepoMutation(async (r, budgets: Budget[], cat: Category | null, mutedNext: string[] | null) => {
     for (const b of budgets) await r.setBudget(b);
     if (cat) await r.upsertCategory(cat);
+    if (mutedNext) await r.updateSettings({ budgetAlertsMuted: mutedNext });
   });
 
   const submit = async (value: Fils | null) => {
@@ -67,7 +70,8 @@ function SheetBody({ category, period, input, today, onClose }: { category: Cate
       const next = categoryWithBudgetSettings(category, groupId, rollover, period);
       const changed = next.groupId !== groupOf(category, groups) || (next.rollover ?? 'off') !== (category.rollover ?? 'off');
       const writes = value === current ? [] : budgetWrites(category, period, value ?? 0, input, today);
-      await save(writes, changed ? next : null);
+      const mutedNext = alertsOn === !muted.includes(category.id) ? null : alertsOn ? muted.filter((id) => id !== category.id) : [...muted, category.id];
+      await save(writes, changed ? next : null, mutedNext);
       AccessibilityInfo.announceForAccessibility(value ? `Budget saved: ${formatMoney(value, currency)}` : 'Budget removed');
       onClose();
     } finally {
@@ -115,6 +119,14 @@ function SheetBody({ category, period, input, today, onClose }: { category: Cate
         options={[...groups].sort((a, b) => a.sort - b.sort).map((g) => ({ value: g.id, label: g.name }))}
         onChange={setGroupId}
         testID="budget-sheet-group"
+      />
+
+      <ToggleRow
+        label="Alert me at 80% and when over"
+        description="A reminder on the day this category gets close to its budget."
+        value={alertsOn}
+        onChange={setAlertsOn}
+        testID="budget-sheet-alerts"
       />
 
       {isPro ? (

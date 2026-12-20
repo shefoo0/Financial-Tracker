@@ -3,7 +3,7 @@
 import type { HomeLayoutEntry } from '@/types';
 
 /** The cards that are always on the list, in the default Home order (the year table and month-end list start hidden). */
-export const FIXED_CARD_IDS = ['balance', 'payday', 'tiles', 'alerts', 'upcoming', 'reports', 'month', 'categories', 'endOfMonth', 'year', 'backup'] as const;
+export const FIXED_CARD_IDS = ['balance', 'payday', 'budget', 'tiles', 'alerts', 'upcoming', 'reports', 'month', 'categories', 'endOfMonth', 'year', 'backup'] as const;
 const HIDDEN_BY_DEFAULT: readonly string[] = ['endOfMonth', 'year'];
 
 /** Card id of an added chart: `chart:` plus the chart's id in the registry (charts are not on the list until added). */

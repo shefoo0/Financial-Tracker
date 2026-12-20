@@ -61,6 +61,8 @@ describe('helpers', () => {
   it('routes alerts to their screens', () => {
     expect(alertRoute('shortfall-buffer')).toBe('/month');
     expect(alertRoute('cheque-uncovered')).toBe('/cheques');
+    expect(alertRoute('budget-80')).toBe('/budget');
+    expect(alertRoute('budget-over')).toBe('/budget');
     expect(alertRoute('card-near-limit')).toBe('/debts');
   });
   it('validates thresholds', () => {

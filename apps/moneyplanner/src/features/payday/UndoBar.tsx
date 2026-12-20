@@ -8,21 +8,34 @@ import { useTheme } from '@/hooks/use-theme';
 
 export const UNDO_MS = 5000;
 
-export function UndoBar({ message, onUndo, onDismiss, testID = 'undo-bar' }: { message: string; onUndo: () => void; onDismiss: () => void; testID?: string }) {
+/** `wide`: the full width, just above the floating + button, for longer messages (quick add). */
+export function UndoBar({
+  message,
+  onUndo,
+  onDismiss,
+  testID = 'undo-bar',
+  wide = false,
+}: {
+  message: string;
+  onUndo: () => void;
+  onDismiss: () => void;
+  testID?: string;
+  wide?: boolean;
+}) {
   const c = useTheme();
   useEffect(() => {
     const t = setTimeout(onDismiss, UNDO_MS);
     return () => clearTimeout(t);
   }, [message, onDismiss]);
   return (
-    <View pointerEvents="box-none" style={{ position: 'absolute', left: Spacing.three, right: 92, bottom: 16 }}>
+    <View pointerEvents="box-none" style={{ position: 'absolute', left: Spacing.three, right: wide ? Spacing.three : 92, bottom: wide ? 88 : 16 }}>
       <View
         accessibilityRole="alert"
         accessibilityLiveRegion="polite"
         accessibilityLabel={message}
         testID={testID}
-        style={{ flexDirection: 'row', alignItems: 'center', gap: Spacing.two, backgroundColor: c.toast, borderRadius: Radius.pill, paddingLeft: Spacing.three, paddingRight: Spacing.one, minHeight: 48 }}>
-        <T variant="label" numberOfLines={2} style={{ flex: 1, color: c.toastInk }}>
+        style={{ flexDirection: 'row', alignItems: 'center', gap: Spacing.two, backgroundColor: c.toast, borderRadius: wide ? 18 : Radius.pill, paddingVertical: wide ? Spacing.two : 0, paddingLeft: Spacing.three, paddingRight: Spacing.one, minHeight: 48 }}>
+        <T variant="label" numberOfLines={wide ? 3 : 2} style={{ flex: 1, color: c.toastInk }}>
           {message}
         </T>
         <Pressable

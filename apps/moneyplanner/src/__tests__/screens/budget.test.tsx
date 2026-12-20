@@ -76,6 +76,31 @@ describe('Budget tab', () => {
     );
   });
 
+  it('turns the 80% and over alerts off for one category', async () => {
+    const { repo } = await renderWithRepo(<BudgetScreen />, { settings, categories: withLimit });
+    await fireEvent.press(await screen.findByTestId('budget-cat-groceries'));
+    expect(screen.getByTestId('budget-sheet-alerts').props.accessibilityState).toMatchObject({ checked: true });
+    await fireEvent.press(screen.getByTestId('budget-sheet-alerts'));
+    await fireEvent.press(screen.getByTestId('budget-sheet-save'));
+    await waitFor(async () => expect((await repo.getSettings()).budgetAlertsMuted).toEqual(['groceries']));
+    await fireEvent.press(await screen.findByTestId('budget-cat-groceries'));
+    expect(screen.getByTestId('budget-sheet-alerts').props.accessibilityState).toMatchObject({ checked: false });
+  });
+
+  it('keeps a note for each period', async () => {
+    const { repo } = await renderWithRepo(<BudgetScreen />, { settings, categories: withLimit });
+    const field = await screen.findByTestId('budget-note-input');
+    await fireEvent.changeText(field, '  Eid gifts  ');
+    await fireEvent(field, 'blur');
+    await waitFor(async () => expect(await repo.listPeriodNotes()).toEqual([{ periodStart: periodStart(), text: 'Eid gifts' }]));
+    expect(await screen.findByText('Note saved.')).toBeTruthy();
+    // The next period has its own (empty) note.
+    await fireEvent.press(screen.getByTestId('budget-next'));
+    await waitFor(() => expect(screen.getByTestId('budget-note-input').props.value).toBe(''));
+    await fireEvent.press(screen.getByTestId('budget-prev'));
+    await waitFor(() => expect(screen.getByTestId('budget-note-input').props.value).toBe('Eid gifts'));
+  });
+
   it('gives a category without a budget one, and removes it again', async () => {
     const { repo } = await renderWithRepo(<BudgetScreen />, { settings, categories: withLimit });
     await fireEvent.press(await screen.findByTestId('budget-add-dining'));

@@ -2,6 +2,7 @@
 import type { AlertKind, AppAlert, Debt, Fils, ISODate, PlanInput } from '@/types';
 import { MONTHS, addDays, addMonthKey, compareDates, formatMonth, monthKey, parseISODate } from '@/lib/dates';
 import { formatMoneyTrim } from '@/lib/money';
+import { budgetAlerts } from '../budget';
 import { forecast } from '../forecast';
 import { activeDebts } from '../debts/schedule';
 import { debtStats } from '../debts/stats';
@@ -141,5 +142,7 @@ export function buildAlerts(input: PlanInput, today: ISODate): AppAlert[] {
       });
     }
   }
+  // A category at 80% or over its budget this period (built in ../budget, which owns the periods).
+  out.push(...budgetAlerts(input, today));
   return out;
 }

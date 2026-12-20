@@ -1,6 +1,8 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 
+import { DEFAULT_CATEGORIES, defaultSettings } from '@/data/defaults';
 import { QuickAddButton } from '@/features/quickadd/QuickAddButton';
+import { addDays, today } from '@/lib/dates';
 
 import { renderWithRepo } from '../../../../test-support/render';
 import { resetRouterMock, router } from '../../../../test-support/expo-router-mock';
@@ -50,3 +52,64 @@ describe('QuickAddButton', () => {
     await waitFor(() => expect(screen.getByTestId('quick-add-cost').props.accessibilityState).toMatchObject({ selected: true }));
   });
 });
+
+describe('Add a cost', () => {
+  const settings = { ...defaultSettings(), onboarded: true, payday: null, budgetPeriod: 'month' as const };
+  const categories = DEFAULT_CATEGORIES.map((c) => (c.id === 'groceries' ? { ...c, monthlyLimit: 120000 } : c));
+  const open = async () => {
+    const r = await renderWithRepo(<QuickAddButton />, { settings, categories });
+    await fireEvent.press(screen.getByTestId('quick-add'));
+    await screen.findByTestId('quick-cost');
+    return r;
+  };
+  const keys = async (s: string) => {
+    for (const k of s) await fireEvent.press(screen.getByTestId(`quick-key-${k === '.' ? 'dot' : k}`));
+  };
+
+  it('asks for an amount, then a category', async () => {
+    await open();
+    await fireEvent.press(screen.getByTestId('quick-cost-save'));
+    expect(screen.getByTestId('quick-cost-error').props.children).toBe('Type an amount first.');
+    await keys('45');
+    await fireEvent.press(screen.getByTestId('quick-cost-save'));
+    expect(screen.getByTestId('quick-cost-error').props.children).toBe('Choose a category.');
+  });
+
+  it('shows what is left on budgeted chips, saves the cost and says what is left', async () => {
+    const { repo } = await open();
+    expect(screen.getByTestId('quick-cost-cat-groceries').props.accessibilityLabel).toMatch(/AED 1,200(\.00)? left/);
+    await keys('45.5');
+    await fireEvent.press(screen.getByTestId('quick-cost-cat-groceries'));
+    await fireEvent.press(screen.getByTestId('quick-cost-save'));
+    await waitFor(async () =>
+      expect(await repo.listTransactions()).toEqual([expect.objectContaining({ kind: 'cost', categoryId: 'groceries', amount: 4550, date: today(), description: 'Groceries' })]),
+    );
+    expect(screen.queryByTestId('quick-add-sheet')).toBeNull();
+    expect(await screen.findByText('AED 45.50 added to Groceries · AED 1,154.50 left this period')).toBeTruthy();
+  });
+
+  it('takes the cost back with Undo', async () => {
+    const { repo } = await open();
+    await keys('20');
+    await fireEvent.press(screen.getByTestId('quick-cost-cat-groceries'));
+    await fireEvent.press(screen.getByTestId('quick-cost-save'));
+    await waitFor(async () => expect(await repo.listTransactions()).toHaveLength(1));
+    await fireEvent.press(await screen.findByTestId('undo-button'));
+    await waitFor(async () => expect(await repo.listTransactions()).toEqual([]));
+  });
+
+  it('saves money back as a refund in the category, yesterday', async () => {
+    const { repo } = await open();
+    await fireEvent.press(screen.getByTestId('quick-cost-refund'));
+    await fireEvent.press(screen.getByTestId('quick-cost-date'));
+    await keys('30');
+    await fireEvent.press(screen.getByTestId('quick-cost-cat-groceries'));
+    await fireEvent.press(screen.getByTestId('quick-cost-save'));
+    await waitFor(async () =>
+      expect(await repo.listTransactions()).toEqual([
+        expect.objectContaining({ kind: 'income', categoryId: 'groceries', amount: 3000, description: 'Groceries refund', date: addDays(today(), -1) }),
+      ]),
+    );
+  });
+});
+

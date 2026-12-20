@@ -8,7 +8,7 @@ const ids = (l: { id: string }[]) => l.map((e) => e.id);
 describe('Home layout', () => {
   it('defaults to the current Home order with the year table and end-of-month list hidden', () => {
     const l = defaultHomeLayout();
-    expect(ids(l)).toEqual(['balance', 'payday', 'tiles', 'alerts', 'upcoming', 'reports', 'month', 'categories', 'endOfMonth', 'year', 'backup']);
+    expect(ids(l)).toEqual(['balance', 'payday', 'budget', 'tiles', 'alerts', 'upcoming', 'reports', 'month', 'categories', 'endOfMonth', 'year', 'backup']);
     expect(l.filter((e) => !e.visible).map((e) => e.id)).toEqual(['endOfMonth', 'year']);
     expect(settingsFromStored({}).homeLayout).toEqual(l);
   });
@@ -61,7 +61,7 @@ describe('Home layout', () => {
   it('moves, toggles, adds once and removes charts', () => {
     const l = defaultHomeLayout();
     expect(ids(moveCard(l, 'payday', -1)).slice(0, 2)).toEqual(['payday', 'balance']);
-    expect(ids(moveCard(l, 'payday', 1)).slice(0, 3)).toEqual(['balance', 'tiles', 'payday']);
+    expect(ids(moveCard(l, 'payday', 1)).slice(0, 3)).toEqual(['balance', 'budget', 'payday']);
     expect(moveCard(l, 'balance', -1)).toBe(l);
     expect(moveCard(l, 'backup', 1)).toBe(l);
     expect(toggleCard(l, 'year').find((e) => e.id === 'year')?.visible).toBe(true);

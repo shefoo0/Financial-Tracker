@@ -1,7 +1,7 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 
 import DashboardScreen from '@/app/(tabs)/index';
-import { defaultSettings } from '@/data/defaults';
+import { DEFAULT_CATEGORIES, defaultSettings } from '@/data/defaults';
 
 import { renderWithRepo, recurring, transaction } from '../../../test-support/render';
 import { resetRouterMock, router } from '../../../test-support/expo-router-mock';
@@ -52,6 +52,30 @@ describe('Dashboard', () => {
     });
     expect(await screen.findByTestId('alerts-card')).toBeTruthy();
     expect(screen.queryByTestId('dashboard-forecast-warning')).toBeNull();
+  });
+
+  it('has no Budget card before any category has a budget', async () => {
+    const plain = { ...settings, payday: null, budgetPeriod: 'month' as const };
+    await renderWithRepo(<DashboardScreen />, {
+      settings: plain,
+      recurring: [recurring({ id: 's', name: 'Salary', kind: 'income', amount: 1800000, categoryId: 'salary', schedule: { type: 'monthly', day: 25 } })],
+    });
+    await screen.findByTestId('dashboard-forecast');
+    expect(screen.queryByTestId('home-budget-card')).toBeNull();
+  });
+
+  it('shows what is left of the budget on Home', async () => {
+    const plain = { ...settings, payday: null, budgetPeriod: 'month' as const };
+    await renderWithRepo(<DashboardScreen />, {
+      settings: plain,
+      categories: DEFAULT_CATEGORIES.map((c) => (c.id === 'groceries' ? { ...c, monthlyLimit: 120000 } : c)),
+      recurring: [recurring({ id: 's', name: 'Salary', kind: 'income', amount: 1800000, categoryId: 'salary', schedule: { type: 'monthly', day: 25 } })],
+      transactions: [transaction({ id: 't', description: 'Carrefour', kind: 'cost', categoryId: 'groceries', amount: 30000, date: today() })],
+    });
+    expect(await screen.findByTestId('home-budget-card')).toBeTruthy();
+    expect(screen.getByTestId('home-budget-cat-groceries').props.accessibilityLabel).toMatch(/^Groceries: AED 900\.00 left\./);
+    await fireEvent.press(screen.getByTestId('home-budget-open'));
+    expect(router.navigate).toHaveBeenCalledWith('/budget');
   });
 
   it('lists what is coming up and links to the Month tab', async () => {

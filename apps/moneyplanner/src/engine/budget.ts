@@ -9,7 +9,8 @@
 // - A known cost (recurring item, planned item) in a category that has a budget counts against that budget; in a
 //   category without one it is a bill. Debt payments and cheques are always bills.
 import { DEFAULT_GROUPS } from '@/data/defaults';
-import type { Budget, Category, CategoryGroup, Fils, Goal, GoalMove, ISODate, PlanInput } from '@/types';
+import type { AppAlert, Budget, Category, CategoryGroup, Fils, Goal, GoalMove, ISODate, PlanInput } from '@/types';
+import { formatMoneyTrim } from '@/lib/money';
 import { addDays, compareDates, daysInMonth, diffDays, monthKey, monthStart, parseISODate, toISODate } from '@/lib/dates';
 
 import { isTransfer } from './accounts';
@@ -411,6 +412,54 @@ function knownIn(categoryId: string, period: BudgetPeriod, input: PlanInput, tod
     if (t.planned || compareDates(t.date, today) > 0) total += t.amount;
   }
   return total;
+}
+
+// ---- Alerts (a category at 80% and over its budget) ----
+
+/** The day in the period the category's spending first reached `share` of what it may spend, or null. */
+function crossedOn(categoryId: string, available: Fils, share: number, period: BudgetPeriod, input: PlanInput, today: ISODate): ISODate | null {
+  if (available <= 0) return null;
+  const last = compareDates(today, period.end) < 0 ? today : period.end;
+  for (let d = period.start; compareDates(d, last) <= 0; d = addDays(d, 1)) {
+    const spent = periodFlows(period, input, d).spent.get(categoryId) ?? 0;
+    if (spent >= available * share) return d;
+  }
+  return null;
+}
+
+/**
+ * Budget alerts for the current period: "at 80%" when a category's spending reaches 80% of what it may spend, and
+ * "over budget" when it passes it (then only that one). Muted categories get none. The phone is notified only on
+ * the day it happened (`notifyOn` = that day when it is today), so an alert is never sent twice.
+ */
+export function budgetAlerts(input: PlanInput, today: ISODate): AppAlert[] {
+  const pb = periodBudget(input, today);
+  const muted = new Set(input.settings.budgetAlertsMuted ?? []);
+  const cur = input.settings.currency;
+  const fmt = (v: Fils) => formatMoneyTrim(v, cur);
+  const out: AppAlert[] = [];
+  for (const cb of pb.categories) {
+    if (muted.has(cb.categoryId) || cb.available <= 0) continue;
+    const over = cb.spent > cb.available;
+    if (!over && cb.spent < cb.available * 0.8) continue;
+    const kind = over ? 'budget-over' : 'budget-80';
+    const date = over
+      ? crossedOn(cb.categoryId, cb.available + 1, 1, pb.period, input, today)
+      : crossedOn(cb.categoryId, cb.available, 0.8, pb.period, input, today);
+    out.push({
+      id: `${kind}:${cb.categoryId}:${pb.period.start}`,
+      kind,
+      severity: over ? 'caution' : 'info',
+      title: over ? `${cb.name} is over budget` : `${cb.name} is at ${Math.floor((cb.spent / cb.available) * 100)}% of its budget`,
+      message: over
+        ? `${fmt(cb.spent)} spent of ${fmt(cb.available)}: ${fmt(cb.spent - cb.available)} over this period.`
+        : `${fmt(cb.spent)} spent of ${fmt(cb.available)}: ${fmt(cb.available - cb.spent)} left this period.`,
+      date,
+      notifyOn: date === today ? today : null,
+      refId: cb.categoryId,
+    });
+  }
+  return out;
 }
 
 // ---- Suggestions (Pro: "Fill from my last 3 months") ----

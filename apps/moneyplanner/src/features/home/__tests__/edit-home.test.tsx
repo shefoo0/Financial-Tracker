@@ -52,7 +52,7 @@ describe('Edit Home', () => {
   it('moves a card up and down and saves the order', async () => {
     const { repo } = await open();
     await fireEvent.press(await screen.findByTestId('home-edit-up-upcoming'));
-    await waitFor(async () => expect((await saved(repo)).map((e) => e.id).slice(3, 5)).toEqual(['upcoming', 'alerts']));
+    await waitFor(async () => expect((await saved(repo)).map((e) => e.id).slice(4, 6)).toEqual(['upcoming', 'alerts']));
     await fireEvent.press(screen.getByTestId('home-edit-down-balance'));
     await waitFor(async () => expect((await saved(repo)).map((e) => e.id).slice(0, 2)).toEqual(['payday', 'balance']));
     expect(screen.getByTestId('home-edit-up-payday').props.accessibilityState.disabled).toBe(true);
@@ -62,7 +62,7 @@ describe('Edit Home', () => {
     const { repo } = await open();
     await fireEvent.press(await screen.findByTestId('home-edit-down-balance'));
     await fireEvent.press(screen.getByTestId('home-edit-down-balance'));
-    await waitFor(async () => expect((await saved(repo)).map((e) => e.id).slice(0, 3)).toEqual(['payday', 'tiles', 'balance']));
+    await waitFor(async () => expect((await saved(repo)).map((e) => e.id).slice(0, 3)).toEqual(['payday', 'budget', 'balance']));
   });
 
   it('resets to the default order and visibility, and removes added charts', async () => {

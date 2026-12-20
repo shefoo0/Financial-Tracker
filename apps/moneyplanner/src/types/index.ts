@@ -184,6 +184,8 @@ export interface Settings {
   defaultAccountId: string | null;
   /** Budget periods run from payday to the day before the next payday, or by calendar month. */
   budgetPeriod: BudgetPeriodKind;
+  /** Categories whose 80% / over-budget alerts are turned off (category ids). */
+  budgetAlertsMuted: string[];
 }
 
 export type BudgetPeriodKind = 'payday' | 'month';
@@ -377,7 +379,9 @@ export type AlertKind =
   | 'card-near-limit'
   | 'cheque-uncovered'
   | 'card-minimum-interest'
-  | 'debt-ends';
+  | 'debt-ends'
+  | 'budget-80'
+  | 'budget-over';
 
 export interface AppAlert {
   /** Stable for the same situation (kind + subject + date), so notifications aren't duplicated. */

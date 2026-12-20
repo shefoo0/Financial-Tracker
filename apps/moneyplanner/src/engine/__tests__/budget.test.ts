@@ -1,4 +1,5 @@
 import {
+  budgetAlerts,
   budgetAmount,
   budgetPeriodFor,
   carriedInto,
@@ -366,5 +367,57 @@ describe('goals', () => {
     });
     // 7,500 + 433.33 (weekly) + 2,000 + 300 = 10,233.33 a month; x3 rounded up to AED 100.
     expect(emergencyTarget(i)).toBe(3070000);
+  });
+});
+
+describe('budget alerts', () => {
+  // Groceries: AED 1,200 a period (Nov 25 – Dec 24).
+  const at = (txs: Transaction[], o: Partial<PlanInput> = {}) => paydayInput({ transactions: txs, ...o });
+
+  it('says nothing under 80%', () => {
+    expect(budgetAlerts(at([tx({ amount: 95000, date: '2026-12-01' })]), '2026-12-20')).toEqual([]);
+  });
+
+  it('warns at 80% from the day it happened, and notifies only on that day', () => {
+    const txs = [tx({ amount: 60000, date: '2026-11-28' }), tx({ amount: 40000, date: '2026-12-10' })];
+    const [a] = budgetAlerts(at(txs), '2026-12-20');
+    expect(a).toMatchObject({
+      id: 'budget-80:groceries:2026-11-25',
+      kind: 'budget-80',
+      severity: 'info',
+      title: 'groceries is at 83% of its budget',
+      date: '2026-12-10',
+      notifyOn: null,
+      refId: 'groceries',
+    });
+    expect(a.message).toBe('AED 1,000 spent of AED 1,200: AED 200 left this period.');
+    expect(budgetAlerts(at(txs), '2026-12-10')[0].notifyOn).toBe('2026-12-10');
+  });
+
+  it('turns into one "over budget" alert once spending passes the budget', () => {
+    const txs = [tx({ amount: 100000, date: '2026-11-28' }), tx({ amount: 30000, date: '2026-12-15' })];
+    const alerts = budgetAlerts(at(txs), '2026-12-20');
+    expect(alerts).toHaveLength(1);
+    expect(alerts[0]).toMatchObject({ id: 'budget-over:groceries:2026-11-25', kind: 'budget-over', severity: 'caution', date: '2026-12-15' });
+    expect(alerts[0].message).toBe('AED 1,300 spent of AED 1,200: AED 100 over this period.');
+  });
+
+  it('spending exactly the budget is not over', () => {
+    expect(budgetAlerts(at([tx({ amount: 120000, date: '2026-12-01' })]), '2026-12-20')[0].kind).toBe('budget-80');
+  });
+
+  it('a refund in the category can take it back under', () => {
+    const txs = [tx({ amount: 100000, date: '2026-11-28' }), tx({ kind: 'income', amount: 30000, date: '2026-12-02' })];
+    expect(budgetAlerts(at(txs), '2026-12-20')).toEqual([]);
+  });
+
+  it('leaves out muted categories', () => {
+    const i = at([tx({ amount: 130000, date: '2026-12-01' })], { settings: settings({ payday: 25, budgetAlertsMuted: ['groceries'] }) });
+    expect(budgetAlerts(i, '2026-12-20')).toEqual([]);
+  });
+
+  it('starts again in a new period', () => {
+    const txs = [tx({ amount: 130000, date: '2026-12-01' })];
+    expect(budgetAlerts(at(txs), '2026-12-26')).toEqual([]);
   });
 });

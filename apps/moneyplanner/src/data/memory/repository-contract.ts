@@ -81,6 +81,7 @@ export const SETTING_SAMPLES: Settings = {
   mainAccountName: 'ENBD current',
   defaultAccountId: 'acc-2',
   budgetPeriod: 'month',
+  budgetAlertsMuted: ['dining'],
 };
 
 export function runRepositoryContract(name: string, make: () => Promise<Repository>) {
