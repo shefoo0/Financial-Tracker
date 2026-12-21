@@ -108,3 +108,49 @@ Legend: `[ ]` to do · `[~]` in progress · `[x]` done
     - Device runs found what the web walkthrough could not: (1) iPhone: the see-through native tab bar covered the + button and the Undo message (a tap on + opened Settings) — both now in a bottom SafeAreaView; (2) the setup's Next sat at the end of a 2-page list on the 320x640 emulator — now a fixed footer (Screen `footer`); (3) setup rows broke names mid-word on small phones — the amount now wraps under the name. Flow fixes: scroll to buttons and the groceries amount, tap Add to goal by id (iPhone reads "Add to School fees"), iPhone row wording, quick-add keys instead of the sheet container; the Home card check left to the walkthrough (Home shows the welcome screen without a plan)
     - Final runs on a091095 (pre-flight passed first): android.yml run 50815078927 PASSED (Pro preview, debug key; APK `moneyplanner-1.0.0-1-android`, expires 2027-01-04; all 11 flows passed, 01 and 06 after emulator drop-outs on retry); ios-simulator.yml run 50815083044 PASSED (reused Expo build ec649077 from run 50802551103; all 11 flows + the screenshot flow incl. 05b budget, 05c quick add, 05d goals). Expo iOS builds used this milestone: 2 (ff38969f, ec649077)
   - [ ] Developer tests the budget on the phone (APK from run 50815078927)
+
+## Release bar: beat the competition (developer, 2026-11-22)
+Ship only when every row is done. Source: ideas/2026-11-21-similar-modular-finance-forecast.md (competitor complaints).
+- [x] No paywall to try it: free core works fully; Pro is one-time (M4) — never block first use.
+- [x] Flexible schedules (every N weeks/months, last day, move/skip/change one payment, partial and extra payments).
+- [x] Cards with limit/available/usage, 0% instalment plans with editable dates, UAE cheques.
+- [x] Works offline, no account, per-profile lock.
+- [x] **"Safe to spend until payday"** on Home (the loved Rocket Money "Payday view": what's left after bills until the next salary) — the clearest everyday reason to open the app.
+- [x] **"Mark paid" in one tap** from Coming up (bills, card payments, cheques) — users ask for a "Pay bill" button.
+- [x] **Never lose data**: automatic local backup (last 7 days, rotated) plus a monthly "save a backup file" reminder; restore from the automatic copies in Settings.
+- [x] **Quarterly and yearly reports** (spec §13, Pro; free users see a labelled sample report) with PDF export — no competitor offers company-style personal reports.
+- [x] **Bill reminders** for every upcoming bill, instalment and cheque, with a lead time (default 1 day before, 09:00), per item on/off — the most loved thing in 5-star reviews (ideas/2026-11-22-what-users-love-finance.md: 39 hits; TimelyBills' whole base).
+- [x] **Faster entry**: recent-item chips and last-used category on the add forms, "repeat this" templates — under 10 seconds per item (55 "fast/easy" hits; widget praise is really about speed).
+- [x] **Optional monthly limit per category** with "spent vs left" on Month (≈29 mentions/wishes) — optional, no envelope or zero-based rules.
+- [x] **Opening and closing balance per month** on Month (small, asked for by Wallet/EveryDollar users).
+- [x] Daily allowance ("about AED x a day") — already in the payday card.
+- Later (v1.1 / after launch): month calendar grid; Android home-screen widget (needs native code; few mentions).
+- [ ] First use in under 60 seconds to a useful forecast (time the wizard in the walkthrough).
+- [ ] UX audit of every screen from the walkthrough screenshots (light + dark, one-handed reach, empty states, wording, tap targets, numbers readable at a glance) — fix every major item.
+- [ ] Statement import with good OCR (M3) — competitors' OCR is "garbage" and paywalled; ours must read totals correctly and be free to try.
+- [ ] Accessibility pass (VoiceOver/TalkBack labels, large text, contrast) and store-quality QC (M4).
+
+## Launch plan (developer, 2026-11-22)
+- Start the Google Play **closed test** (12+ testers, 14 days) right after milestone 2 passes on the phones; keep building M3 (import) and M4 (Pro purchase) and ship them to testers as updates; apply for production after 14 days.
+- [ ] Developer: Play developer account ON HOLD (personal accounts show the full legal name; developer is checking options); collect 12+ testers' Gmail addresses.
+- [~] Release kit: [x] store listing, [x] icon, [x] feature graphic, [x] privacy/support text; [ ] phone screenshots, privacy + support pages from a small PUBLIC repo (GitHub Pages; the code repo stays private), Data safety / content rating / financial features answers, signed AAB.
+
+## Decisions
+- Bundle ID `com.shefoo.moneyplanner`, read from `com.<Shefoo>.moneyplanner` (IDs are lowercase, no `<>`); needs the developer's confirmation, because it's permanent after the first upload.
+- The developer chose the full scope (OCR in v1) over the research's recommended forward-planner-first option; OCR is milestone 3, so milestones 1-2 ship a usable app first.
+- Money is stored in integer fils; the forecast engine is pure TypeScript, tested without React or storage.
+- Free core limits: 10 recurring items, 2 debts, 2 cheques, 2 imports a month. Pro is a one-time purchase.
+- Debt-to-income defaults: 40% caution, 50% high (the UAE Central Bank's limit, to be verified before release).
+
+- Cloud sessions: Expo CLI needs `EXPO_OFFLINE=1` (Expo's servers are blocked); versions come from the installed SDK.
+- Routes live in `src/app/` (SDK 58 template), not `app/` as the spec's task table says.
+
+- Redesign: Bold cards + Glass fintech, light and dark with an Appearance setting; profiles on one phone, one database per profile (the first keeps moneyplanner.db, so no data migration); no money accounts; no version bump (1.0.0 isn't released yet).
+
+- Reports are Pro only (developer's choice); a sample report with demo numbers shows free users what they get.
+
+## Open findings
+- Privacy policy URL (`src/features/settings/links.ts`) is filled at release; the repo is now public (`shefoo0/financial-tracker`), so GitHub Pages can host the pages (milestone 4).
+- Module switches are hidden until each module ships: add it to `AVAILABLE_MODULES` in `src/data/modules.ts`.
+- Needs a real-device check: native tabs, date picker, SQLite, backup/restore/CSV share sheets, discard-changes prompt, keyboard and safe areas, month swipe.
+- Month view expands occurrences twice (minor performance; fine for now).
