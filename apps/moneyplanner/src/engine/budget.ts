@@ -354,7 +354,7 @@ export function periodBudget(input: PlanInput, today: ISODate, period: BudgetPer
   const progress = periodProgress(period, today);
   const daysLeft =
     compareDates(today, period.end) > 0 ? 0 : compareDates(today, period.start) < 0 ? period.days : diffDays(today, period.end) + 1;
-  const goals = goalsThisPeriod(input, today);
+  const goals = goalsThisPeriod(input, today, period);
   const income = compareDates(period.end, today) < 0 ? flows.income : Math.max(flows.income, plannedMonthlyIncome(input, period));
 
   const groupRows: GroupBudget[] = groups
@@ -550,11 +550,51 @@ export function goalProgress(goal: Goal, moves: GoalMove[], today: ISODate): Goa
   };
 }
 
-/** Money the active goals ask for this month: the sum of their monthly amounts. */
-export function goalsThisPeriod(input: Pick<PlanInput, 'goals' | 'goalMoves'>, today: ISODate): Fils {
+/**
+ * What a goal asks for in a period: its monthly amount as it stood when the period began (moves before the start),
+ * so adding money during the period doesn't shrink what the period asks for. 0 for a done goal or one without a date.
+ */
+export function goalAskInPeriod(goal: Goal, moves: GoalMove[], period: BudgetPeriod): Fils {
+  const before = moves.filter((m) => m.goalId === goal.id && compareDates(m.date, period.start) < 0);
+  return goalProgress(goal, before, period.start).monthly ?? 0;
+}
+
+/**
+ * Money the active goals ask for: the sum of their monthly amounts. With a period, each goal's amount as it stood when
+ * the period began (see goalAskInPeriod).
+ */
+export function goalsThisPeriod(input: Pick<PlanInput, 'goals' | 'goalMoves'>, today: ISODate, period?: BudgetPeriod): Fils {
+  const moves = input.goalMoves ?? [];
   return (input.goals ?? [])
     .filter((g) => !g.archived)
-    .reduce((s, g) => s + (goalProgress(g, input.goalMoves ?? [], today).monthly ?? 0), 0);
+    .reduce((s, g) => s + (period ? goalAskInPeriod(g, moves, period) : (goalProgress(g, moves, today).monthly ?? 0)), 0);
+}
+
+export interface GoalSetAside {
+  /** Money already in the active goals (never below 0 per goal). */
+  saved: Fils;
+  /** What the goals still ask for this period: each goal's amount for the period minus what was added in it. */
+  toAdd: Fils;
+}
+
+/**
+ * Goal money that safe to spend must not treat as free (plan 5.7): what is already saved in the goals (it stays in
+ * the user's accounts, so it is in the balance) and what they still ask for this period.
+ */
+export function goalSetAside(input: PlanInput, today: ISODate): GoalSetAside {
+  const period = budgetPeriodFor(today, input);
+  const moves = input.goalMoves ?? [];
+  let saved = 0;
+  let toAdd = 0;
+  for (const g of input.goals ?? []) {
+    if (g.archived) continue;
+    saved += Math.max(0, goalProgress(g, moves, today).saved);
+    const added = moves
+      .filter((m) => m.goalId === g.id && m.amount > 0 && compareDates(m.date, period.start) >= 0 && compareDates(m.date, today) <= 0)
+      .reduce((a, m) => a + m.amount, 0);
+    toAdd += Math.max(0, goalAskInPeriod(g, moves, period) - added);
+  }
+  return { saved, toAdd };
 }
 
 /**

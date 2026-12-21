@@ -43,6 +43,8 @@ export {
   EVERYDAY_GROUP,
   goalProgress,
   goalsThisPeriod,
+  goalAskInPeriod,
+  goalSetAside,
   groupOf,
   paceStatus,
   periodBudget,
@@ -53,4 +55,4 @@ export {
   shiftPeriod,
   suggestBudget,
 } from './budget';
-export type { BudgetPeriod, BudgetSuggestion, CategoryBudget, CategoryHistoryPoint, GoalProgress, GroupBudget, PaceStatus, PeriodBudget } from './budget';
+export type { BudgetPeriod, BudgetSuggestion, CategoryBudget, CategoryHistoryPoint, GoalProgress, GoalSetAside, GroupBudget, PaceStatus, PeriodBudget } from './budget';

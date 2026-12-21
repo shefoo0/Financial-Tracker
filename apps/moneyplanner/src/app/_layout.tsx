@@ -115,6 +115,8 @@ export default function RootLayout() {
                 options={{ title: "Categories" }}
               />
               <Stack.Screen name="accounts" options={{ title: "Accounts" }} />
+              <Stack.Screen name="goals" options={{ title: "", headerBackTitle: "Budget" }} />
+              <Stack.Screen name="budget-groups" options={{ title: "Budget groups" }} />
               <Stack.Screen
                 name="budget-setup"
                 options={{ presentation: "modal", title: "Budget setup" }}

@@ -1,5 +1,7 @@
 import {
   budgetAlerts,
+  goalAskInPeriod,
+  goalSetAside,
   budgetAmount,
   budgetPeriodFor,
   carriedInto,
@@ -183,8 +185,9 @@ describe('periodBudget', () => {
     // Rent (no budget) + the gym (no category) + the loan payment + the cleared cheque; the cancelled one is left out.
     expect(b.bills).toBe(750000 + 30000 + 200000 + 100000);
     expect(b.unbudgetedSpent).toBe(4500);
-    expect(b.goals).toBe(100000);
-    expect(b.leftToPlan).toBe(1800000 - 1080000 - 120000 - 100000);
+    // The goal's amount as it stood when the period began (25 Nov): 12,000 over 13 months, rounded up to AED 924.
+    expect(b.goals).toBe(92400);
+    expect(b.leftToPlan).toBe(1800000 - 1080000 - 120000 - 92400);
   });
 
   it('counts a known cost in a budgeted category against the budget, not as a bill', () => {
@@ -358,6 +361,24 @@ describe('goals', () => {
   it('sums the monthly amounts of active goals', () => {
     const i = input({ goals: [goal(), goal({ id: 'g2', archived: true }), goal({ id: 'g3', dueDate: null })], goalMoves: [] });
     expect(goalsThisPeriod(i, '2026-12-15')).toBe(225000);
+  });
+
+  it('asks a period for the amount as it stood when the period began', () => {
+    const p = { start: '2026-11-25', end: '2026-12-24', days: 30 };
+    // 9,000 by 1 Apr from 25 Nov: 5 months, AED 1,800. Adding during the period doesn't change it.
+    expect(goalAskInPeriod(goal(), [move(100000, { date: '2026-12-01' })], p)).toBe(180000);
+    expect(goalAskInPeriod(goal(), [move(400000, { date: '2026-11-01' })], p)).toBe(100000);
+  });
+
+  it('sets aside what is saved and what the period still asks for', () => {
+    const i = paydayInput({
+      goals: [goal(), goal({ id: 'g2', dueDate: null, target: 500000 }), goal({ id: 'g3', archived: true })],
+      goalMoves: [move(100000, { date: '2026-12-01' }), move(50000, { id: 'b', goalId: 'g2', date: '2026-10-01' }), move(90000, { id: 'c', goalId: 'g3' })],
+    });
+    // School fees: 1,000 saved, asks 1,800 this period, 1,000 added in it: 800 to add. g2: 500 saved, no date.
+    expect(goalSetAside(i, '2026-12-20')).toEqual({ saved: 150000, toAdd: 80000 });
+    // A new period asks again.
+    expect(goalSetAside(i, '2026-12-26').toAdd).toBe(200000);
   });
 
   it('suggests an emergency fund of 3 months of bills', () => {

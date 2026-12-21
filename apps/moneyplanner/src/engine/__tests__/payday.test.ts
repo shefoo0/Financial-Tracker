@@ -70,4 +70,19 @@ describe('paydayView', () => {
     expect(v.safeToSpend).toBe(100000 - 300000 - 50000);
     expect(v.perDay).toBe(0);
   });
+
+  it('keeps goal money out: what is saved and what the period still asks for', () => {
+    const v = paydayView(
+      input({
+        settings: settings({ ...base, buffer: 0, payday: null, budgetPeriod: 'month' }),
+        goals: [{ id: 'g', name: 'Rent cheque', kind: 'rent', target: 600000, dueDate: '2027-02-01', archived: false, sort: 0, createdAt: '2026-11-01' }],
+        goalMoves: [{ id: 'm', goalId: 'g', date: '2026-10-15', amount: 120000, note: '' }],
+      }),
+      '2026-11-22',
+    );
+    // 1,200 saved; from 1 Nov: 4,800 over 3 months = 1,600 this period, none added yet.
+    expect(v.goalsSaved).toBe(120000);
+    expect(v.goalsToAdd).toBe(160000);
+    expect(v.safeToSpend).toBe(1000000 - 120000 - 160000);
+  });
 });

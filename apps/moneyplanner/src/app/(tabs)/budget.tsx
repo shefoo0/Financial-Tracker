@@ -9,9 +9,10 @@ import { Button, Card, EmptyState, Screen, ScreenHeader, T } from '@/components/
 import { Radius, Spacing } from '@/constants/theme';
 import { usePlanInput } from '@/data/DataProvider';
 import { budgetPeriodFor, periodBudget, periodStartDay, shiftPeriod, type CategoryBudget, type PeriodBudget } from '@/engine';
-import { CategorySheet } from '@/features/budget/CategorySheet';
+import { CategorySheet, ProBadge } from '@/features/budget/CategorySheet';
 import { periodLabel } from '@/features/budget/labels';
 import { PeriodNoteCard } from '@/features/budget/PeriodNote';
+import { GoalsCard } from '@/features/goals/GoalsCard';
 import { CategoryTile, LineIcon, PACE_WORDS, PaceBar, PaceChip, ProgressRing, StackBar, usePlanColors } from '@/features/budget/visuals';
 import { ErrorScreen, LoadingScreen } from '@/features/dashboard/Parts';
 import { useToday } from '@/features/dashboard/useToday';
@@ -19,6 +20,7 @@ import { QuickAddButton, QuickAddSpacer } from '@/features/quickadd/QuickAddButt
 import { useTheme } from '@/hooks/use-theme';
 import { compareDates, diffDays } from '@/lib/dates';
 import { formatCompact, formatMoney, formatMoneyTrim } from '@/lib/money';
+import { usePro } from '@/lib/pro';
 import type { Category, PlanInput } from '@/types';
 
 export default function BudgetScreen() {
@@ -31,6 +33,7 @@ export default function BudgetScreen() {
 function BudgetBody({ input }: { input: PlanInput }) {
   const router = useRouter();
   const c = useTheme();
+  const { isPro } = usePro();
   const today = useToday();
   const [offset, setOffset] = useState(0);
   const [open, setOpen] = useState<Category | null>(null);
@@ -142,6 +145,22 @@ function BudgetBody({ input }: { input: PlanInput }) {
               </Card>
             );
           })}
+
+          {pb.groups.length > 0 && (
+            <Pressable
+              onPress={() => router.push('/budget-groups')}
+              accessibilityRole="button"
+              accessibilityLabel={isPro ? 'Edit groups' : 'Edit groups, a Pro feature'}
+              testID="budget-edit-groups"
+              style={[styles.link, styles.rowCenter]}>
+              <T variant="label" tone="accent">
+                Edit groups ›
+              </T>
+              {!isPro && <ProBadge />}
+            </Pressable>
+          )}
+
+          <GoalsCard input={input} period={period} today={today} />
 
           {unbudgeted.length > 0 && pb.categories.length > 0 && (
             <Card testID="budget-unbudgeted" style={styles.group}>

@@ -39,6 +39,9 @@ const PATHS = {
   left: 'M15 5l-7 7 7 7',
   right: 'M9 5l7 7-7 7',
   lock: 'M6 11h12v10H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3',
+  key: 'M14.5 4a5.5 5.5 0 1 1-4.3 8.9L3.5 19.6V21H6v-2h2v-2h2l1.6-1.6A5.5 5.5 0 0 1 14.5 4zM16 8h.01',
+  moon: 'M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z',
+  plus: 'M12 5v14M5 12h14',
 } as const;
 export type IconName = keyof typeof PATHS;
 
@@ -72,15 +75,20 @@ export const categoryIcon = (categoryId: string): IconName => CATEGORY_ICONS[cat
 
 /** Rounded tile with the category's colour behind its line icon. */
 export function CategoryTile({ categoryId, index, size = 40 }: { categoryId: string; index: number; size?: number }) {
+  return <IconTile icon={categoryIcon(categoryId)} index={index} size={size} />;
+}
+
+/** Rounded tile in palette colour `index` behind a line icon (categories, goals). */
+export function IconTile({ icon, index, size = 40 }: { icon: IconName; index: number; size?: number }) {
   const dark = useColorScheme() === 'dark';
   const col = Palette[((index % Palette.length) + Palette.length) % Palette.length];
   // Dark mode: lighten the icon so it keeps its contrast on the tinted tile.
-  const icon = dark ? mix(col, '#FFFFFF', 0.45) : col;
+  const ink = dark ? mix(col, '#FFFFFF', 0.45) : col;
   return (
     <View
       style={{ width: size, height: size, borderRadius: size * 0.3, backgroundColor: withAlpha(col, dark ? 0.28 : 0.16), alignItems: 'center', justifyContent: 'center' }}
       {...hiddenFromA11y}>
-      <LineIcon name={categoryIcon(categoryId)} size={size * 0.5} color={icon} />
+      <LineIcon name={icon} size={size * 0.5} color={ink} />
     </View>
   );
 }
