@@ -81,7 +81,7 @@ describe('Home layout', () => {
       expect(cardFor(chartCardId(chart.id))?.chartId).toBe(chart.id);
       expect(validateHomeLayout([{ id: chartCardId(chart.id), visible: true }])?.[0].id).toBe(chartCardId(chart.id));
     }
-    expect(ADDABLE_CHARTS.map((c) => c.pro)).toEqual([false, true, true]);
+    expect(ADDABLE_CHARTS.map((c) => c.pro)).toEqual([false, true, true, true]);
     expect(cardFor('nope')).toBeUndefined();
   });
 });

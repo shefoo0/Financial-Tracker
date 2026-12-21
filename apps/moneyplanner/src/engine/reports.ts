@@ -12,6 +12,7 @@ import { totalBalanceAt } from './balances';
 import { cardsWithPurchases, UNCATEGORIZED } from './forecast';
 import { chequesInRange } from './debts/cheques';
 import { debtStats } from './debts/stats';
+import { budgetPeriodFor, periodBudget, shiftPeriod } from './budget';
 
 // ---- Types ----
 
@@ -120,6 +121,29 @@ export interface MonthResult {
   saved: Fils;
 }
 
+export interface BudgetReportRow {
+  categoryId: string;
+  name: string;
+  /** What the category could spend over the budget periods in the report (with carry-overs). */
+  budgeted: Fils;
+  spent: Fils;
+  /** budgeted - spent; negative when over. */
+  left: Fils;
+  /** Budget periods in which the category went over. */
+  periodsOver: number;
+}
+
+/** Budget vs actual over the budget periods that start in the report's range (Pro). */
+export interface BudgetReport {
+  /** Budget periods counted (those with at least one budget). */
+  periods: number;
+  /** Periods that ended within the budget overall. */
+  periodsWithin: number;
+  budgeted: Fils;
+  spent: Fils;
+  rows: BudgetReportRow[];
+}
+
 export interface Report {
   period: ReportPeriod;
   title: string;
@@ -143,6 +167,8 @@ export interface Report {
   quarters: QuarterColumn[] | null;
   bestMonth: MonthResult | null;
   worstMonth: MonthResult | null;
+  /** Null when no budget period in the range had a budget. */
+  budget: BudgetReport | null;
 }
 
 // ---- Periods ----
@@ -405,6 +431,43 @@ function rangeText(p: ReportPeriod): string {
   return `${f(p.from)} - ${f(p.to)} ${p.to.slice(0, 4)}${p.isCurrent ? ' (so far)' : ''}`;
 }
 
+/** Budget vs actual over the budget periods that start between `from` and `to` (and not after today). */
+export function budgetReport(input: PlanInput, from: ISODate, to: ISODate, todayStr: ISODate): BudgetReport | null {
+  let p = budgetPeriodFor(from, input);
+  if (compareDates(p.start, from) < 0) p = shiftPeriod(p, 1, input);
+  const last = compareDates(to, todayStr) < 0 ? to : todayStr;
+  const rows = new Map<string, BudgetReportRow>();
+  let periods = 0;
+  let within = 0;
+  for (let i = 0; i < 40 && compareDates(p.start, last) <= 0; i++, p = shiftPeriod(p, 1, input)) {
+    const pb = periodBudget(input, todayStr, p);
+    if (pb.categories.length === 0) continue;
+    periods++;
+    let available = 0;
+    let spent = 0;
+    for (const cb of pb.categories) {
+      const row = rows.get(cb.categoryId) ?? { categoryId: cb.categoryId, name: cb.name, budgeted: 0, spent: 0, left: 0, periodsOver: 0 };
+      row.budgeted += cb.available;
+      row.spent += cb.spent;
+      row.left = row.budgeted - row.spent;
+      if (cb.spent > cb.available) row.periodsOver++;
+      rows.set(cb.categoryId, row);
+      available += cb.available;
+      spent += cb.spent;
+    }
+    if (compareDates(p.end, todayStr) < 0 && spent <= available) within++;
+  }
+  if (periods === 0) return null;
+  const list = [...rows.values()].sort((a, b) => b.spent - a.spent || (a.name < b.name ? -1 : 1));
+  return {
+    periods,
+    periodsWithin: within,
+    budgeted: list.reduce((t, r) => t + r.budgeted, 0),
+    spent: list.reduce((t, r) => t + r.spent, 0),
+    rows: list,
+  };
+}
+
 /** The whole report for a period. `todayStr` decides what is "so far". */
 export function buildReport(input: PlanInput, period: ReportPeriod, todayStr: ISODate): Report {
   const cur = flowsIn(input, period.from, period.to);
@@ -550,17 +613,19 @@ export function buildReport(input: PlanInput, period: ReportPeriod, todayStr: IS
     quarters,
     bestMonth,
     worstMonth,
+    budget: budgetReport(input, period.from, period.to, todayStr),
   };
 }
 
 // ---- Sample report (shown to free users instead of their own figures) ----
 
 const SAMPLE_CATEGORIES = [
-  { id: 'demo-groceries', name: 'Groceries', kind: 'cost' as const, sort: 1, archived: false },
+  // The budgets of the sample (a category's default budget is its monthly limit).
+  { id: 'demo-groceries', name: 'Groceries', kind: 'cost' as const, sort: 1, archived: false, monthlyLimit: 280000 },
   { id: 'demo-utilities', name: 'Utilities', kind: 'cost' as const, sort: 2, archived: false },
-  { id: 'demo-dining', name: 'Dining out', kind: 'cost' as const, sort: 3, archived: false },
-  { id: 'demo-transport', name: 'Transport', kind: 'cost' as const, sort: 4, archived: false },
-  { id: 'demo-shopping', name: 'Shopping', kind: 'cost' as const, sort: 5, archived: false },
+  { id: 'demo-dining', name: 'Dining out', kind: 'cost' as const, sort: 3, archived: false, monthlyLimit: 100000 },
+  { id: 'demo-transport', name: 'Transport', kind: 'cost' as const, sort: 4, archived: false, monthlyLimit: 70000 },
+  { id: 'demo-shopping', name: 'Shopping', kind: 'cost' as const, sort: 5, archived: false, monthlyLimit: 60000 },
   { id: 'demo-health', name: 'Health and fitness', kind: 'cost' as const, sort: 6, archived: false },
   { id: 'demo-freelance', name: 'Freelance', kind: 'income' as const, sort: 6, archived: false },
 ];

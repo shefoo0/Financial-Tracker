@@ -3,10 +3,10 @@ import { StyleSheet, View } from 'react-native';
 
 import { Card, HeroCard, ListRow, Pill, SectionHeader, StatTile, T } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
-import type { Comparison, Delta, Report, ReportRow } from '@/engine';
+import type { BudgetReport, Comparison, Delta, Report, ReportRow } from '@/engine';
 import { useTheme } from '@/hooks/use-theme';
 import { formatDate } from '@/lib/dates';
-import { formatMoney } from '@/lib/money';
+import { formatMoney, formatMoneyTrim } from '@/lib/money';
 import { DISCLAIMER } from './pdf';
 import { deltaTone, pillText, rowChangeText, signedMoney, spokenDelta } from './format';
 
@@ -165,6 +165,8 @@ export function ReportView({ report }: { report: Report }) {
         {report.spending.length ? <BarRows rows={rowItems(report.spending)} /> : <Empty text="No spending in this period." />}
       </Card>
 
+      {report.budget ? <BudgetVsActual b={report.budget} currency={report.currency} /> : null}
+
       <Card testID="report-cashflow">
         <T variant="heading" accessibilityRole="header">
           Cash flow
@@ -258,3 +260,32 @@ const styles = StyleSheet.create({
   bullet: { flexDirection: 'row', gap: Spacing.two },
   tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
 });
+
+/** Budget vs actual (Pro): each budgeted category's spending against what it could spend in the report's periods. */
+function BudgetVsActual({ b, currency }: { b: BudgetReport; currency: string }) {
+  const money = (n: number) => formatMoney(n, currency);
+  const trim = (n: number) => formatMoneyTrim(n, currency);
+  const ended = b.periods;
+  return (
+    <Card testID="report-budget">
+      <T variant="heading" accessibilityRole="header">
+        Budget vs actual
+      </T>
+      <T variant="caption" tone="secondary" testID="report-budget-summary">
+        {money(b.spent)} spent of {money(b.budgeted)} budgeted over {ended} budget {ended === 1 ? 'period' : 'periods'}
+        {b.periodsWithin > 0 ? `; within budget in ${b.periodsWithin}` : ''}.
+      </T>
+      {b.rows.map((r) => (
+        <ListRow
+          key={r.categoryId}
+          title={r.name}
+          subtitle={`of ${trim(r.budgeted)} · ${r.left < 0 ? `${trim(-r.left)} over${r.periodsOver ? ` in ${r.periodsOver} of ${ended}` : ''}` : `${trim(r.left)} left`}`}
+          value={trim(r.spent)}
+          valueTone={r.left < 0 ? 'negative' : undefined}
+          testID={`report-budget-${r.categoryId}`}
+        />
+      ))}
+    </Card>
+  );
+}
+

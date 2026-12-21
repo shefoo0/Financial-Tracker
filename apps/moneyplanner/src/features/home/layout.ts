@@ -10,7 +10,7 @@ const HIDDEN_BY_DEFAULT: readonly string[] = ['endOfMonth', 'year'];
 export const CHART_CARD_PREFIX = 'chart:';
 export const chartCardId = (chartId: string) => `${CHART_CARD_PREFIX}${chartId}`;
 /** The charts that can be added (the registry's non-balance charts; a test keeps the two in step). */
-export const ADDABLE_CHART_IDS = ['income-vs-spending', 'debt-payoff', 'savings-rate'] as const;
+export const ADDABLE_CHART_IDS = ['income-vs-spending', 'debt-payoff', 'savings-rate', 'budget-history'] as const;
 const CHART_CARD_IDS: readonly string[] = ADDABLE_CHART_IDS.map(chartCardId);
 
 export const isKnownCardId = (id: string) => (FIXED_CARD_IDS as readonly string[]).includes(id) || CHART_CARD_IDS.includes(id);

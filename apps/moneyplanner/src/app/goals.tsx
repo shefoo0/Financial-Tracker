@@ -148,7 +148,9 @@ function GoalsBody({ input }: { input: PlanInput }) {
         today={today}
         onClose={() => setMoving(null)}
         onSave={async (m) => {
-          const goal = moving!.goal;
+          // Read `moving` itself here: the React Compiler reads a closure's `x.y` while rendering, when nothing is moving.
+          const goal = moving?.goal;
+          if (!goal) return;
           const hit = milestoneReached(goal, moves, m, today);
           await saveMove(m);
           setMoving(null);

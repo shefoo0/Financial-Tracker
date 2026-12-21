@@ -89,7 +89,7 @@ describe('Edit Home', () => {
 
   it('offers Pro charts to free users with a note that they show a sample, and adds them', async () => {
     const { repo } = await open();
-    expect((await screen.findAllByText(/Without Pro it shows a labelled sample/)).length).toBe(2);
+    expect((await screen.findAllByText(/Without Pro it shows a labelled sample/)).length).toBe(3);
     await fireEvent.press(screen.getByTestId('home-edit-add-debt-payoff'));
     await waitFor(async () => expect((await saved(repo)).some((e) => e.id === 'chart:debt-payoff')).toBe(true));
   });

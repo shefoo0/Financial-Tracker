@@ -1,7 +1,7 @@
 import { sampleInput } from '@/engine';
 import { cheque, card, income, input, loan, settings } from '@/engine/test-fixtures';
 import type { RecurringItem } from '@/types';
-import { debtPayoffChart, formatChartValue, formatPercent, incomeVsSpendingChart, savingsRateChart } from '../addedCharts';
+import { budgetHistoryChart, debtPayoffChart, formatChartValue, formatPercent, incomeVsSpendingChart, savingsRateChart } from '../addedCharts';
 import { ADDABLE_CHARTS, CHARTS, chartById } from '../registry';
 
 const TODAY = '2026-06-10';
@@ -11,12 +11,13 @@ const cost = (amount: number): RecurringItem => ({ ...income(amount), id: 'c1', 
 const plan = (over = {}) => input({ settings: settings({ startingBalance: 100000, startingBalanceDate: '2026-01-01' }), recurring: [income(1000000), cost(400000)], ...over });
 
 describe('Added charts in the registry', () => {
-  it('lists three addable charts after the balance chart: income vs spending free, debt payoff and savings rate Pro', () => {
-    expect(CHARTS.map((c) => c.id)).toEqual(['balance', 'income-vs-spending', 'debt-payoff', 'savings-rate']);
+  it('lists four addable charts after the balance chart: income vs spending free, debt payoff, savings rate and budget history Pro', () => {
+    expect(CHARTS.map((c) => c.id)).toEqual(['balance', 'income-vs-spending', 'debt-payoff', 'savings-rate', 'budget-history']);
     expect(ADDABLE_CHARTS.map((c) => [c.id, c.pro])).toEqual([
       ['income-vs-spending', false],
       ['debt-payoff', true],
       ['savings-rate', true],
+      ['budget-history', true],
     ]);
     expect(chartById('savings-rate')).toBe(savingsRateChart);
   });
@@ -104,3 +105,31 @@ describe('Debt payoff build()', () => {
     expect(debtPayoffChart.build(plan({ debts: [loan({ balance: 0 })] }), 'All', TODAY)).toEqual([]);
   });
 });
+
+describe('Budget history build()', () => {
+  it('is empty without a budget', () => {
+    expect(budgetHistoryChart.build(input(), '6M', '2026-12-21')).toEqual([]);
+  });
+
+  it('gives the budget and what was spent for each period, the current one last', () => {
+    const i = input({
+      settings: settings({ payday: null, budgetPeriod: 'month' }),
+      categories: [{ id: 'groceries', name: 'Groceries', kind: 'cost', sort: 0, archived: false, monthlyLimit: 100000 }],
+      transactions: [
+        { id: 't1', kind: 'cost', date: '2026-11-05', description: 'x', categoryId: 'groceries', amount: 120000, note: '', source: 'manual', importId: null, planned: false },
+        { id: 't2', kind: 'cost', date: '2026-12-05', description: 'x', categoryId: 'groceries', amount: 40000, note: '', source: 'manual', importId: null, planned: false },
+      ],
+    });
+    const [budget, spent] = budgetHistoryChart.build(i, '3M', '2026-12-21');
+    expect(budget.points.map((p) => p.balance)).toEqual([100000, 100000, 100000]);
+    expect(spent.points.map((p) => p.balance)).toEqual([0, 120000, 40000]);
+    expect(spent.points.map((p) => p.title)).toEqual(['Oct 2026', 'Nov 2026', 'Dec 2026']);
+    expect(spent.points.map((p) => p.kind)).toEqual(['actual', 'actual', 'forecast']);
+    expect(spent.points[1].lines).toEqual([{ label: 'Over', amount: -20000 }]);
+  });
+
+  it('has a sample for free users', () => {
+    expect(budgetHistoryChart.build(sampleInput('2026-11-22'), '6M', '2026-11-22')).toHaveLength(2);
+  });
+});
+

@@ -73,6 +73,9 @@ describe('free user', () => {
     expect(screen.queryByText(/Zebra/)).toBeNull();
     expect(screen.queryByText(/1,234.57/)).toBeNull();
     expect(screen.queryByTestId('report-pdf')).toBeNull();
+    // Budget vs actual (Pro) shows the sample's budgets too.
+    expect(screen.getByTestId('report-budget')).toBeTruthy();
+    expect(screen.getByTestId('report-budget-demo-groceries')).toBeTruthy();
   });
 
   it('shows the year sample for a year key', async () => {
@@ -175,5 +178,6 @@ describe('pdf html', () => {
     expect(html).toContain('SAMPLE');
     expect(html).toContain('Facts from your own entries; not financial advice.');
     expect(html).toContain('generated 22 Nov 2026');
+    expect(html).toMatch(/Budget vs actual \(\d+ budget periods\)/);
   });
 });

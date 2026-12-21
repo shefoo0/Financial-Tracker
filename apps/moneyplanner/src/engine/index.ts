@@ -14,8 +14,10 @@ export type { DebtStats, DebtStatsItem } from './debts/stats';
 export { buildAlerts, alertId, ALERT_DAYS } from './alerts';
 export { paydayView } from './payday';
 export type { PaydayView, PaydayItem } from './payday';
-export { periodsWithData, periodForKey, buildReport, sampleReport, sampleInput } from './reports';
+export { periodsWithData, periodForKey, buildReport, budgetReport, sampleReport, sampleInput } from './reports';
 export type {
+  BudgetReport,
+  BudgetReportRow,
   CashFlow,
   Comparison,
   DebtsSection,

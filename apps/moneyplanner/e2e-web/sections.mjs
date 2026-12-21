@@ -987,3 +987,71 @@ add('16 Budget on Home, quick add, alerts and notes (B3)', async (d, step) => {
     await setAppearance(d, 'light');
   });
 });
+
+add('17 Goals, set-aside and Pro budget items (B4)', async (d, step) => {
+  const proBuild = process.env.EXPO_PUBLIC_PRO_PREVIEW === '1';
+  const scrollTo = async (id) => { await d.page.locator(`[data-testid="${id}"]`).filter({ visible: true }).first().scrollIntoViewIfNeeded(); await d.settle(300); };
+  await step('Budget tab has Savings & goals; it opens Goals with the ready-made tiles', async () => {
+    await d.tab('Budget'); await d.see('#budget-goals'); await scrollTo('budget-goals'); await d.shot('budget-goals-empty');
+    await d.tap('#budget-goals-start'); await d.see('#goals-screen'); await d.see('#goals-start-school'); await d.see('#goals-start-custom');
+    if (!proBuild) await d.see('#goals-limit');
+    await d.shot('goals-empty');
+  });
+  await step('start School fees: name filled in, next September, then the monthly amount', async () => {
+    await d.tap('#goals-start-school'); await d.see('#goal-sheet');
+    const name = await d.page.locator('[data-testid="goal-name"]').filter({ visible: true }).first().inputValue();
+    if (name !== 'School fees') throw new Error('ready-made name missing: ' + name);
+    await d.type('#goal-target', '9000'); await d.shot('goal-sheet');
+    await d.tap('#goal-save'); await d.notSee('#goal-sheet');
+    await d.see(/AED [\d,]+ a month/);
+  });
+  await step('Add to goal with Undo and a milestone; using more than it holds is refused', async () => {
+    await d.tapLabel('Add to School fees'); await d.see('#goal-move-sheet');
+    await d.type('#goal-move-amount', '4500'); await d.tap('#goal-move-save'); await d.notSee('#goal-move-sheet');
+    await d.seeText('#goal-undo', /AED 4,500\.00 added to School fees · halfway there/); await d.shot('goals-added');
+    await d.tapLabel('Use from School fees'); await d.type('#goal-move-amount', '5000'); await d.tap('#goal-move-save');
+    await d.seeText('#goal-move-error', /more than this goal holds/); await closeSheet(d); await d.notSee('#goal-move-sheet');
+  });
+  await step('a second goal; a third needs Pro in the free app', async () => {
+    await d.tap('#goals-start-rent'); await d.type('#goal-target', '20000'); await d.tap('#goal-save'); await d.notSee('#goal-sheet');
+    await d.tap('#goals-start-car');
+    if (proBuild) { await d.see('#goal-sheet'); await d.see('#goal-account'); await closeSheet(d); await d.notSee('#goal-sheet'); }
+    else { await d.see('#pro-screen'); await d.back(); await d.see('#goals-screen'); }
+    await d.page.evaluate(() => window.scrollTo(0, 0)); await d.shot('goals');
+  });
+  await step('safe to spend keeps goal money out', async () => {
+    await d.back(); await d.tab('Home'); await d.see('#payday-card'); await d.tap('#payday-toggle');
+    await d.see('Saved in goals'); await scrollTo('payday-details'); await d.shot('home-payday-goals');
+    await d.tap('#payday-toggle');
+  });
+  await step('the Budget tab lists the goals with what they ask this period', async () => {
+    await d.tab('Budget'); await d.seeText('#budget-goals-total', /AED [\d,.k]+ set aside/); await scrollTo('budget-goals'); await d.shot('budget-goals');
+  });
+  await step('Edit groups: free users see Unlock Pro; Pro adds a group', async () => {
+    await d.tab('Budget'); await d.tap('#budget-edit-groups'); await d.see('#groups-screen');
+    if (proBuild) {
+      await d.type('#groups-new-name', 'Kids'); await d.tap('#groups-add'); await d.settle(300);
+      await d.back(); await d.see('#budget-screen');
+    } else {
+      await d.see('#groups-pro'); await d.shot('groups-free'); await d.back(); await d.see('#budget-screen');
+    }
+  });
+  await step('Reports: budget vs actual (a sample for free users)', async () => {
+    await d.tab('Home'); await d.tap('#reports-card-open'); await d.see('#reports-screen');
+    await d.tap('#report-period-0'); await d.see('#report-budget'); await scrollTo('report-budget'); await d.shot('report-budget');
+    await d.back(); await d.back();
+  });
+  await step('Budget history chart in Add a chart (Pro; a sample for free users)', async () => {
+    await d.tab('Home'); await d.tap('#home-edit-link'); await d.see('#home-edit-screen');
+    await d.tap('#home-edit-add-budget-history'); await d.tap('#home-edit-done'); await d.see('#chart-card-budget-history');
+    await scrollTo('chart-card-budget-history');
+    if (proBuild) { if (await d.has('#chart-card-budget-history-unlock')) throw new Error('a Pro build must not show Unlock Pro'); }
+    else await d.see('#chart-card-budget-history-unlock');
+    await d.shot('home-budget-history');
+  });
+  await step('dark mode', async () => {
+    await setAppearance(d, 'dark'); await d.tab('Budget'); await d.tap('#budget-goals-open'); await d.see('#goals-screen');
+    await d.page.evaluate(() => window.scrollTo(0, 0)); await d.settle(300); await d.shot('goals-dark');
+    await d.back(); await setAppearance(d, 'light');
+  });
+});

@@ -89,7 +89,16 @@ Legend: `[ ]` to do · `[~]` in progress · `[x]` done
     - Fix found by the tests: QuickAddButton's writes moved into children that render only with plan data, so the button still works outside DataProvider (import entry-point tests)
     - Screens for review: design/budget/b3-screens/ (light and dark)
     - Tests: pad (7), quick add (4: errors, chips + snackbar, Undo, refund yesterday), budget alerts (7), alert route, sheet toggle, notes, Home card (2); walkthrough section 16; Maestro 10-budget adds quick add + Undo + the Home card; screenshot flow adds 05c-quick-add
-  - [ ] B4 Goals + forecast set-aside, Pro items
+  - [~] B4 Goals + forecast set-aside, Pro items (2026-12-21; waiting for pre-flight and the developer's look)
+    - Goals screen (app/goals.tsx, features/goals): a card per goal with a ring, "AED 1,000 a month", saved of target and date, Add to goal / Use from goal (sheets; Undo snackbar; 25/50/75/100% milestone words); "Start a goal" tiles: Rent cheque, Car renewal, Summer travel, Eid & Ramadan, School fees, Emergency fund (3 months of bills), Your own; dates suggested (travel 1 Jul, school 1 Sep, rent/car/emergency in 12 months); 2 goals free, Pro unlimited and "where the money sits" (account link)
+    - Budget tab: Savings & goals card (what each goal asks this period, % saved, Goals ›; empty: Start a goal) and "Edit groups ›" (Pro badge for free users)
+    - Set-aside (engine goalSetAside, plan 5.7): safe to spend takes off the money saved in goals and what they still ask this period; "How this adds up" shows both lines. A goal's ask for a period is fixed at the period start (goalAskInPeriod), so adding money mid-period doesn't shrink Left to plan. The forecast balance itself is unchanged (the money is still in the account)
+    - Own groups (Pro, app/budget-groups.tsx): add, rename (save on blur), move up/down, delete (its categories go back to their usual group); free users see the groups and Unlock Pro
+    - Budget vs actual (Pro) in Reports and the PDF (engine budgetReport over the budget periods starting in the report range); the free sample report has budgets too
+    - Budget history chart (Pro) in Add a chart: budget and spent bars for the last 3/6 periods; free users see the labelled sample
+    - Imported transactions fill budgets on their own (they land in their auto-category); nothing extra needed
+    - Bug found by the web walkthrough only: the React Compiler read `moving!.goal` while rendering and the Goals screen crashed on web; fixed and noted in the developer's memory
+    - Tests: engine (goalAskInPeriod, goalSetAside, payday set-aside, budgetReport, chart build), goals (5), groups (3), screens (goals 6, groups 3, reports budget); walkthrough section 17 (free and Pro paths); Maestro 11-goals
   - [ ] B5 Polish, review, QC, listing; pre-flight, Android run, iPhone simulator run, APK
 
 ## Release bar: beat the competition (developer, 2026-11-22)
