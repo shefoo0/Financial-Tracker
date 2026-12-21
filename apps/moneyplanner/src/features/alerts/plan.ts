@@ -122,8 +122,11 @@ export function sortBySeverity(alerts: AppAlert[]): AppAlert[] {
 }
 
 /** The screen an alert is about. */
-export function alertRoute(kind: AppAlert['kind']): '/month' | '/debts' | '/cheques' {
+export function alertRoute(kind: AppAlert['kind']): '/month' | '/debts' | '/cheques' | '/budget' {
   switch (kind) {
+    case 'budget-80':
+    case 'budget-over':
+      return '/budget';
     case 'shortfall-zero':
     case 'shortfall-buffer':
       return '/month';

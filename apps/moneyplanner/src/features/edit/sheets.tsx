@@ -9,8 +9,9 @@ import { AppearanceSetting } from '@/features/profiles/AppearanceSetting';
 import { useCardTone } from '@/hooks/use-card-tone';
 import { formatMoney } from '@/lib/money';
 import type { Settings } from '@/types';
-import { BalanceEditor, BufferEditor, CardStyleEditor, ChartRangeEditor, CurrencyEditor, PaydayEditor, SpendingPeriodEditor } from './editors';
+import { BalanceEditor, BudgetPeriodEditor, BufferEditor, CardStyleEditor, ChartRangeEditor, CurrencyEditor, PaydayEditor, SpendingPeriodEditor } from './editors';
 import { SheetBody } from './SheetBody';
+import { AccountBreakdown } from '@/features/accounts/AccountBreakdown';
 
 export interface EditSheetProps {
   visible: boolean;
@@ -23,6 +24,7 @@ export function BalanceSheet({ visible, onClose }: EditSheetProps) {
       <SheetBody>
         {(s) => (
           <>
+            <AccountBreakdown onNavigate={onClose} />
             <BalanceEditor settings={s} />
             <BufferEditor settings={s} />
             <ChartRangeEditor settings={s} />
@@ -110,6 +112,7 @@ export function MoneySheet({ visible, onClose }: EditSheetProps) {
           <>
             <CurrencyEditor settings={s} />
             <PaydayEditor settings={s} />
+            <BudgetPeriodEditor settings={s} />
             <BalanceEditor settings={s} />
             <BufferEditor settings={s} />
           </>

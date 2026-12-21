@@ -5,11 +5,14 @@ import type { Fils, ISODate, MonthKey, PlanInput } from '@/types';
 import { addDays, addMonthKey, addMonths, compareDates, diffDays, monthEnd, monthStart, MONTHS, toISODate } from '@/lib/dates';
 import { formatMoneyTrim, percent } from '@/lib/money';
 
-import { UNCATEGORIZED } from './forecast';
 import { occurrencesInRange } from './recurring';
 import { activeDebts, debtLifetime, debtOutflows, debtSchedule, interestFor } from './debts/schedule';
+import { isTransfer } from './accounts';
+import { totalBalanceAt } from './balances';
+import { cardsWithPurchases, UNCATEGORIZED } from './forecast';
 import { chequesInRange } from './debts/cheques';
 import { debtStats } from './debts/stats';
+import { budgetPeriodFor, periodBudget, shiftPeriod } from './budget';
 
 // ---- Types ----
 
@@ -118,6 +121,31 @@ export interface MonthResult {
   saved: Fils;
 }
 
+export interface BudgetReportRow {
+  categoryId: string;
+  name: string;
+  /** What the category could spend over the budget periods in the report (with carry-overs). */
+  budgeted: Fils;
+  spent: Fils;
+  /** budgeted - spent; negative when over. */
+  left: Fils;
+  /** Budget periods in which the category went over. */
+  periodsOver: number;
+}
+
+/** Budget vs actual over the budget periods that start in the report's range (Pro). */
+export interface BudgetReport {
+  /** Budget periods counted (those with at least one budget). */
+  periods: number;
+  /** Periods that ended within the budget overall. */
+  periodsWithin: number;
+  /** The last period counted has not ended yet (its figures are so far). */
+  includesCurrent: boolean;
+  budgeted: Fils;
+  spent: Fils;
+  rows: BudgetReportRow[];
+}
+
 export interface Report {
   period: ReportPeriod;
   title: string;
@@ -141,6 +169,8 @@ export interface Report {
   quarters: QuarterColumn[] | null;
   bestMonth: MonthResult | null;
   worstMonth: MonthResult | null;
+  /** Null when no budget period in the range had a budget. */
+  budget: BudgetReport | null;
 }
 
 // ---- Periods ----
@@ -271,6 +301,8 @@ function flowsIn(input: PlanInput, from: ISODate, to: ISODate): Flows {
   }
   for (const t of input.transactions) {
     if (compareDates(t.date, from) < 0 || compareDates(t.date, to) > 0) continue;
+    // Money moved between the user's own accounts is neither income nor spending.
+    if (isTransfer(t)) continue;
     if (t.kind === 'income') {
       f.oneTimeIncome += t.amount;
       const named = t.categoryId && catNames.has(t.categoryId);
@@ -281,7 +313,11 @@ function flowsIn(input: PlanInput, from: ISODate, to: ISODate): Flows {
       bump(f.costBy, k, costName(k), t.amount);
     }
   }
-  f.debt = debtOutflows(input, from, to).reduce((s, p) => s + p.amount, 0);
+  // A payment to a card whose purchases are recorded only settles the card: the purchases are the spending.
+  const cards = cardsWithPurchases(input);
+  f.debt = debtOutflows(input, from, to)
+    .filter((p) => !cards.has(p.debtId))
+    .reduce((s, p) => s + p.amount, 0);
   f.cheques = chequesInRange(input, from, to).reduce((s, c) => s + c.amount, 0);
   if (f.debt > 0) f.costBy.set('debts', { name: 'Debt payments', amount: f.debt });
   if (f.cheques > 0) f.costBy.set('cheques', { name: 'Cheques', amount: f.cheques });
@@ -290,16 +326,8 @@ function flowsIn(input: PlanInput, from: ISODate, to: ISODate): Flows {
   return f;
 }
 
-/** Bank balance at the end of a date, from the starting balance and the same flows as the forecast. */
-function balanceAt(input: PlanInput, date: ISODate): Fils {
-  const { startingBalance, startingBalanceDate } = input.settings;
-  const net = (from: ISODate, to: ISODate) => {
-    const f = flowsIn(input, from, to);
-    return f.income - f.spending;
-  };
-  if (compareDates(date, startingBalanceDate) >= 0) return startingBalance + net(addDays(startingBalanceDate, 1), date);
-  return startingBalance - net(addDays(date, 1), startingBalanceDate);
-}
+/** Bank balance (all bank and cash accounts) at the end of a date, by the same rules as the forecast. */
+const balanceAt = (input: PlanInput, date: ISODate): Fils => totalBalanceAt(input, date);
 
 // ---- Debts ----
 
@@ -403,6 +431,47 @@ const fmtPct = (n: number) => `${Math.abs(Math.round(n))}%`;
 function rangeText(p: ReportPeriod): string {
   const f = (d: ISODate) => `${Number(d.slice(8, 10))} ${MONTHS[Number(d.slice(5, 7)) - 1]}`;
   return `${f(p.from)} - ${f(p.to)} ${p.to.slice(0, 4)}${p.isCurrent ? ' (so far)' : ''}`;
+}
+
+/** Budget vs actual over the budget periods that start between `from` and `to` (and not after today). */
+export function budgetReport(input: PlanInput, from: ISODate, to: ISODate, todayStr: ISODate): BudgetReport | null {
+  let p = budgetPeriodFor(from, input);
+  if (compareDates(p.start, from) < 0) p = shiftPeriod(p, 1, input);
+  const last = compareDates(to, todayStr) < 0 ? to : todayStr;
+  const rows = new Map<string, BudgetReportRow>();
+  let periods = 0;
+  let within = 0;
+  let includesCurrent = false;
+  for (let i = 0; i < 40 && compareDates(p.start, last) <= 0; i++, p = shiftPeriod(p, 1, input)) {
+    const pb = periodBudget(input, todayStr, p);
+    if (pb.categories.length === 0) continue;
+    periods++;
+    let available = 0;
+    let spent = 0;
+    for (const cb of pb.categories) {
+      const row = rows.get(cb.categoryId) ?? { categoryId: cb.categoryId, name: cb.name, budgeted: 0, spent: 0, left: 0, periodsOver: 0 };
+      row.budgeted += cb.available;
+      row.spent += cb.spent;
+      row.left = row.budgeted - row.spent;
+      if (cb.spent > cb.available) row.periodsOver++;
+      rows.set(cb.categoryId, row);
+      available += cb.available;
+      spent += cb.spent;
+    }
+    if (compareDates(p.end, todayStr) < 0) {
+      if (spent <= available) within++;
+    } else includesCurrent = true;
+  }
+  if (periods === 0) return null;
+  const list = [...rows.values()].sort((a, b) => b.spent - a.spent || (a.name < b.name ? -1 : 1));
+  return {
+    periods,
+    periodsWithin: within,
+    includesCurrent,
+    budgeted: list.reduce((t, r) => t + r.budgeted, 0),
+    spent: list.reduce((t, r) => t + r.spent, 0),
+    rows: list,
+  };
 }
 
 /** The whole report for a period. `todayStr` decides what is "so far". */
@@ -550,22 +619,28 @@ export function buildReport(input: PlanInput, period: ReportPeriod, todayStr: IS
     quarters,
     bestMonth,
     worstMonth,
+    budget: budgetReport(input, period.from, period.to, todayStr),
   };
 }
 
 // ---- Sample report (shown to free users instead of their own figures) ----
 
 const SAMPLE_CATEGORIES = [
-  { id: 'demo-groceries', name: 'Groceries', kind: 'cost' as const, sort: 1, archived: false },
+  // The budgets of the sample (a category's default budget is its monthly limit).
+  { id: 'demo-groceries', name: 'Groceries', kind: 'cost' as const, sort: 1, archived: false, monthlyLimit: 280000 },
   { id: 'demo-utilities', name: 'Utilities', kind: 'cost' as const, sort: 2, archived: false },
-  { id: 'demo-dining', name: 'Dining out', kind: 'cost' as const, sort: 3, archived: false },
-  { id: 'demo-transport', name: 'Transport', kind: 'cost' as const, sort: 4, archived: false },
-  { id: 'demo-shopping', name: 'Shopping', kind: 'cost' as const, sort: 5, archived: false },
+  { id: 'demo-dining', name: 'Dining out', kind: 'cost' as const, sort: 3, archived: false, monthlyLimit: 100000 },
+  { id: 'demo-transport', name: 'Transport', kind: 'cost' as const, sort: 4, archived: false, monthlyLimit: 70000 },
+  { id: 'demo-shopping', name: 'Shopping', kind: 'cost' as const, sort: 5, archived: false, monthlyLimit: 60000 },
   { id: 'demo-health', name: 'Health and fitness', kind: 'cost' as const, sort: 6, archived: false },
   { id: 'demo-freelance', name: 'Freelance', kind: 'income' as const, sort: 6, archived: false },
 ];
 
-/** A made-up UAE household: salary AED 18,000, rent by cheque, a car loan, a card, groceries. Starts two years back. */
+/**
+ * A made-up UAE household: salary AED 18,000, rent by cheque, a car loan, a card, groceries. Starts two years back.
+ * Rent is six cheques a year (AED 11,000 every two months), so no sample month spends far more than it earns:
+ * the Savings rate sample stays between -50% and 100%.
+ */
 export function sampleInput(todayStr: ISODate): PlanInput {
   const year = Number(todayStr.slice(0, 4));
   const start = `${year - 2}-01-01`;
@@ -607,11 +682,11 @@ export function sampleInput(todayStr: ISODate): PlanInput {
   }
   const cheques = [];
   for (let y = year - 2; y <= year; y++) {
-    for (const m of [1, 4, 7, 10]) {
+    for (const m of [1, 3, 5, 7, 9, 11]) {
       cheques.push({
         id: `rent-${y}-${m}`,
         payee: 'Landlord',
-        amount: 2200000,
+        amount: 1100000,
         date: toISODate(y, m, 5),
         purpose: 'Rent',
         status: 'upcoming' as const,

@@ -18,6 +18,9 @@ function fixOcrDigits(tok: string): string | null {
   return AMT_RE.test(fixed) ? fixed : null;
 }
 
+/** A currency written as its own word: AED, Dh, Dhs or د.إ. */
+const CURRENCY_TOKEN = /^((aed|dhs?)\.?|د\.?[إا])$/i;
+
 interface Popped {
   amounts: AmountToken[];
   rest: string;
@@ -37,7 +40,12 @@ function popAmounts(line: string): Popped {
       marker = tok;
       tokens.pop();
       tok = tokens[tokens.length - 1];
-    } else if (/^(aed|dhs?)\.?$/i.test(tok) && tokens.length > 1) {
+      // "55.00 AED Dr": the currency sits between the amount and its marker.
+      if (CURRENCY_TOKEN.test(tok) && tokens.length > 1) {
+        tokens.pop();
+        tok = tokens[tokens.length - 1];
+      }
+    } else if (CURRENCY_TOKEN.test(tok) && tokens.length > 1) {
       tokens.pop();
       tok = tokens[tokens.length - 1];
     }
@@ -57,7 +65,12 @@ function popAmounts(line: string): Popped {
       break;
     }
     tokens.pop();
-    if (tokens.length && /^(aed|dhs?)\.?$/i.test(tokens[tokens.length - 1])) tokens.pop();
+    if (tokens.length && CURRENCY_TOKEN.test(tokens[tokens.length - 1])) tokens.pop();
+    // "-AED 200.00": the minus is written before the currency code.
+    else if (tokens.length && /^[-−](aed|dhs?)\.?$/i.test(tokens[tokens.length - 1])) {
+      tokens.pop();
+      parsed.fils = -Math.abs(parsed.fils);
+    }
     amounts.unshift(parsed);
   }
   return { amounts, rest: tokens.join(' '), ocrFixed };
@@ -71,6 +84,10 @@ const TRANSFER_WORDS = /\b(transfer|payment received|thank you|own account|card 
 const SKIP_LINE = /^(opening balance|closing balance|balance (brought|carried|b\/f|c\/f|forward)|brought forward|carried forward|previous balance|new balance|total\b|grand total|b\/f\b|c\/f\b)/i;
 const OPENING = /^(opening balance|balance (brought forward|b\/f|forward)|brought forward|previous balance|b\/f\b)/i;
 const HEADER_LINE = /\b(date|description|narration|particulars)\b.*\b(debit|credit|balance|amount|withdrawal|deposit)\b|^(page \d|page:)|statement of account|account statement|end of statement|customer (care|service)|\bwww\.|@/i;
+const MASKED_CARD = /\b\d{4,6}[Xx*•]{4,}\d{3,4}\b/g;
+const DATE_WITH_MONTH_NAME = /\b\d{1,2}[\/\-. ]?(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*[\/\-. ]?\d{2,4}\b/gi;
+const EQUIVALENT_HEADER = /equivalent amount|amount in (aed|local currency)|billing amount|aed amount/i;
+const FOREIGN_CURRENCY_TAIL = /\s+(USD|EUR|GBP|SAR|QAR|OMR|KWD|BHD|INR|PKR|EGP|JOD|TRY|CHF|JPY|CNY|CAD|AUD|SGD|HKD|THB|PHP|LKR)$/;
 const NOT_CONTINUATION = /\b(page|statement|balance|limit|total|due|payment|minimum|summary|iban|swift)\b/i;
 
 interface Candidate {
@@ -101,12 +118,14 @@ export function parseStatementText(text: string, options: ParseOptions = {}): Pa
   const isCard = /credit card|card statement|minimum (payment|amount) due|total amount due|card number|card no/i.test(whole);
   result.currency = detectCurrency(whole);
   result.account = findAccount(lines);
-  const period = findPeriod(lines);
+  let period = findPeriod(lines);
   if (period.from && period.to) result.period = { from: period.from, to: period.to };
 
   const candidates: Candidate[] = [];
   let openingBalance: number | undefined;
   let unreadable = 0;
+  // Lines that look like a transaction but whose date does not exist (31/02).
+  let impossibleDates = 0;
   let lastWasRow = false;
   let continuation = 0;
   // A date line with a description but no amount: the amounts may be on the next line (wrapped by OCR).
@@ -155,6 +174,11 @@ export function parseStatementText(text: string, options: ParseOptions = {}): Pa
       return;
     }
     if (SKIP_LINE.test(afterDate) || (HEADER_LINE.test(line) && !(lead && popAmounts(lead.rest).amounts.length))) {
+      lastWasRow = false;
+      return;
+    }
+    if (!lead && /^\d{1,2}[\/\-.]\d{1,2}[\/\-.]\d{2,4}\s/.test(line) && popAmounts(line).amounts.length) {
+      impossibleDates++;
       lastWasRow = false;
       return;
     }
@@ -210,6 +234,34 @@ export function parseStatementText(text: string, options: ParseOptions = {}): Pa
 
   flushPending();
 
+  // Summary lines that start with a date but name no merchant, like a card statement's page header
+  // "28/SEP/2026 400000XXXXXX1111 -212.28 14/OCT/2026 10,000.00" (billing date, card number, minimum due, due date,
+  // credit limit), repeated on every page. They are not transactions; their first date is the statement date.
+  const headerDates: ISODate[] = [];
+  for (let i = candidates.length - 1; i >= 0; i--) {
+    const c = candidates[i];
+    // Letters left once masked card numbers (400000XXXXXX1111) and dates (14/OCT/2026) are taken out.
+    const left = c.description.replace(MASKED_CARD, ' ').replace(DATE_WITH_MONTH_NAME, ' ');
+    if (/[A-Za-z\u0600-\u06FF]/.test(left)) continue;
+    if (c.year !== null) {
+      const d = partsToISO(c.day, c.month, c.year);
+      if (d) headerDates.push(d);
+    }
+    candidates.splice(i, 1);
+  }
+  if (!period.to && headerDates.length) period = { ...period, to: [...headerDates].sort(compareDates)[0] };
+
+  // "Transaction amount" + "equivalent amount in AED" on every row (not an amount and a running balance): the last
+  // amount is the one in the statement's currency. A foreign purchase keeps its AED amount, not the dollars.
+  const pairs = candidates.filter((c) => c.amounts.length === 2);
+  const equalPairs = pairs.filter((c) => Math.abs(c.amounts[0].fils) === Math.abs(c.amounts[1].fils)).length;
+  if (pairs.length && (EQUIVALENT_HEADER.test(whole) || (pairs.length >= 3 && equalPairs / pairs.length >= 0.6))) {
+    for (const c of pairs) {
+      c.amounts = [c.amounts[1]];
+      c.description = c.description.replace(FOREIGN_CURRENCY_TAIL, '').trim();
+    }
+  }
+
   // Years for dates that have none.
   const explicitYears = candidates.filter((c) => c.year !== null).map((c) => c.year as number);
   const common = mostCommon(explicitYears);
@@ -240,22 +292,35 @@ export function parseStatementText(text: string, options: ParseOptions = {}): Pa
     if (balance === undefined || amount === null) return;
     const prev = i > 0 ? balances[i - 1] : openingBalance;
     const next = i < resolved.length - 1 ? balances[i + 1] : undefined;
+    // On a card statement the balance is what is owed: it goes UP with spending and down with a payment or refund.
+    const up: 'income' | 'cost' = isCard ? 'cost' : 'income';
+    const down: 'income' | 'cost' = isCard ? 'income' : 'cost';
     const tryFrom = (ref: number | undefined, newestFirst: boolean): 'income' | 'cost' | null => {
       if (ref === undefined) return null;
       const abs = Math.abs(amount);
       if (!newestFirst) {
-        if (ref + abs === balance) return 'income';
-        if (ref - abs === balance) return 'cost';
+        if (ref + abs === balance) return up;
+        if (ref - abs === balance) return down;
       } else {
         // newest first: this row's balance minus its amount is the next (older) row's balance.
-        if (balance - abs === ref) return 'income';
-        if (balance + abs === ref) return 'cost';
+        if (balance - abs === ref) return up;
+        if (balance + abs === ref) return down;
       }
       return null;
     };
-    const k = tryFrom(prev, false) ?? tryFrom(next, true);
+    // Newest first, the oldest row is the last line: the opening (previous) balance is the balance before it.
+    const k = tryFrom(prev, false) ?? tryFrom(next, true) ?? (i === resolved.length - 1 && i > 0 ? tryFrom(openingBalance, true) : null);
     if (k) dirs[i] = { kind: k, why: 'balance' };
   });
+
+  // Card statements: a minus sign usually marks payments and refunds when most rows are unsigned charges, but some
+  // banks print every purchase with a minus. When most signed amounts are negative, a minus means spending.
+  const single = resolved.map(({ c }) => (c.amounts.length === 1 || c.amounts.length === 2 ? c.amounts[0] : null)).filter((t) => t && !t.marker && t.fils !== 0);
+  const negatives = single.filter((t) => t!.fils < 0).length;
+  const minusIsSpending = !isCard || negatives * 2 > single.length;
+  // Most amounts carry a minus (spending): a plain amount on the same statement is then money in (a payment, a refund,
+  // profit or a bonus credited), as in a signed CSV.
+  const plainIsIncome = single.length > 0 && negatives * 2 > single.length;
 
   const rows: ParsedRow[] = [];
   let ambiguousDirection = 0;
@@ -286,7 +351,8 @@ export function parseStatementText(text: string, options: ParseOptions = {}): Pa
       if (kind && kind !== dirs[i].kind) lower(0.6, 'The Cr/Dr marker and the running balance disagree; check the direction.');
       kind = kind ?? dirs[i].kind;
     }
-    if (!kind && markerTok && markerTok.fils < 0) kind = isCard ? 'income' : 'cost';
+    if (!kind && markerTok && markerTok.fils < 0) kind = minusIsSpending ? 'cost' : 'income';
+    if (!kind && markerTok && markerTok.fils > 0 && (plainIsIncome || markerTok.plus)) kind = 'income';
     if (!kind) {
       if (INCOME_WORDS.test(c.description)) {
         kind = 'income';
@@ -314,9 +380,12 @@ export function parseStatementText(text: string, options: ParseOptions = {}): Pa
     } as ParsedRow);
   });
 
-  checkBalances(rows, openingBalance);
+  checkBalances(rows, openingBalance, { owed: isCard });
+  // Count only the rows the running balance did not settle.
+  ambiguousDirection = rows.filter((r) => r.warnings.some((w) => w.startsWith('The statement line does not say'))).length;
   result.rows = rows;
   if (unreadable) result.problems.push(`${unreadable} line${unreadable === 1 ? ' starts' : 's start'} with a date but no amount could be read, so they were skipped.`);
+  badDates += impossibleDates;
   if (badDates) result.problems.push(`${badDates} line${badDates === 1 ? '' : 's'} skipped because the date is not a real date or is far outside the statement period.`);
   if (ambiguousDirection > 0) {
     result.problems.push(`${ambiguousDirection} row${ambiguousDirection === 1 ? '' : 's'} could not be told apart as money in or out; check the direction.`);
@@ -414,7 +483,10 @@ function resolveYear(
     const y = Number(period.to.slice(0, 4));
     const a = partsToISO(day, month, y);
     const b = partsToISO(day, month, y - 1);
-    const date = a && a <= period.to ? a : (b ?? a);
+    // A few days after the statement date still belongs to it (posting delays); further on is last year.
+    const date = a && diffAbs(a, period.to) <= 7 ? a : (b ?? a);
+    // Within about two months before the statement date (a monthly statement): the year is certain enough.
+    if (date && diffAbs(date, period.to) <= 7 && diffAbs(period.to, date) <= 70) return { date, cap: 1 };
     return { date, warning: 'The statement start date was not found; the year comes from the statement date.', cap: 0.8 };
   }
   const ty = Number(todayISO.slice(0, 4));

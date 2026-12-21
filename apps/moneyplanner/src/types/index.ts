@@ -16,9 +16,21 @@ export interface Category {
   kind: Kind;
   sort: number;
   archived: boolean;
-  /** Optional monthly spending limit for a cost category; null or missing means none (repositories return null). */
+  /**
+   * Optional monthly spending limit for a cost category; null or missing means none (repositories return null).
+   * Since the budget (schema v7) it is the category's default budget each period, used until a Budget row changes it.
+   */
   monthlyLimit?: Fils | null;
+  /** Budget group (CategoryGroup.id); missing or null = the group the engine gives it (see engine/budget.ts groupOf). */
+  groupId?: string | null;
+  /** What happens to the money left at the end of a budget period (Pro); missing = 'off'. */
+  rollover?: Rollover;
+  /** Start of the first budget period that can pass money on (set when rollover is turned on); missing = none yet. */
+  rolloverSince?: ISODate | null;
 }
+
+/** Carry nothing, carry what's left (never below 0), or carry what's left and the overspend. */
+export type Rollover = 'off' | 'leftover' | 'all';
 
 /**
  * When a recurring item happens. The anchor is the item's startDate.
@@ -44,6 +56,10 @@ export interface RecurringItem {
   /** Number of occurrences, or null for no limit. If both endDate and count are set, whichever comes first. */
   count: number | null;
   note: string;
+  /** Bank or cash account the money goes out of or into (Account.id); null or missing = the main account. */
+  accountId?: string | null;
+  /** Card (a card in Debts) it is charged to: it adds to that card's balance, not the bank's. Null or missing = not on a card. */
+  cardId?: string | null;
 }
 
 /**
@@ -73,6 +89,9 @@ export interface Occurrence {
   amount: Fils;
   paid: boolean;
   overridden: boolean;
+  /** The recurring item's account and card (see RecurringItem). */
+  accountId?: string | null;
+  cardId?: string | null;
 }
 
 /** A one-time income or spend: past (actual) or future (planned). */
@@ -88,6 +107,15 @@ export interface Transaction {
   importId: string | null;
   /** True for a future item the user expects; false once it has happened. */
   planned: boolean;
+  /**
+   * Set on both sides of money moved between the user's own accounts (one cost, one income, same id): they move the
+   * accounts' balances but are never spending or income.
+   */
+  transferId?: string | null;
+  /** Bank or cash account the money goes out of or into (Account.id); null or missing = the main account. */
+  accountId?: string | null;
+  /** Card (a card in Debts) it is charged to: it adds to that card's balance, not the bank's. Null or missing = not on a card. */
+  cardId?: string | null;
 }
 
 export interface AlertThresholds {
@@ -150,6 +178,90 @@ export interface Settings {
   tipsSeen: string[];
   /** How many times Home has been opened (the "Edit Home" tip waits for 3). */
   homeVisits: number;
+  /** Name of the main bank account (the one whose balance is startingBalance). */
+  mainAccountName: string;
+  /** Account new items use (Pro); null = the main account. */
+  defaultAccountId: string | null;
+  /** Budget periods run from payday to the day before the next payday, or by calendar month. */
+  budgetPeriod: BudgetPeriodKind;
+  /** Categories whose 80% / over-budget alerts are turned off (category ids). */
+  budgetAlertsMuted: string[];
+}
+
+export type BudgetPeriodKind = 'payday' | 'month';
+
+// ---- Budget (schema v7) ----
+
+/** A group of categories on the Budget screen. Four come by default (DEFAULT_GROUPS); Pro adds and renames. */
+export interface CategoryGroup {
+  id: string;
+  name: string;
+  sort: number;
+}
+
+/**
+ * A category's budget from the period starting on `periodStart` onwards (budgets repeat until changed).
+ * One row per (categoryId, periodStart). Amount 0 = no budget from that period.
+ */
+export interface Budget {
+  categoryId: string;
+  periodStart: ISODate;
+  amount: Fils;
+}
+
+/** The ready-made goal it started from (its icon and wording), or 'custom'. */
+export type GoalKind = 'school' | 'rent' | 'car' | 'travel' | 'eid' | 'emergency' | 'custom';
+
+/** Money set aside for a big cost (a sinking fund). What's saved is the sum of its moves. */
+export interface Goal {
+  id: string;
+  name: string;
+  kind: GoalKind;
+  target: Fils;
+  /** When the money is needed; null = no date (no monthly amount is worked out). */
+  dueDate: ISODate | null;
+  /** The account the money sits in (Pro); null or missing = not linked. */
+  accountId?: string | null;
+  archived: boolean;
+  sort: number;
+  createdAt: ISODate;
+}
+
+/** Money added to a goal (amount > 0) or used from it (amount < 0). */
+export interface GoalMove {
+  id: string;
+  goalId: string;
+  date: ISODate;
+  amount: Fils;
+  note: string;
+}
+
+/** The user's note on one budget period. */
+export interface PeriodNote {
+  periodStart: ISODate;
+  text: string;
+}
+
+// ---- Money accounts (milestone 3b) ----
+
+/** The main account: its balance is Settings.startingBalance, so it has no row of its own. */
+export const MAIN_ACCOUNT_ID = 'main';
+
+export type AccountType = 'bank' | 'cash';
+
+/** A bank or cash account besides the main one (Pro). Cards stay in Debts; items point at them with cardId. */
+export interface Account {
+  id: string;
+  name: string;
+  type: AccountType;
+  /** Balance the forecast starts from... */
+  startingBalance: Fils;
+  /** ...as of the end of this date. */
+  startingBalanceDate: ISODate;
+  /** Hidden from lists once closed; kept so old items keep their account. */
+  archived: boolean;
+  sort: number;
+  createdAt: ISODate;
 }
 
 // ---- Debts (milestone 2) ----
@@ -267,7 +379,9 @@ export type AlertKind =
   | 'card-near-limit'
   | 'cheque-uncovered'
   | 'card-minimum-interest'
-  | 'debt-ends';
+  | 'debt-ends'
+  | 'budget-80'
+  | 'budget-over';
 
 export interface AppAlert {
   /** Stable for the same situation (kind + subject + date), so notifications aren't duplicated. */
@@ -294,11 +408,16 @@ export interface MonthSummary {
   totalIncome: Fils;
   recurringCosts: Fils;
   oneTimeCosts: Fils;
-  /** Scheduled loan, card and instalment payments in the month. */
+  /** Scheduled loan, card and instalment payments in the month (cards whose purchases are recorded excluded). */
   debtPayments: Fils;
+  /**
+   * Payments to cards whose purchases are recorded in the app (items with cardId): those purchases are the spending,
+   * so the payment only settles the card and is not counted again. Not in totalSpend.
+   */
+  paidToCards: Fils;
   /** Upcoming cheques dated in the month. */
   cheques: Fils;
-  /** Includes debtPayments and cheques. */
+  /** Includes debtPayments and cheques (not paidToCards). */
   totalSpend: Fils;
   /** totalIncome - totalSpend */
   freeMoney: Fils;
@@ -381,6 +500,13 @@ export interface PlanInput {
   cheques: Cheque[];
   /** Known bank balances (end of day), saved whenever the user sets a balance. Optional: empty or missing means none. */
   balanceSnapshots?: BalanceSnapshot[];
+  /** Bank and cash accounts besides the main one (milestone 3b). Optional: missing means only the main account. */
+  accounts?: Account[];
+  /** Budget (schema v7). Optional: missing means the default groups, no budget rows, no goals. */
+  categoryGroups?: CategoryGroup[];
+  budgets?: Budget[];
+  goals?: Goal[];
+  goalMoves?: GoalMove[];
 }
 
 /** The balance the user said they had at the end of `date`. Anchors the balance history. */
@@ -401,6 +527,9 @@ export interface ImportRecord {
   /** ISO timestamp. */
   importedAt: string;
   rowCount: number;
+  /** The account (or card) the statement belongs to; missing = the main account. */
+  accountId?: string | null;
+  cardId?: string | null;
 }
 
 /** The column layout remembered for a bank file, so the next one imports without questions. */
@@ -410,6 +539,9 @@ export interface ImportTemplate {
   mapping: Record<string, unknown>;
   /** ISO timestamp. */
   lastUsed: string;
+  /** The account (or card) this source's statements belong to, remembered like the columns. */
+  accountId?: string | null;
+  cardId?: string | null;
 }
 
 /** "Descriptions containing this merchant go to this category", learned from the review screen. */

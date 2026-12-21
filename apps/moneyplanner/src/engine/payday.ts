@@ -1,7 +1,9 @@
-// "Safe to spend until payday": what is left after the bills that fall before the next salary.
+// "Safe to spend until payday": what is left after the bills that fall before the next salary, the buffer and the
+// money set aside for goals.
 import type { Fils, ISODate, PlanInput } from '@/types';
 import { addDays, compareDates, daysInMonth, diffDays, monthEnd, monthKey, parseISODate, toISODate } from '@/lib/dates';
 
+import { goalSetAside } from './budget';
 import { forecast } from './forecast';
 import { monthlyEquivalent, occurrencesInRange } from './recurring';
 
@@ -21,7 +23,11 @@ export interface PaydayView {
   /** The part of the bills that are planned one-time costs. */
   plannedBeforePayday: Fils;
   buffer: Fils;
-  /** Balance today minus the bills before payday minus the buffer. Can be negative. */
+  /** Money already saved in goals (it is in the balance but not free to spend). */
+  goalsSaved: Fils;
+  /** What the goals still ask for this budget period. */
+  goalsToAdd: Fils;
+  /** Balance today minus the bills before payday, the buffer and the goal money. Can be negative. */
   safeToSpend: Fils;
   /** Safe to spend per day, rounded down, never below 0. */
   perDay: Fils;
@@ -77,7 +83,8 @@ export function paydayView(input: PlanInput, today: ISODate): PaydayView {
       items.push({ date: e.date, label: e.label, amount: e.amount });
     }
   }
-  const safeToSpend = fc.balanceAsOf - bills - buffer;
+  const goals = goalSetAside(input, today);
+  const safeToSpend = fc.balanceAsOf - bills - buffer - goals.saved - goals.toAdd;
   return {
     nextPayday,
     daysLeft,
@@ -85,6 +92,8 @@ export function paydayView(input: PlanInput, today: ISODate): PaydayView {
     billsBeforePayday: bills,
     plannedBeforePayday: planned,
     buffer,
+    goalsSaved: goals.saved,
+    goalsToAdd: goals.toAdd,
     safeToSpend,
     perDay: Math.max(0, Math.floor(safeToSpend / daysLeft)),
     items,

@@ -67,10 +67,11 @@ export default function SettingsScreen() {
         />
         <SettingsRow
           title="Money"
-          value={`${settings.currency} · ${formatMoney(settings.startingBalance, settings.currency)} · ${formatPayday(settings.payday)}`}
+          value={`${settings.currency} · ${formatMoney(settings.startingBalance, settings.currency)} · ${formatPayday(settings.payday)}${settings.budgetPeriod === 'month' ? ' · Budget by month' : ''}`}
           onPress={() => setSheet('money')}
           testID="settings-money-row"
         />
+        <SettingsRow title="Accounts" onPress={() => router.push('/accounts')} hint="Bank and cash accounts, and your cards" testID="settings-accounts" />
         <SettingsRow title="Categories" value={categoryCount == null ? undefined : String(categoryCount)} onPress={() => router.push('/categories')} testID="settings-categories" />
         <SettingsRow
           title="Backups & export"

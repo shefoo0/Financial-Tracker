@@ -56,11 +56,10 @@ describe('free user', () => {
     expect(router.push).toHaveBeenCalledWith(expect.objectContaining({ pathname: '/reports/[key]', params: { key: sampleReport(today()).period.key } }));
   });
 
-  it('Unlock Pro says it comes with the next update', async () => {
-    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+  it('Unlock Pro opens the Pro screen', async () => {
     await renderWithRepo(<ReportsScreen />, seed);
     await fireEvent.press(await screen.findByTestId('report-unlock'));
-    expect(alert).toHaveBeenCalledWith('Pro comes with the next update', expect.any(String));
+    expect(router.push).toHaveBeenCalledWith('/pro');
   });
 
   it('report screen shows the sample only and no PDF button', async () => {
@@ -74,6 +73,9 @@ describe('free user', () => {
     expect(screen.queryByText(/Zebra/)).toBeNull();
     expect(screen.queryByText(/1,234.57/)).toBeNull();
     expect(screen.queryByTestId('report-pdf')).toBeNull();
+    // Budget vs actual (Pro) shows the sample's budgets too.
+    expect(screen.getByTestId('report-budget')).toBeTruthy();
+    expect(screen.getByTestId('report-budget-demo-groceries')).toBeTruthy();
   });
 
   it('shows the year sample for a year key', async () => {
@@ -176,5 +178,6 @@ describe('pdf html', () => {
     expect(html).toContain('SAMPLE');
     expect(html).toContain('Facts from your own entries; not financial advice.');
     expect(html).toContain('generated 22 Nov 2026');
+    expect(html).toMatch(/Budget vs actual \(\d+ budget periods\)/);
   });
 });

@@ -1,9 +1,9 @@
 // Shared contract suite: run against every Repository implementation.
-import { DEFAULT_CATEGORIES } from '@/data/defaults';
+import { DEFAULT_CATEGORIES, DEFAULT_GROUPS } from '@/data/defaults';
 import { BACKUP_FORMAT, BACKUP_VERSION, type Repository } from '@/data/repository';
 import { SETTING_KEYS } from '@/data/settingsSchema';
 import { defaultHomeLayout } from '@/features/home/layout';
-import type { Settings, CategoryRuleRecord, Cheque, ImportRecord, ImportTemplate, CreditCard, DebtOverride, DebtPayment, InstalmentPlan, Loan, OccurrenceOverride, RecurringItem, Transaction } from '@/types';
+import type { Account, Goal, GoalMove, Settings, CategoryRuleRecord, Cheque, ImportRecord, ImportTemplate, CreditCard, DebtOverride, DebtPayment, InstalmentPlan, Loan, OccurrenceOverride, RecurringItem, Transaction } from '@/types';
 
 export const rec = (o: Partial<RecurringItem> = {}): RecurringItem => ({
   id: 'r1', kind: 'cost', name: 'Rent', categoryId: 'housing', amount: 500000,
@@ -43,10 +43,18 @@ export const chq = (o: Partial<Cheque> = {}): Cheque => ({
 export const imp = (o: Partial<ImportRecord> = {}): ImportRecord => ({
   id: 'i1', sourceName: 'ENBD-march.csv', fileKind: 'csv', importedAt: '2026-04-01T08:00:00.000Z', rowCount: 12, ...o,
 });
+export const acct = (o: Partial<Account> = {}): Account => ({
+  id: 'acc-2', name: 'ENBD current', type: 'bank', startingBalance: 250000, startingBalanceDate: '2026-03-01', archived: false, sort: 1, createdAt: '2026-03-01', ...o,
+});
 export const tpl = (o: Partial<ImportTemplate> = {}): ImportTemplate => ({
   sourceName: 'ENBD-march.csv', mapping: { delimiter: ',', headerRow: 0, date: 0, description: 1, debit: null, credit: null, amount: 2, balance: null, direction: null, dateOrder: 'dmy' },
   lastUsed: '2026-04-01T08:00:00.000Z', ...o,
 });
+export const goal = (o: Partial<Goal> = {}): Goal => ({
+  id: 'g1', name: 'School fees', kind: 'school', target: 900000, dueDate: '2027-04-01', archived: false, sort: 0, createdAt: '2026-12-01', ...o,
+});
+export const gmove = (o: Partial<GoalMove> = {}): GoalMove => ({ id: 'gm1', goalId: 'g1', date: '2026-12-01', amount: 150000, note: '', ...o });
+
 export const crule = (o: Partial<CategoryRuleRecord> = {}): CategoryRuleRecord => ({
   id: 'cr1', pattern: 'CAREEM', categoryId: 'transport', createdAt: '2026-04-01T08:00:00.000Z', ...o,
 });
@@ -70,6 +78,10 @@ export const SETTING_SAMPLES: Settings = {
   homeLayout: [...defaultHomeLayout().reverse().map((e, i) => ({ ...e, visible: i % 2 === 0 })), { id: 'chart:savings-rate', visible: true }],
   tipsSeen: ['edit-balance'],
   homeVisits: 4,
+  mainAccountName: 'ENBD current',
+  defaultAccountId: 'acc-2',
+  budgetPeriod: 'month',
+  budgetAlertsMuted: ['dining'],
 };
 
 export function runRepositoryContract(name: string, make: () => Promise<Repository>) {
@@ -507,6 +519,15 @@ export function runRepositoryContract(name: string, make: () => Promise<Reposito
         expect((await repo.listImports()).map((i) => i.id)).toEqual(['i1', 'i2']);
       });
 
+      it('saves card payments from an import batch with the rows, once', async () => {
+        const pay = { id: 'p1', debtId: 'card-1', date: '2026-04-20', amount: 50000, kind: 'regular' as const, note: 'Imported: PAYMENT RECEIVED' };
+        const batch = { transactions: [txn({ id: 'a', source: 'import' as const, importId: 'i1' })], debtPayments: [pay], importRecord: imp() };
+        await repo.saveImportBatch(batch);
+        await repo.saveImportBatch(batch);
+        expect(await repo.listDebtPayments()).toEqual([pay]);
+        expect(await repo.listTransactions()).toHaveLength(1);
+      });
+
       it('saves nothing of an import batch when one row is invalid', async () => {
         const bad: any = txn({ id: 'z' });
         bad.amount = undefined; // NOT NULL in SQLite; the memory repository has no such rule
@@ -587,6 +608,162 @@ export function runRepositoryContract(name: string, make: () => Promise<Reposito
         expect(await repo.listImports()).toEqual([]);
         expect(await repo.listCategoryRules()).toEqual([]);
         expect(await repo.getImportTemplate('ENBD-march.csv')).toBeNull();
+      });
+    });
+
+    describe('money accounts (milestone 3b)', () => {
+      it('lists accounts in their order, updates them, and has none besides the main account at first', async () => {
+        expect(await repo.listAccounts()).toEqual([]);
+        await repo.upsertAccount(acct({ id: 'b', name: 'Savings', sort: 2 }));
+        await repo.upsertAccount(acct({ id: 'a', sort: 1 }));
+        await repo.upsertAccount(acct({ id: 'b', name: 'ADCB savings', sort: 2, type: 'bank' }));
+        expect((await repo.listAccounts()).map((a) => [a.id, a.name])).toEqual([['a', 'ENBD current'], ['b', 'ADCB savings']]);
+        expect((await repo.listAccounts())[0]).toEqual(acct({ id: 'a', sort: 1 }));
+      });
+
+      it('archives an account items still use, and deletes an unused one', async () => {
+        await repo.upsertAccount(acct({ id: 'used' }));
+        await repo.upsertAccount(acct({ id: 'free', sort: 2 }));
+        await repo.upsertTransaction(txn({ accountId: 'used' }));
+        await repo.removeAccount('used');
+        await repo.removeAccount('free');
+        expect(await repo.listAccounts()).toEqual([acct({ id: 'used', archived: true })]);
+      });
+
+      it('keeps the account and card of items, recurring items, imports and import layouts', async () => {
+        await repo.upsertTransaction(txn({ id: 'onCard', cardId: 'C1' }));
+        await repo.upsertTransaction(txn({ id: 'inSavings', accountId: 'acc-2' }));
+        await repo.upsertTransaction(txn({ id: 'main' }));
+        await repo.upsertRecurring(rec({ accountId: 'acc-2', cardId: 'C1' }));
+        await repo.saveImportBatch({ transactions: [], importRecord: imp({ accountId: 'acc-2' }), template: tpl({ cardId: 'C1' }) });
+        const byId = Object.fromEntries((await repo.listTransactions()).map((t) => [t.id, t]));
+        expect(byId.onCard).toEqual(txn({ id: 'onCard', cardId: 'C1' }));
+        expect(byId.inSavings).toEqual(txn({ id: 'inSavings', accountId: 'acc-2' }));
+        // An item with no account is in the main account, and reads exactly as before accounts existed.
+        expect(byId.main).toEqual(txn({ id: 'main' }));
+        expect('accountId' in byId.main && byId.main.accountId != null).toBe(false);
+        expect(await repo.listRecurring()).toEqual([rec({ accountId: 'acc-2', cardId: 'C1' })]);
+        expect(await repo.listImports()).toEqual([imp({ accountId: 'acc-2' })]);
+        expect(await repo.getImportTemplate('ENBD-march.csv')).toEqual(tpl({ cardId: 'C1' }));
+      });
+
+      it('exports accounts with everything else and restores them (a backup without accounts restores with none)', async () => {
+        await repo.upsertAccount(acct({ id: 'a' }));
+        await repo.upsertTransaction(txn({ accountId: 'a' }));
+        const backup = await repo.exportAll();
+        expect(backup.accounts).toEqual([acct({ id: 'a' })]);
+        await repo.deleteAll();
+        expect(await repo.listAccounts()).toEqual([]);
+        await repo.importAll(backup);
+        expect(await repo.listAccounts()).toEqual([acct({ id: 'a' })]);
+        expect((await repo.listTransactions())[0].accountId).toBe('a');
+        const { accounts: _, ...older } = backup;
+        await repo.importAll(older);
+        expect(await repo.listAccounts()).toEqual([]);
+      });
+    });
+
+    describe('budget (schema v7)', () => {
+      it('starts with the four default groups, and adds, renames and removes groups', async () => {
+        expect(await repo.listCategoryGroups()).toEqual(DEFAULT_GROUPS);
+        await repo.upsertCategoryGroup({ id: 'kids', name: 'Kids', sort: 9 });
+        await repo.upsertCategoryGroup({ id: 'bills', name: 'Bills', sort: 0 });
+        expect((await repo.listCategoryGroups()).map((g) => g.name)).toEqual(['Bills', 'Everyday', 'Savings & goals', 'Debt', 'Kids']);
+        const dining = (await repo.listCategories()).find((c) => c.id === 'dining')!;
+        await repo.upsertCategory({ ...dining, groupId: 'kids' });
+        await repo.removeCategoryGroup('kids');
+        expect((await repo.listCategoryGroups()).map((g) => g.id)).not.toContain('kids');
+        // Its categories go back to the group the engine gives them.
+        expect((await repo.listCategories()).find((c) => c.id === 'dining')).toEqual(dining);
+      });
+
+      it("keeps a category's group and rollover, and reads a category without them exactly as before", async () => {
+        const g = (await repo.listCategories()).find((c) => c.id === 'groceries')!;
+        expect(g).toEqual(DEFAULT_CATEGORIES.find((c) => c.id === 'groceries'));
+        await repo.upsertCategory({ ...g, groupId: 'bills', rollover: 'leftover', rolloverSince: '2026-11-25' });
+        expect((await repo.listCategories()).find((c) => c.id === 'groceries')).toEqual({ ...g, groupId: 'bills', rollover: 'leftover', rolloverSince: '2026-11-25' });
+        await repo.upsertCategory({ ...g, groupId: null, rollover: 'off', rolloverSince: null });
+        expect((await repo.listCategories()).find((c) => c.id === 'groceries')).toEqual(g);
+      });
+
+      it('keeps one budget row per category and period, sorted, and deletes it', async () => {
+        await repo.setBudget({ categoryId: 'groceries', periodStart: '2026-12-25', amount: 100000 });
+        await repo.setBudget({ categoryId: 'dining', periodStart: '2026-11-25', amount: 60000 });
+        await repo.setBudget({ categoryId: 'groceries', periodStart: '2026-11-25', amount: 120000 });
+        await repo.setBudget({ categoryId: 'groceries', periodStart: '2026-12-25', amount: 110000 });
+        expect(await repo.listBudgets()).toEqual([
+          { categoryId: 'dining', periodStart: '2026-11-25', amount: 60000 },
+          { categoryId: 'groceries', periodStart: '2026-11-25', amount: 120000 },
+          { categoryId: 'groceries', periodStart: '2026-12-25', amount: 110000 },
+        ]);
+        await repo.deleteBudget('groceries', '2026-11-25');
+        expect((await repo.listBudgets()).map((b) => b.periodStart)).toEqual(['2026-11-25', '2026-12-25']);
+      });
+
+      it("deletes an unused category's budget rows with it, and keeps them when the category is archived", async () => {
+        await repo.upsertCategory({ id: 'pets', name: 'Pets', kind: 'cost', sort: 99, archived: false });
+        await repo.setBudget({ categoryId: 'pets', periodStart: '2026-11-25', amount: 1 });
+        await repo.setBudget({ categoryId: 'dining', periodStart: '2026-11-25', amount: 2 });
+        await repo.upsertTransaction(txn({ categoryId: 'dining' }));
+        await repo.removeCategory('pets');
+        await repo.removeCategory('dining');
+        expect((await repo.listBudgets()).map((b) => b.categoryId)).toEqual(['dining']);
+      });
+
+      it('stores goals in their order, lists moves by date, and deleting a goal deletes its moves', async () => {
+        await repo.upsertGoal(goal({ id: 'g2', sort: 2, accountId: 'acc-2' }));
+        await repo.upsertGoal(goal({ sort: 1 }));
+        await repo.upsertGoal(goal({ sort: 1, target: 950000 }));
+        expect(await repo.listGoals()).toEqual([goal({ sort: 1, target: 950000 }), goal({ id: 'g2', sort: 2, accountId: 'acc-2' })]);
+        await repo.upsertGoalMove(gmove({ id: 'b', date: '2026-12-05', amount: -20000 }));
+        await repo.upsertGoalMove(gmove({ id: 'a' }));
+        await repo.upsertGoalMove(gmove({ id: 'c', goalId: 'g2' }));
+        expect((await repo.listGoalMoves()).map((m) => m.id)).toEqual(['a', 'c', 'b']);
+        expect(await repo.listGoalMoves('g1')).toEqual([gmove({ id: 'a' }), gmove({ id: 'b', date: '2026-12-05', amount: -20000 })]);
+        await repo.deleteGoalMove('a');
+        await repo.deleteGoal('g1');
+        expect((await repo.listGoals()).map((g) => g.id)).toEqual(['g2']);
+        expect((await repo.listGoalMoves()).map((m) => m.id)).toEqual(['c']);
+      });
+
+      it('keeps one note per period, and blank text deletes it', async () => {
+        await repo.setPeriodNote({ periodStart: '2026-12-25', text: 'Eid gifts' });
+        await repo.setPeriodNote({ periodStart: '2026-11-25', text: 'x' });
+        await repo.setPeriodNote({ periodStart: '2026-11-25', text: 'Dining higher' });
+        expect(await repo.listPeriodNotes()).toEqual([
+          { periodStart: '2026-11-25', text: 'Dining higher' },
+          { periodStart: '2026-12-25', text: 'Eid gifts' },
+        ]);
+        await repo.setPeriodNote({ periodStart: '2026-12-25', text: '  ' });
+        expect((await repo.listPeriodNotes()).map((n) => n.periodStart)).toEqual(['2026-11-25']);
+      });
+
+      it('backs up and restores the budget; an older file restores with the default groups; delete-all resets', async () => {
+        await repo.upsertCategoryGroup({ id: 'kids', name: 'Kids', sort: 9 });
+        await repo.setBudget({ categoryId: 'groceries', periodStart: '2026-11-25', amount: 120000 });
+        await repo.upsertGoal(goal());
+        await repo.upsertGoalMove(gmove());
+        await repo.setPeriodNote({ periodStart: '2026-11-25', text: 'Eid' });
+        const backup = await repo.exportAll();
+        expect(backup.version).toBe(BACKUP_VERSION);
+        expect(backup.categoryGroups).toHaveLength(5);
+        expect(backup.budgets).toEqual([{ categoryId: 'groceries', periodStart: '2026-11-25', amount: 120000 }]);
+        expect(backup.goals).toEqual([goal()]);
+        expect(backup.goalMoves).toEqual([gmove()]);
+        expect(backup.periodNotes).toEqual([{ periodStart: '2026-11-25', text: 'Eid' }]);
+        await repo.deleteAll();
+        expect(await repo.listCategoryGroups()).toEqual(DEFAULT_GROUPS);
+        expect(await repo.listBudgets()).toEqual([]);
+        expect(await repo.listGoals()).toEqual([]);
+        expect(await repo.listGoalMoves()).toEqual([]);
+        expect(await repo.listPeriodNotes()).toEqual([]);
+        await repo.importAll(backup);
+        expect(await repo.exportAll()).toEqual({ ...backup, exportedAt: expect.any(String) });
+        const { categoryGroups: _g, budgets: _b, goals: _o, goalMoves: _m, periodNotes: _n, ...older } = backup;
+        await repo.importAll(older);
+        expect(await repo.listCategoryGroups()).toEqual(DEFAULT_GROUPS);
+        expect(await repo.listBudgets()).toEqual([]);
+        expect(await repo.listGoals()).toEqual([]);
       });
     });
   });

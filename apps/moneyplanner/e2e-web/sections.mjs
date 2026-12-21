@@ -10,6 +10,13 @@ const setAppearance = async (d, v) => { await openSheet(d, 'settings-appearance-
 const openLock = async (d) => { if (!(await d.has('#lock-settings-screen'))) { await d.tab('Settings'); await d.tap('#settings-lock-row'); } await d.see('#lock-settings-screen'); };
 const inputValue = (d, id) => d.page.locator(`[data-testid="${id}"]`).filter({ visible: true }).first().inputValue();
 
+// Month names relative to today ("Dec 2026" for 0 in December 2026), and a day of a month from now, so the walkthrough
+// runs on any date (it was written in November 2026 with those months typed in).
+const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const monthAt = (n) => { const t = new Date(); const d = new Date(t.getFullYear(), t.getMonth() + n, 1); return { y: d.getFullYear(), m: d.getMonth() }; };
+const monthLabel = (n) => { const { y, m } = monthAt(n); return `${MON[m]} ${y}`; };
+const dayOfMonth = (n, day) => { const { y, m } = monthAt(n); return `${y}-${String(m + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`; };
+
 add('1 Wizard', async (d, step) => {
   await step('step 1 of 3: salary (with the welcome text)', async () => { await d.see('#onboarding-screen'); await d.see('Welcome', { exact: true }); await d.see('Step 1 of 3'); await d.see('Your salary'); await d.shot('welcome'); });
   await step('type salary 18000', async () => { await d.type('#onboarding-salary', '18000'); });
@@ -162,7 +169,7 @@ add('2 Plan: recurring items', async (d, step) => {
     await d.tap('Rent', { exact: true }); await d.see('#recurring-screen'); await d.see('Upcoming', { exact: true });
     await d.tap('#occurrence-skip-0'); await d.see('#occurrence-unskip-0'); await d.shot('rent-skipped');
     await d.tap('#occurrence-unskip-0'); await d.see('#occurrence-skip-0');
-    await d.tap('#occurrence-move-0'); await d.type('#occurrence-date-input-0', '2026-12-03'); await d.tap('#occurrence-date-apply-0');
+    await d.tap('#occurrence-move-0'); await d.type('#occurrence-date-input-0', dayOfMonth(1, 3)); await d.tap('#occurrence-date-apply-0');
     await d.see('Moved'); await d.shot('rent-moved');
     await d.tap('#occurrence-amount-1'); await d.type('#occurrence-amount-input-1', '9000'); await d.tap('#occurrence-amount-apply-1');
     await d.see('9,000.00');
@@ -176,7 +183,7 @@ add('2 Plan: recurring items', async (d, step) => {
 
 add('3 One-time items and Month', async (d, step) => {
   await step('Month tab shows this month with Rent', async () => {
-    await d.tab('Month'); await d.see('#month-screen'); await d.see('Nov 2026'); await d.shot('month-nov');
+    await d.tab('Month'); await d.see('#month-screen'); await d.see(monthLabel(0)); await d.shot('month-now');
   });
   await step('opening and closing balance show under the header', async () => {
     await d.seeText('#month-opening', /Opening AED/); await d.seeText('#month-closing', /Closing AED .*projected/);
@@ -230,14 +237,14 @@ add('3 One-time items and Month', async (d, step) => {
     await d.notSee('Coffee', { exact: true }); await d.clearAlerts();
   });
   await step('month stepper: next, next, previous, Today', async () => {
-    await d.tap('#month-next'); await d.see('Dec 2026'); await d.see('Rent'); await d.see('Paid', { exact: true }); await d.see('Moved', { exact: true }); await d.shot('month-dec');
-    await d.tap('#month-next'); await d.see('Jan 2027');
-    await d.tap('#month-prev'); await d.see('Dec 2026');
-    await d.tap('#month-today'); await d.see('Nov 2026');
+    await d.tap('#month-next'); await d.see(monthLabel(1)); await d.see('Rent'); await d.see('Paid', { exact: true }); await d.see('Moved', { exact: true }); await d.shot('month-next');
+    await d.tap('#month-next'); await d.see(monthLabel(2));
+    await d.tap('#month-prev'); await d.see(monthLabel(1));
+    await d.tap('#month-today'); await d.see(monthLabel(0));
   });
   await step('past month is empty or lists items without error', async () => {
-    await d.tap('#month-prev'); await d.tap('#month-prev'); await d.tap('#month-prev'); await d.see('Aug 2026');
-    await d.shot('month-aug'); await d.tap('#month-today'); await d.see('Nov 2026');
+    await d.tap('#month-prev'); await d.tap('#month-prev'); await d.tap('#month-prev'); await d.see(monthLabel(-3));
+    await d.shot('month-past'); await d.tap('#month-today'); await d.see(monthLabel(0));
   });
 });
 
@@ -306,7 +313,7 @@ add('4 Debts', async (d, step) => {
   await step('skip, undo and move a scheduled payment', async () => {
     await d.tap('#debt-payment-0-skip'); await d.see('#debt-payment-0-undo'); await d.shot('loan-skipped');
     await d.tap('#debt-payment-0-undo'); await d.see('#debt-payment-0-skip');
-    await d.tap('#debt-payment-0-move'); await d.type('#debt-override-date', '2026-12-20'); await d.tap('#debt-override-save'); await d.see('was 15 Dec 2026');
+    await d.tap('#debt-payment-0-move'); await d.type('#debt-override-date', iso(3)); await d.tap('#debt-override-save'); await d.see(/was 15 [A-Z][a-z]{2} \d{4}/);
     await d.tap('#debt-payment-0-amount'); await d.type('#debt-override-amount', '1800'); await d.tap('#debt-override-save'); await d.see('1,800.00'); await d.shot('loan-overrides');
     await d.tap('#debt-payment-0-reset');
   });
@@ -532,12 +539,12 @@ add('8b Import: a free user sees the Pro screen', async (d, step) => {
     }
     await d.shot('import-pro-screen');
   });
-  await step('Unlock Pro explains that Pro comes with the next update (no crash)', async () => {
+  await step('Unlock Pro opens the Pro screen: what Pro adds; the web build has no store, so no buy button', async () => {
     if (!free) return;
-    await d.clearAlerts(); await d.tap('#import-unlock'); await d.settle(300);
-    const alerts = JSON.stringify(await d.alerts());
-    if (!/Pro comes with the next update/.test(alerts)) throw new Error('no Pro alert: ' + alerts);
-    await d.see('#import-screen');
+    await d.tap('#import-unlock'); await d.see('#pro-screen'); await d.see('Statement import');
+    await d.see('#pro-unavailable'); if (await d.has('#pro-buy')) throw new Error('a buy button without a store');
+    await d.shot('pro-screen');
+    await d.back(); await d.see('#import-screen');
   });
   await step('the review and column screens are the Pro screen for a free user (never parse)', async () => {
     if (!free) return;
@@ -699,7 +706,15 @@ add('11 Settings: money, exports and backup', async (d, step) => {
   await step('currency label save keeps the label', async () => {
     await d.type('#settings-currency', 'AED'); await commit(d); await closeSheet(d); await d.seeText('#settings-money-row', /AED 7,000\.00 · Day 28/);
   });
-  await step('Home shows the new balance', async () => { await d.tab('Home'); await d.see('AED 7,000', { exact: true }); await d.tab('Settings'); });
+  await step('Home shows the new balance (what the cards owe comes off it; "By account" shows the main account at 7,000)', async () => {
+    await d.tab('Home');
+    if (await d.has('#dashboard-balance-breakdown')) {
+      await d.tap('#dashboard-balance-breakdown'); await d.see('#balance-by-account');
+      if ((await d.page.locator('[data-testid="balance-account-main"][aria-label$=": AED 7,000.00"]').count()) === 0) throw new Error('the main account is not AED 7,000.00 by account');
+      await d.settle(600); await d.page.mouse.click(8, 8); await d.settle(400);
+    } else await d.see('AED 7,000', { exact: true });
+    await d.tab('Settings');
+  });
   await step('Backups & export screen: tap backup and the one CSV export (no crash)', async () => {
     await d.tap('#settings-backups-row'); await d.see('#backups-screen');
     for (const id of ['settings-backup', 'settings-export-csv']) { await d.tap('#' + id); await d.settle(500); }
@@ -787,5 +802,256 @@ add('13 Import (Pro preview build only)', async (d, step) => {
     await d.see('Duplicate?'); await d.seeText('#review-summary', /Import 0 items/);
     if ((await d.loc('#review-import').getAttribute('aria-disabled')) !== 'true') throw new Error('Import selected must be disabled when every row is a duplicate');
     await d.shot('import-duplicates');
+  });
+});
+
+add('14 Accounts (milestone 3b)', async (d, step) => {
+  const proBuild = process.env.EXPO_PUBLIC_PRO_PREVIEW === '1';
+  const aria = async (id) => (await d.loc(id).getAttribute('aria-label')) ?? '';
+  const closeHomeSheet = async () => { await d.settle(600); await d.page.mouse.click(8, 8); await d.settle(400); };
+  await step('Settings > Accounts lists the main account; rename it "ENBD current"', async () => {
+    await d.tab('Settings'); await d.tap('#settings-accounts'); await d.see('#accounts-screen'); await d.see('#account-main'); await d.shot('accounts');
+    await d.tap('#account-main'); await d.type('#account-name', 'ENBD current'); await d.tap('#account-save');
+    await d.see('ENBD current'); await d.settle(600); await d.shot('accounts-renamed');
+  });
+  await step('Add: choose what it is; a credit card continues to the card form (free)', async () => {
+    await d.tap('#accounts-add'); await d.see('#account-kind');
+    await d.tap('#account-kind'); await d.tap('#account-kind-option-card'); await d.see('#account-debt-note'); await d.shot('accounts-add-kind');
+    await d.tap('#account-save'); await d.see('#debt-screen');
+    await d.back(); await d.see('#accounts-screen');
+  });
+  await step('free: a bank account shows what Pro adds; Pro: add "Savings" with AED 500', async () => {
+    await d.clearAlerts();
+    await d.tap('#accounts-add');
+    await d.tap('#account-kind'); await d.tap('#account-kind-option-bank');
+    await d.type('#account-name', 'Savings'); await d.type('#account-balance', '500');
+    if (!proBuild) {
+      await d.tap('#account-save'); await d.see('#pro-screen');
+      // The account form closed, so nothing covers the Pro screen (it did before).
+      await d.notSee('#account-save'); // waits for the pop-up's fade-out
+      await d.back(); await d.see('#accounts-screen');
+      return;
+    }
+    await d.tap('#account-save');
+    await d.see('Savings'); await d.settle(600); await d.shot('accounts-added');
+  });
+  await step('Home: the balance sheet shows the balance by account (Pro, with a second account)', async () => {
+    await d.back(); await d.tab('Home');
+    // After "Delete profile" Home is the empty welcome screen: add a salary so the balance card shows.
+    if (!(await d.has('#edit-balance'))) {
+      await d.tap('#dashboard-add-salary'); await d.type('#recurring-name', 'Salary'); await d.type('#recurring-amount', '9000'); await d.tap('#recurring-save-bottom');
+      await d.tab('Home');
+    }
+    if (proBuild) { await d.see('#dashboard-balance-breakdown'); await d.tap('#dashboard-balance-breakdown'); } else await d.tap('#edit-balance');
+    await d.see('#balance-sheet');
+    if (proBuild) {
+      await d.see('#balance-by-account');
+      if ((await d.page.locator('[aria-label="Savings: AED 500.00"]').count()) === 0) throw new Error('Savings: AED 500.00 not shown by account');
+      await d.shot('home-balance-by-account');
+    } else if ((await d.page.locator('[aria-label="Savings: AED 500.00"]').count()) > 0) throw new Error('a free user has a second bank account');
+    await closeHomeSheet();
+  });
+  await step('Pro: Move money from the + button is not spending or income in Month', async () => {
+    if (!proBuild) return;
+    await d.tab('Month'); const spent = await aria('#month-spent'); const income = await aria('#month-income');
+    await d.tap('#quick-add'); await d.tap('#quick-add-transfer'); await d.see('#transfer-screen');
+    await d.type('#transfer-amount', '100'); await d.shot('transfer'); await d.tap('#transfer-save');
+    await d.tab('Month');
+    if ((await aria('#month-spent')) !== spent || (await aria('#month-income')) !== income) throw new Error('a transfer changed Month spending or income');
+    // The money moved (developer, 2026-11-24: balances stayed the same): Savings went from AED 500 to AED 600.
+    await d.tab('Settings'); await d.tap('#settings-accounts');
+    const sav = await d.page.locator('[aria-label^="Savings, Bank account, AED 600.00"]').count();
+    if (sav === 0) throw new Error('Move money did not change the Savings balance');
+    await d.back();
+  });
+});
+
+add('15 Budget (B2)', async (d, step) => {
+  const proBuild = process.env.EXPO_PUBLIC_PRO_PREVIEW === '1';
+  const spend = async (what, amount, cat) => {
+    await d.tap('#quick-add'); await d.tap('#quick-add-one-time'); await d.see('#transaction-screen');
+    await d.type('#transaction-description', what); await d.type('#transaction-amount', amount);
+    await d.tap('#transaction-category'); await d.tap(`#transaction-category-option-${cat}`);
+    await d.tap('#transaction-save-bottom'); await d.notSee('#transaction-screen');
+  };
+  await step('Budget tab (between Month and Plan) starts with the setup card', async () => {
+    await d.tab('Budget'); await d.see('#budget-screen'); await d.see('#budget-empty'); await d.see(/^Your (payday|monthly) plan$/);
+    await d.shot('budget-empty');
+  });
+  // Runs after other sections (the payday depends on which salary exists) and on any date: nothing here assumes a day.
+  await step('setup step 1: payday to payday, with this period shown', async () => {
+    await d.tap('#budget-setup-start'); await d.see('#budget-setup-screen'); await d.see('Step 1 of 3');
+    await d.seeText('#budget-setup-period-now', /This period: \d+ [A-Z][a-z]{2} – \d+ [A-Z][a-z]{2}/);
+    await d.shot('budget-setup-period');
+  });
+  await step('setup step 2: amounts, Left to plan follows them', async () => {
+    await d.tap('#budget-setup-next'); await d.see('Step 2 of 3'); await d.see('Bills are done for you.');
+    await d.type('#budget-setup-amount-groceries', '1200');
+    await d.type('#budget-setup-amount-dining', '600');
+    await d.type('#budget-setup-amount-shopping', '500');
+    await d.seeText('#budget-setup-left', /(Left to plan after this|Planned more than your income by): AED/);
+    await d.shot('budget-setup-amounts');
+  });
+  await step('setup step 3: done, then the Budget tab shows the ring', async () => {
+    await d.tap('#budget-setup-next'); await d.see('Step 3 of 3'); await d.see('#budget-setup-done');
+    await d.seeText('#budget-setup-done', /3 categories have a budget: AED 2,300\.00/);
+    await d.shot('budget-setup-done');
+    await d.tap('#budget-setup-next'); await d.see('#budget-screen'); await d.see('#budget-hero');
+    await d.seeText('#budget-hero', /of AED 2,300/);
+  });
+  await step('spending shows on the bars: on track, spending fast, over budget', async () => {
+    await spend('Carrefour', '10', 'groceries'); await spend('Dinner', '580', 'dining'); await spend('Mall', '640', 'shopping');
+    await d.tab('Budget'); await d.see('#budget-group-everyday');
+    const label = async (id) => d.page.locator(`[data-testid="${id}"]`).filter({ visible: true }).first().getAttribute('aria-label');
+    if (!/On track/.test(await label('budget-cat-groceries'))) throw new Error('groceries should be on track: ' + (await label('budget-cat-groceries')));
+    // 97% used: spending fast, unless today is in the last days of the period.
+    if (!/Spending fast|On track/.test(await label('budget-cat-dining'))) throw new Error('dining should be spending fast: ' + (await label('budget-cat-dining')));
+    if (!/AED 140\.00 over/.test(await label('budget-cat-shopping'))) throw new Error('shopping should be 140 over: ' + (await label('budget-cat-shopping')));
+    await d.page.evaluate(() => window.scrollTo(0, 0)); await d.shot('budget-light');
+    await d.see('#budget-left-to-plan'); await d.shot('budget-light-groups');
+  });
+  await step('category sheet: amount, history, group, carry over (Pro)', async () => {
+    await d.tap('#budget-cat-dining'); await d.see('#budget-sheet'); await d.see('#budget-sheet-history');
+    if (proBuild) await d.see('#budget-sheet-rollover'); else await d.see('#budget-sheet-rollover-pro');
+    await d.shot('budget-sheet');
+    await d.type('#budget-sheet-amount', '700'); await d.tap('#budget-sheet-save'); await d.notSee('#budget-sheet');
+    const l = await d.page.locator('[data-testid="budget-cat-dining"]').filter({ visible: true }).first().getAttribute('aria-label');
+    if (!/left of AED 700\.00/.test(l)) throw new Error('dining budget not saved: ' + l);
+  });
+  await step('a category without a budget can get one', async () => {
+    await d.see('#budget-unbudgeted'); await d.tap('#budget-add-transport'); await d.see('#budget-sheet');
+    await d.type('#budget-sheet-amount', '400'); await d.tap('#budget-sheet-save'); await d.see('#budget-cat-transport');
+  });
+  await step('the period before has no budget (budgets start when set); next period repeats them', async () => {
+    await d.tap('#budget-prev'); await d.see('#budget-today'); await d.see('#budget-empty-past'); await d.shot('budget-past');
+    await d.tap('#budget-today'); await d.notSee('#budget-today');
+    await d.tap('#budget-next'); await d.seeText('#budget-left', /2,800/); await d.seeText('#budget-pace', /On track/);
+    await d.tap('#budget-today');
+  });
+  await step('dark mode', async () => {
+    await setAppearance(d, 'dark'); await d.tab('Budget'); await d.page.evaluate(() => window.scrollTo(0, 0)); await d.shot('budget-dark');
+    await d.tap('#budget-cat-groceries'); await d.see('#budget-sheet'); await d.settle(600); await d.shot('budget-sheet-dark'); await closeSheet(d); await d.notSee('#budget-sheet');
+    await d.tab('Budget'); await d.tap('#budget-plan-it'); await d.see('#budget-setup-screen'); await d.see('Step 2 of 3');
+    await d.shot('budget-setup-amounts-dark');
+    const wide = await d.page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
+    if (wide) throw new Error('the setup amounts scroll sideways'); await d.back();
+    await setAppearance(d, 'light');
+  });
+});
+
+add('16 Budget on Home, quick add, alerts and notes (B3)', async (d, step) => {
+  // Follows section 15: groceries 1,200 (10 spent), dining 700 (580 spent), shopping 500 (640 spent), transport 400.
+  const keys = async (s) => { for (const k of s) await d.tap(`#quick-key-${k === '.' ? 'dot' : k}`); };
+  await step('Home shows the Budget card: ring, what is left, the closest categories', async () => {
+    await d.tab('Home'); await d.see('#home-budget-card'); await d.see('#home-budget-cat-shopping');
+    await d.seeText('#home-budget-left', /AED [\d,]+(\.\d\d)? (left|over)/);
+    await d.page.locator('[data-testid="home-budget-card"]').filter({ visible: true }).first().scrollIntoViewIfNeeded(); await d.shot('home-budget');
+    await d.tap('#home-budget-open'); await d.see('#budget-screen');
+  });
+  await step('quick add: number pad, chips with what is left, Save, then Undo', async () => {
+    await d.tab('Home'); await d.tap('#quick-add'); await d.see('#quick-cost'); await d.see('#quick-cost-cat-groceries');
+    await keys('45.5'); await d.seeText('#quick-cost-amount', /45\.5/);
+    await d.tap('#quick-cost-cat-groceries'); await d.shot('quick-add-cost');
+    await d.tap('#quick-cost-save'); await d.notSee('#quick-add-sheet');
+    await d.seeText('#quick-cost-undo', /AED 45\.50 added to Groceries · AED 1,144\.50 left this period/); await d.shot('quick-add-undo');
+    await d.tap('#undo-button'); await d.notSee('#quick-cost-undo');
+    await d.tab('Budget'); await d.seeText('#budget-cat-groceries', /1,190/);
+  });
+  await step('quick add: money back is a refund in the category', async () => {
+    await d.tab('Home'); await d.tap('#quick-add'); await d.tap('#quick-cost-refund'); await d.see('Money back');
+    await keys('40'); await d.tap('#quick-cost-cat-shopping'); await d.tap('#quick-cost-save');
+    await d.seeText('#quick-cost-undo', /AED 40\.00 back in Shopping · AED 100\.00 over this period/);
+  });
+  await step('alerts: over budget and at 80% show on Home', async () => {
+    await d.tab('Home'); await d.see('#alerts-card'); await d.see(/Shopping is over budget/); await d.see(/Dining & Coffee is at 8\d% of its budget/);
+    await d.page.locator('[data-testid="alerts-card"]').filter({ visible: true }).first().scrollIntoViewIfNeeded(); await d.shot('home-budget-alerts');
+  });
+  await step('the alerts can be turned off for one category', async () => {
+    await d.tab('Budget'); await d.tap('#budget-cat-shopping'); await d.see('#budget-sheet-alerts');
+    await d.tap('#budget-sheet-alerts'); await d.tap('#budget-sheet-save'); await d.notSee('#budget-sheet');
+    await d.tab('Home'); await d.see(/Dining & Coffee is at 8\d% of its budget/); await d.notSee(/Shopping is over budget/);
+  });
+  await step('a note for this period', async () => {
+    await d.tab('Budget'); await d.type('#budget-note-input', 'Eid gifts and the car service');
+    await d.page.keyboard.press('Tab'); await d.see('Note saved.'); await d.shot('budget-note');
+    await d.tap('#budget-next'); await d.notSee('Eid gifts and the car service'); await d.tap('#budget-today');
+    await d.tab('Home'); await d.tab('Budget'); await d.see('#budget-note-input');
+    const v = await d.page.locator('[data-testid="budget-note-input"]').filter({ visible: true }).first().inputValue();
+    if (v !== 'Eid gifts and the car service') throw new Error('note not kept: ' + v);
+  });
+  await step('dark mode', async () => {
+    await setAppearance(d, 'dark'); await d.tab('Home'); await d.see('#home-budget-card');
+    await d.page.locator('[data-testid="home-budget-card"]').filter({ visible: true }).first().scrollIntoViewIfNeeded(); await d.shot('home-budget-dark');
+    await d.tap('#quick-add'); await d.see('#quick-cost'); await keys('12'); await d.tap('#quick-cost-cat-dining'); await d.settle(400); await d.shot('quick-add-cost-dark');
+    await closeSheet(d); await d.notSee('#quick-add-sheet');
+    await setAppearance(d, 'light');
+  });
+});
+
+add('17 Goals, set-aside and Pro budget items (B4)', async (d, step) => {
+  const proBuild = process.env.EXPO_PUBLIC_PRO_PREVIEW === '1';
+  const scrollTo = async (id) => { await d.page.locator(`[data-testid="${id}"]`).filter({ visible: true }).first().scrollIntoViewIfNeeded(); await d.settle(300); };
+  await step('Budget tab has Savings & goals; it opens Goals with the ready-made tiles', async () => {
+    await d.tab('Budget'); await d.see('#budget-goals'); await scrollTo('budget-goals'); await d.shot('budget-goals-empty');
+    await d.tap('#budget-goals-start'); await d.see('#goals-screen'); await d.see('#goals-start-school'); await d.see('#goals-start-custom');
+    if (!proBuild) await d.see('#goals-limit');
+    await d.shot('goals-empty');
+  });
+  await step('start School fees: name filled in, next September, then the monthly amount', async () => {
+    await d.tap('#goals-start-school'); await d.see('#goal-sheet');
+    const name = await d.page.locator('[data-testid="goal-name"]').filter({ visible: true }).first().inputValue();
+    if (name !== 'School fees') throw new Error('ready-made name missing: ' + name);
+    await d.type('#goal-target', '9000'); await d.shot('goal-sheet');
+    await d.tap('#goal-save'); await d.notSee('#goal-sheet');
+    await d.see(/AED [\d,]+ a month/);
+  });
+  await step('Add to goal with Undo and a milestone; using more than it holds is refused', async () => {
+    await d.tapLabel('Add to School fees'); await d.see('#goal-move-sheet');
+    await d.type('#goal-move-amount', '4500'); await d.tap('#goal-move-save'); await d.notSee('#goal-move-sheet');
+    await d.seeText('#goal-undo', /AED 4,500\.00 added to School fees · halfway there/); await d.shot('goals-added');
+    await d.tapLabel('Use from School fees'); await d.type('#goal-move-amount', '5000'); await d.tap('#goal-move-save');
+    await d.seeText('#goal-move-error', /more than this goal holds/); await closeSheet(d); await d.notSee('#goal-move-sheet');
+  });
+  await step('a second goal; a third needs Pro in the free app', async () => {
+    await d.tap('#goals-start-rent'); await d.type('#goal-target', '20000'); await d.tap('#goal-save'); await d.notSee('#goal-sheet');
+    await d.tap('#goals-start-car');
+    if (proBuild) { await d.see('#goal-sheet'); await d.see('#goal-account'); await d.settle(600); await closeSheet(d); await d.notSee('#goal-sheet'); }
+    else { await d.see('#pro-screen'); await d.back(); await d.see('#goals-screen'); }
+    await d.page.evaluate(() => window.scrollTo(0, 0)); await d.shot('goals');
+  });
+  await step('safe to spend keeps goal money out', async () => {
+    await d.back(); await d.tab('Home'); await d.see('#payday-card'); await d.tap('#payday-toggle');
+    await d.see('Saved in goals'); await scrollTo('payday-details'); await d.shot('home-payday-goals');
+    await d.tap('#payday-toggle');
+  });
+  await step('the Budget tab lists the goals with what they ask this period', async () => {
+    await d.tab('Budget'); await d.seeText('#budget-goals-total', /AED [\d,.k]+ set aside/); await scrollTo('budget-goals'); await d.shot('budget-goals');
+  });
+  await step('Edit groups: free users see Unlock Pro; Pro adds a group', async () => {
+    await d.tab('Budget'); await d.tap('#budget-edit-groups'); await d.see('#groups-screen');
+    if (proBuild) {
+      await d.type('#groups-new-name', 'Kids'); await d.tap('#groups-add'); await d.settle(300);
+      await d.back(); await d.see('#budget-screen');
+    } else {
+      await d.see('#groups-pro'); await d.shot('groups-free'); await d.back(); await d.see('#budget-screen');
+    }
+  });
+  await step('Reports: budget vs actual (a sample for free users)', async () => {
+    await d.tab('Home'); await d.tap('#reports-card-open'); await d.see('#reports-screen');
+    await d.tap('#report-period-0'); await d.see('#report-budget'); await scrollTo('report-budget'); await d.shot('report-budget');
+    await d.back(); await d.back();
+  });
+  await step('Budget history chart in Add a chart (Pro; a sample for free users)', async () => {
+    await d.tab('Home'); await d.tap('#home-edit-link'); await d.see('#home-edit-screen');
+    await d.tap('#home-edit-add-budget-history'); await d.tap('#home-edit-done'); await d.see('#chart-card-budget-history');
+    await scrollTo('chart-card-budget-history');
+    if (proBuild) { if (await d.has('#chart-card-budget-history-unlock')) throw new Error('a Pro build must not show Unlock Pro'); }
+    else await d.see('#chart-card-budget-history-unlock');
+    await d.shot('home-budget-history');
+  });
+  await step('dark mode', async () => {
+    await setAppearance(d, 'dark'); await d.tab('Budget'); await d.tap('#budget-goals-open'); await d.see('#goals-screen');
+    await d.page.evaluate(() => window.scrollTo(0, 0)); await d.settle(300); await d.shot('goals-dark');
+    await d.back(); await setAppearance(d, 'light');
   });
 });

@@ -5,8 +5,16 @@ import * as Sharing from 'expo-sharing';
 import { BACKUP_FORMAT, BACKUP_VERSION, type BackupData, type Repository } from '@/data/repository';
 import { inRange, isAmount, isBool, isDate, isId, isInt, isObj, isStr, nullOr } from '@/data/guards';
 import { readBackupSettings } from '@/data/settingsSchema';
+import { MAIN_ACCOUNT_ID } from '@/types';
+import { DEFAULT_GROUPS } from '@/data/defaults';
 import type {
+  Account,
+  Budget,
   Category,
+  CategoryGroup,
+  Goal,
+  GoalMove,
+  PeriodNote,
   BalanceSnapshot,
   CategoryRuleRecord,
   Cheque,
@@ -31,6 +39,9 @@ export function serializeBackup(data: BackupData): string {
 }
 
 const isKind = (v: unknown) => v === 'income' || v === 'cost';
+/** accountId / cardId: missing or null (the main account / not on a card), or an id. */
+const isLink = (v: unknown) => v === undefined || v === null || isId(v);
+const hasLinks = (v: Record<string, unknown>) => isLink(v.accountId) && isLink(v.cardId);
 
 function isSchedule(v: unknown): boolean {
   if (!isObj(v)) return false;
@@ -45,8 +56,22 @@ function isSchedule(v: unknown): boolean {
   return false;
 }
 
+const isRollover = (v: unknown) => v === undefined || v === 'off' || v === 'leftover' || v === 'all';
+
 const isCategory = (v: unknown): v is Category =>
-  isObj(v) && isId(v.id) && isStr(v.name) && isKind(v.kind) && isInt(v.sort) && isBool(v.archived) && (v.monthlyLimit === undefined || nullOr(v.monthlyLimit, isAmount));
+  isObj(v) && isId(v.id) && isStr(v.name) && isKind(v.kind) && isInt(v.sort) && isBool(v.archived) &&
+  (v.monthlyLimit === undefined || nullOr(v.monthlyLimit, isAmount)) && isLink(v.groupId) && isRollover(v.rollover) &&
+  (v.rolloverSince === undefined || nullOr(v.rolloverSince, isDate));
+
+const isGroup = (v: unknown): v is CategoryGroup => isObj(v) && isId(v.id) && isStr(v.name) && (v.name as string).trim().length > 0 && isInt(v.sort);
+const isBudget = (v: unknown): v is Budget => isObj(v) && isId(v.categoryId) && isDate(v.periodStart) && isAmount(v.amount);
+const GOAL_KINDS = ['school', 'rent', 'car', 'travel', 'eid', 'emergency', 'custom'];
+const isGoal = (v: unknown): v is Goal =>
+  isObj(v) && isId(v.id) && isStr(v.name) && (v.name as string).trim().length > 0 && GOAL_KINDS.includes(v.kind as string) &&
+  isAmount(v.target) && nullOr(v.dueDate, isDate) && isLink(v.accountId) && isBool(v.archived) && isInt(v.sort) && isDate(v.createdAt);
+const isGoalMove = (v: unknown): v is GoalMove =>
+  isObj(v) && isId(v.id) && isId(v.goalId) && isDate(v.date) && isInt(v.amount) && Number.isSafeInteger(v.amount) && isStr(v.note);
+const isNote = (v: unknown): v is PeriodNote => isObj(v) && isDate(v.periodStart) && isStr(v.text);
 
 const isRecurring = (v: unknown): v is RecurringItem =>
   isObj(v) &&
@@ -59,7 +84,8 @@ const isRecurring = (v: unknown): v is RecurringItem =>
   isDate(v.startDate) &&
   nullOr(v.endDate, isDate) &&
   nullOr(v.count, (c) => isInt(c) && (c as number) >= 1) &&
-  isStr(v.note);
+  isStr(v.note) &&
+  hasLinks(v);
 
 const isOverride = (v: unknown): v is OccurrenceOverride =>
   isObj(v) &&
@@ -84,7 +110,9 @@ const isTransaction = (v: unknown): v is Transaction =>
   isStr(v.note) &&
   (v.source === 'manual' || v.source === 'import') &&
   nullOr(v.importId, isStr) &&
-  isBool(v.planned);
+  isBool(v.planned) &&
+  hasLinks(v) &&
+  isLink(v.transferId);
 
 const isRate = (v: unknown) => typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= 1000;
 
@@ -165,10 +193,24 @@ const isCheque = (v: unknown): v is Cheque =>
   isStr(v.note);
 
 const isImportRecord = (v: unknown): v is ImportRecord =>
-  isObj(v) && isId(v.id) && isStr(v.sourceName) && isStr(v.fileKind) && isStr(v.importedAt) && isInt(v.rowCount) && v.rowCount >= 0;
+  isObj(v) && isId(v.id) && isStr(v.sourceName) && isStr(v.fileKind) && isStr(v.importedAt) && isInt(v.rowCount) && v.rowCount >= 0 && hasLinks(v);
 
 const isImportTemplate = (v: unknown): v is ImportTemplate =>
-  isObj(v) && isId(v.sourceName) && isObj(v.mapping) && isStr(v.lastUsed);
+  isObj(v) && isId(v.sourceName) && isObj(v.mapping) && isStr(v.lastUsed) && hasLinks(v);
+
+/** A bank or cash account besides the main one; "main" is the main account's own id, so it can't be a row. */
+const isAccount = (v: unknown): v is Account =>
+  isObj(v) &&
+  isId(v.id) &&
+  v.id !== MAIN_ACCOUNT_ID &&
+  isStr(v.name) &&
+  (v.name as string).trim().length > 0 &&
+  (v.type === 'bank' || v.type === 'cash') &&
+  isInt(v.startingBalance) &&
+  isDate(v.startingBalanceDate) &&
+  isBool(v.archived) &&
+  isInt(v.sort) &&
+  isDate(v.createdAt);
 
 const isCategoryRule = (v: unknown): v is CategoryRuleRecord =>
   isObj(v) && isId(v.id) && isId(v.pattern) && isId(v.categoryId) && isStr(v.createdAt);
@@ -219,6 +261,9 @@ export function parseBackup(text: string): BackupData {
   const importTemplates = raw.importTemplates ?? [];
   const categoryRules = raw.categoryRules ?? [];
   const balanceSnapshots = raw.balanceSnapshots ?? [];
+  // Money accounts (version 3): older backups have only the main account.
+  const accounts = raw.accounts ?? [];
+  if (!listOk(accounts, isAccount) || !hasUniqueIds(accounts as Account[])) throw new Error(DAMAGED);
   if (
     !listOk(imports, isImportRecord) ||
     !listOk(importTemplates, isImportTemplate) ||
@@ -229,6 +274,27 @@ export function parseBackup(text: string): BackupData {
     !hasUniqueIds(categoryRules as CategoryRuleRecord[]) ||
     new Set((importTemplates as ImportTemplate[]).map((t) => t.sourceName)).size !== (importTemplates as ImportTemplate[]).length ||
     new Set((categoryRules as CategoryRuleRecord[]).map((r) => r.pattern.toLowerCase())).size !== (categoryRules as CategoryRuleRecord[]).length
+  ) {
+    throw new Error(DAMAGED);
+  }
+  // The budget (version 4): older backups get the default groups and no budget rows, goals or notes.
+  const categoryGroups = raw.categoryGroups ?? DEFAULT_GROUPS;
+  const budgets = raw.budgets ?? [];
+  const goals = raw.goals ?? [];
+  const goalMoves = raw.goalMoves ?? [];
+  const periodNotes = raw.periodNotes ?? [];
+  if (
+    !listOk(categoryGroups, isGroup) ||
+    !hasUniqueIds(categoryGroups as CategoryGroup[]) ||
+    !listOk(budgets, isBudget) ||
+    new Set((budgets as Budget[]).map((b) => `${b.categoryId}|${b.periodStart}`)).size !== (budgets as Budget[]).length ||
+    !listOk(goals, isGoal) ||
+    !hasUniqueIds(goals as Goal[]) ||
+    !listOk(goalMoves, isGoalMove) ||
+    !hasUniqueIds(goalMoves as GoalMove[]) ||
+    (goalMoves as GoalMove[]).some((m) => !(goals as Goal[]).some((g) => g.id === m.goalId)) ||
+    !listOk(periodNotes, isNote) ||
+    new Set((periodNotes as PeriodNote[]).map((n) => n.periodStart)).size !== (periodNotes as PeriodNote[]).length
   ) {
     throw new Error(DAMAGED);
   }
@@ -266,6 +332,12 @@ export function parseBackup(text: string): BackupData {
     importTemplates: importTemplates as ImportTemplate[],
     categoryRules: categoryRules as CategoryRuleRecord[],
     balanceSnapshots: balanceSnapshots as BalanceSnapshot[],
+    accounts: accounts as Account[],
+    categoryGroups: categoryGroups as CategoryGroup[],
+    budgets: budgets as Budget[],
+    goals: goals as Goal[],
+    goalMoves: goalMoves as GoalMove[],
+    periodNotes: (periodNotes as PeriodNote[]).filter((n) => n.text.trim() !== ''),
   };
 }
 
@@ -285,9 +357,23 @@ export function filsToDecimal(fils: number): string {
 }
 
 /** Builds the CSV text for the one-time items. Rows are sorted by date. */
-export function buildTransactionsCsv(transactions: Transaction[], categories: Category[]): string {
+/** Where an item's money is: its card, its account, or the main account. */
+export interface AccountNames {
+  mainName: string;
+  accounts: Account[];
+  debts: Debt[];
+}
+
+function accountName(item: { accountId?: string | null; cardId?: string | null }, where?: AccountNames): string {
+  if (!where) return '';
+  if (item.cardId) return where.debts.find((d) => d.id === item.cardId)?.name ?? '';
+  if (item.accountId && item.accountId !== MAIN_ACCOUNT_ID) return where.accounts.find((a) => a.id === item.accountId)?.name ?? '';
+  return where.mainName;
+}
+
+export function buildTransactionsCsv(transactions: Transaction[], categories: Category[], where?: AccountNames): string {
   const names = new Map(categories.map((c) => [c.id, c.name]));
-  const rows = [['Date', 'Type', 'Description', 'Category', 'Amount', 'Note', 'Planned']];
+  const rows = [['Date', 'Type', 'Description', 'Category', 'Amount', 'Note', 'Planned', 'Account']];
   const sorted = [...transactions].sort((a, b) => (a.date === b.date ? (a.id < b.id ? -1 : 1) : a.date < b.date ? -1 : 1));
   for (const t of sorted) {
     rows.push([
@@ -298,6 +384,7 @@ export function buildTransactionsCsv(transactions: Transaction[], categories: Ca
       filsToDecimal(t.amount),
       safeText(t.note),
       t.planned ? 'Yes' : 'No',
+      safeText(accountName(t, where)),
     ]);
   }
   return rows.map((r) => r.map(csvField).join(',')).join('\r\n') + '\r\n';
@@ -315,9 +402,9 @@ function describeRepeat(item: RecurringItem): string {
 }
 
 /** Builds the CSV text for recurring items (income and costs that repeat). */
-export function buildRecurringCsv(items: RecurringItem[], categories: Category[]): string {
+export function buildRecurringCsv(items: RecurringItem[], categories: Category[], where?: AccountNames): string {
   const names = new Map(categories.map((c) => [c.id, c.name]));
-  const rows = [['Name', 'Type', 'Category', 'Amount', 'Repeats', 'Starts', 'Ends', 'Number of payments', 'Note']];
+  const rows = [['Name', 'Type', 'Category', 'Amount', 'Repeats', 'Starts', 'Ends', 'Number of payments', 'Note', 'Account']];
   const sorted = [...items].sort((a, b) => (a.startDate === b.startDate ? (a.id < b.id ? -1 : 1) : a.startDate < b.startDate ? -1 : 1));
   for (const r of sorted) {
     rows.push([
@@ -330,6 +417,7 @@ export function buildRecurringCsv(items: RecurringItem[], categories: Category[]
       r.endDate ?? '',
       r.count === null ? '' : String(r.count),
       safeText(r.note),
+      safeText(accountName(r, where)),
     ]);
   }
   return csvRows(rows);
@@ -348,10 +436,13 @@ export function buildPaymentsCsv(payments: DebtPayment[], debts: Debt[]): string
  * One CSV with a section per kind of data: a title line, a header line and the rows, with a blank
  * line between sections. Built from the same safe builders as above, so formulas are neutralised.
  */
-export function buildCombinedCsv(data: Pick<BackupData, 'transactions' | 'recurring' | 'categories' | 'debts' | 'debtPayments' | 'cheques'>): string {
+export function buildCombinedCsv(
+  data: Pick<BackupData, 'transactions' | 'recurring' | 'categories' | 'debts' | 'debtPayments' | 'cheques'> & Partial<Pick<BackupData, 'settings' | 'accounts'>>,
+): string {
+  const where: AccountNames = { mainName: data.settings?.mainAccountName ?? 'Main account', accounts: data.accounts ?? [], debts: data.debts };
   const sections: [string, string][] = [
-    ['One-time items', buildTransactionsCsv(data.transactions, data.categories)],
-    ['Recurring items', buildRecurringCsv(data.recurring, data.categories)],
+    ['One-time items', buildTransactionsCsv(data.transactions, data.categories, where)],
+    ['Recurring items', buildRecurringCsv(data.recurring, data.categories, where)],
     ['Debts', buildDebtsCsv(data.debts)],
     ['Debt payments', buildPaymentsCsv(data.debtPayments, data.debts)],
     ['Cheques', buildChequesCsv(data.cheques)],

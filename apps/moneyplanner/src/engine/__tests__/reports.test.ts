@@ -1,5 +1,5 @@
 import type { Category, RecurringItem, Transaction } from '@/types';
-import { buildReport, periodForKey, periodsWithData, sampleReport } from '../index';
+import { budgetReport, buildReport, periodForKey, periodsWithData, sampleReport } from '../index';
 import { card, cheque, input, loan, settings } from '../test-fixtures';
 
 const cat = (id: string, name: string, kind: 'income' | 'cost' = 'cost'): Category => ({ id, name, kind, sort: 0, archived: false });
@@ -268,3 +268,37 @@ describe('sample report', () => {
     expect(r.hasData).toBe(true);
   });
 });
+
+describe('budget vs actual', () => {
+  const cats: Category[] = [
+    { id: 'groceries', name: 'Groceries', kind: 'cost', sort: 0, archived: false, monthlyLimit: 100000 },
+    { id: 'dining', name: 'Dining', kind: 'cost', sort: 1, archived: false, monthlyLimit: null },
+  ];
+  const spend = (date: string, amount: number, categoryId = 'groceries'): Transaction => ({
+    id: `t-${date}-${categoryId}`, kind: 'cost', date, description: 'x', categoryId, amount, note: '', source: 'manual', importId: null, planned: false,
+  });
+  const i = input({
+    settings: settings({ payday: null, budgetPeriod: 'month' }),
+    categories: cats,
+    transactions: [spend('2026-07-05', 80000), spend('2026-08-05', 130000), spend('2026-09-05', 90000), spend('2026-09-06', 50000, 'dining')],
+  });
+
+  it('adds up each budgeted category over the budget periods in the range', () => {
+    const b = budgetReport(i, '2026-07-01', '2026-09-30', '2026-12-21')!;
+    expect(b.periods).toBe(3);
+    expect(b.periodsWithin).toBe(2);
+    expect(b.includesCurrent).toBe(false);
+    expect(budgetReport(i, '2026-10-01', '2026-12-31', '2026-12-21')!.includesCurrent).toBe(true);
+    expect(b.budgeted).toBe(300000);
+    expect(b.spent).toBe(300000);
+    // Dining has no budget, so it is not in the budget table.
+    expect(b.rows).toEqual([{ categoryId: 'groceries', name: 'Groceries', budgeted: 300000, spent: 300000, left: 0, periodsOver: 1 }]);
+    expect(buildReport(i, periodForKey('2026-Q3', '2026-12-21')!, '2026-12-21').budget).toEqual(b);
+  });
+
+  it('is null without budgets, and the sample has one for free users to see', () => {
+    expect(budgetReport(input({ categories: [{ ...cats[0], monthlyLimit: null }] }), '2026-07-01', '2026-09-30', '2026-12-21')).toBeNull();
+    expect(sampleReport('2026-11-22').budget?.rows.map((r) => r.name)).toEqual(expect.arrayContaining(['Groceries', 'Dining out', 'Transport', 'Shopping']));
+  });
+});
+

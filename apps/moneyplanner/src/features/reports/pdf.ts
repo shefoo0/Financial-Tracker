@@ -41,6 +41,17 @@ export function reportHtml(r: Report): string {
     ]),
     table('Income by source', rows(r.income)),
     table('Spending by category', rows(r.spending)),
+    r.budget
+      ? table(
+          `Budget vs actual (${r.budget.periods} budget ${r.budget.periods === 1 ? 'period' : 'periods'})`,
+          [
+            row('All budgeted categories', `${m(r.budget.spent)} of ${m(r.budget.budgeted)}`, r.budget.periodsWithin ? `Within budget in ${r.budget.periodsWithin} ${r.budget.periodsWithin === 1 ? 'period' : 'periods'}` : ''),
+            ...r.budget.rows.map((x) =>
+              row(x.name, `${m(x.spent)} of ${m(x.budgeted)}`, x.left < 0 ? `${formatMoney(-x.left, r.currency)} over` : `${formatMoney(x.left, r.currency)} left`),
+            ),
+          ],
+        )
+      : '',
     table('Cash flow', [
       row('Balance at the start', m(f.startBalance)),
       row('Recurring income', esc(signedMoney(f.recurringIncome, r.currency))),

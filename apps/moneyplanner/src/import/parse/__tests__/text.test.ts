@@ -149,9 +149,19 @@ describe('never guesses silently', () => {
   it('does not treat a word after a day number as a month', () => {
     expect(parseStatementText('21 Marketplace order 10.00', opts).rows).toHaveLength(0);
   });
-  it('reads parenthesised and negative amounts on a card statement as refunds', () => {
-    const r = parseStatementText('Credit Card Statement\n05/11/2026 SHOP (10.00)\n06/11/2026 SHOP2 -12.00', { today: '2026-11-30' });
-    expect(r.rows.map((x) => [x.kind, x.amount])).toEqual([['income', 1000], ['income', 1200]]);
+  it('reads a minus on a card statement as spending when most amounts carry one (the bank prints purchases with a minus)', () => {
+    const r = parseStatementText('Credit Card Statement\n05/11/2026 SHOP (10.00)\n06/11/2026 SHOP2 -12.00\n07/11/2026 PAYMENT RECEIVED 50.00', { today: '2026-11-30' });
+    expect(r.rows.map((x) => [x.kind, x.amount])).toEqual([['cost', 1000], ['cost', 1200], ['income', 5000]]);
+  });
+
+  it('reads a minus on a card statement as a refund when most amounts are unsigned charges', () => {
+    const r = parseStatementText('Credit Card Statement\n05/11/2026 SHOP 10.00\n06/11/2026 SHOP2 12.00\n07/11/2026 CAFE 8.00\n08/11/2026 REFUND SHOP -5.00', { today: '2026-11-30' });
+    expect(r.rows.map((x) => [x.kind, x.amount])).toEqual([['cost', 1000], ['cost', 1200], ['cost', 800], ['income', 500]]);
+  });
+
+  it('reads a minus on a bank statement as spending', () => {
+    const r = parseStatementText('Account Statement\n05/11/2026 SHOP -10.00\n06/11/2026 SALARY 100.00', { today: '2026-11-30' });
+    expect(r.rows.map((x) => [x.kind, x.amount])).toEqual([['cost', 1000], ['income', 10000]]);
   });
 });
 
@@ -203,5 +213,60 @@ describe('parseSmsText', () => {
   it('marks an unknown direction', () => {
     const r = parseSmsText('AED 20.00 on 21-11-2026', { today: t });
     expect(r.rows[0].confidence).toBeLessThanOrEqual(0.6);
+  });
+});
+
+describe('card statement with a running balance (the balance is what is owed)', () => {
+  const CARD_BAL = `Credit Card Statement
+Card Number XXXX XXXX XXXX 4417
+Statement Period 01/11/2026 to 30/11/2026
+Previous Balance 1,000.00
+03/11/2026 CARREFOUR MOE 250.00 1,250.00
+05/11/2026 ENOC 1023 100.00 1,350.00
+10/11/2026 PAYMENT RECEIVED THANK YOU 1,000.00 350.00
+15/11/2026 TALABAT 50.00 400.00`;
+  it('reads purchases (balance owed goes up) as spending and the payment (goes down) as money in, with no doubt flagged', () => {
+    const r = parseStatementText(CARD_BAL, { today: '2026-12-01' });
+    expect(r.rows.map((x) => [x.description, x.kind])).toEqual([
+      ['CARREFOUR MOE', 'cost'],
+      ['ENOC 1023', 'cost'],
+      ['PAYMENT RECEIVED THANK YOU', 'income'],
+      ['TALABAT', 'cost'],
+    ]);
+    expect(r.rows.every((x) => !x.warnings.some((w) => /running balance/.test(w)))).toBe(true);
+  });
+  it('also works newest first', () => {
+    const lines = CARD_BAL.split('\n');
+    const r = parseStatementText([...lines.slice(0, 4), ...lines.slice(4).reverse()].join('\n'), { today: '2026-12-01' });
+    expect(r.rows.map((x) => x.kind)).toEqual(['cost', 'income', 'cost', 'cost']);
+  });
+  it('a bank statement balance still goes up with income', () => {
+    const r = parseStatementText(`Account Statement\nOpening Balance 1,000.00\n03/11/2026 SALARY 500.00 1,500.00\n05/11/2026 ENOC 100.00 1,400.00`, { today: '2026-12-01' });
+    expect(r.rows.map((x) => x.kind)).toEqual(['income', 'cost']);
+  });
+});
+
+describe('card statement with a transaction amount and an AED equivalent, and a page header on every page', () => {
+  // Layout of a UAE Islamic bank's card statement (made-up names, card number and amounts).
+  const r = parseStatementText(S.CARD_STATEMENT_TWO_AMOUNTS, { today: '2026-11-23' });
+  it('skips the repeated page header (billing date, card number, minimum due, due date, credit limit)', () => {
+    expect(r.rows.some((x) => /XXXX/.test(x.description) || x.amount === 1500000)).toBe(false);
+    expect(r.rows).toHaveLength(12);
+  });
+  it('purchases with a minus are spending; the payment, profit credited and bonus are money in; profit charged is spending', () => {
+    const by = Object.fromEntries(r.rows.map((x) => [x.description, [x.kind, x.amount]]));
+    expect(by['Credit Card Payment']).toEqual(['income', 120000]);
+    expect(by['ADNOC AL SALAM 915 ABUDHABI UAE']).toEqual(['cost', 7500]);
+    expect(by['MURABAHA PROFIT']).toEqual(['cost', 2530]);
+    expect(by['WAKALA PROFIT']).toEqual(['income', 21001]);
+    expect(by.BONUS).toEqual(['income', 4729]);
+  });
+  it('a foreign purchase takes its AED equivalent, not the foreign amount', () => {
+    expect(r.rows.find((x) => x.description.startsWith('SAMPLE AI SUB'))).toMatchObject({ amount: 7400, description: 'SAMPLE AI SUB SAN FRANCISCO CA' });
+  });
+  it('takes the year from the billing date without flagging every row', () => {
+    expect(r.rows.map((x) => x.date)).toContain('2026-08-29');
+    expect(r.rows.every((x) => !x.warnings.some((w) => /year/.test(w)))).toBe(true);
+    expect(r.rows.filter((x) => x.confidence < 0.7)).toEqual([]);
   });
 });

@@ -60,5 +60,43 @@ name: Screenshots of the main screens
 - takeScreenshot: shots/04-dashboard
 - tapOn: "Month"
 - takeScreenshot: shots/05-month
+- tapOn: "Budget"
+- takeScreenshot: shots/05b-budget
+- tapOn:
+    id: quick-add
+- extendedWaitUntil:
+    visible:
+      id: quick-key-4
+    timeout: 10000
+- tapOn:
+    id: quick-key-4
+- tapOn:
+    id: quick-key-5
+- takeScreenshot: shots/05c-quick-add
+# Close the sheet: tap the dimmed backdrop above it.
+- tapOn:
+    point: "50%,8%"
+- assertNotVisible:
+    id: quick-key-4
+# Goals (B4): from the Budget tab's Savings & goals card.
+- scrollUntilVisible:
+    element:
+      id: budget-goals-start
+    direction: DOWN
+- tapOn:
+    id: budget-goals-start
+- assertVisible:
+    id: goals-screen
+- takeScreenshot: shots/05d-goals
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - back
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn: "Budget"
 - tapOn: "Settings"
 - takeScreenshot: shots/06-settings

@@ -68,7 +68,7 @@ export function BalanceEditor({ settings }: { settings: Settings }) {
   return (
     <View style={{ gap: Spacing.two }}>
       <T testID="settings-balance-current" variant="caption" tone="secondary">{`${formatMoney(settings.startingBalance, cur)} as of ${formatDate(settings.startingBalanceDate)}`}</T>
-      <InstantMoneyField label="Balance today" saved={Math.abs(settings.startingBalance)} currency={cur} onCommit={(v) => save(v, negative)} testID="settings-balance" />
+      <InstantMoneyField label={settings.mainAccountName && settings.mainAccountName !== 'Main account' ? `${settings.mainAccountName}: balance today` : 'Balance today'} saved={Math.abs(settings.startingBalance)} currency={cur} onCommit={(v) => save(v, negative)} testID="settings-balance" />
       <ToggleRow label="My account is overdrawn" value={negative} onChange={(v) => void save(Math.abs(settings.startingBalance), v)} testID="settings-overdrawn" />
     </View>
   );
@@ -98,6 +98,28 @@ export function PaydayEditor({ settings }: { settings: Settings }) {
       onChange={(v) => void set({ payday: paydayForSettings(choiceToPayday(v)) })}
       testID="settings-payday"
     />
+  );
+}
+
+export function BudgetPeriodEditor({ settings }: { settings: Settings }) {
+  const { set } = useSettingSetter();
+  return (
+    <View style={{ gap: Spacing.one }}>
+      <T variant="label">Budget period</T>
+      <Segmented
+        label="Budget period"
+        options={[
+          { value: 'payday', label: 'Payday to payday' },
+          { value: 'month', label: 'Calendar month' },
+        ]}
+        value={settings.budgetPeriod}
+        onChange={(budgetPeriod) => void set({ budgetPeriod })}
+        testID="settings-budget-period"
+      />
+      <T variant="caption" tone="secondary">
+        How long one budget on the Budget tab runs.
+      </T>
+    </View>
   );
 }
 

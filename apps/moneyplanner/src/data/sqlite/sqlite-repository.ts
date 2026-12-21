@@ -1,10 +1,16 @@
 import * as SQLite from 'expo-sqlite';
 
-import { defaultSettings, DEFAULT_CATEGORIES } from '@/data/defaults';
+import { defaultSettings, DEFAULT_CATEGORIES, DEFAULT_GROUPS } from '@/data/defaults';
 import { BACKUP_FORMAT, BACKUP_VERSION, type BackupData, type Repository } from '@/data/repository';
 import { keepDeviceLocal, settingsFromStored } from '@/data/settingsSchema';
 import type {
+  Account,
+  Budget,
   Category,
+  CategoryGroup,
+  Goal,
+  GoalMove,
+  PeriodNote,
   BalanceSnapshot,
   CategoryRuleRecord,
   Cheque,
@@ -34,6 +40,75 @@ const toCategory = (r: Row): Category => ({
   sort: r.sort,
   archived: r.archived === 1,
   monthlyLimit: r.monthly_limit ?? null,
+  // Absent when NULL / 'off', so categories from before the budget read exactly as before.
+  ...(r.group_id != null ? { groupId: r.group_id as string } : {}),
+  ...(r.rollover != null && r.rollover !== 'off' ? { rollover: r.rollover } : {}),
+  ...(r.rollover_since != null ? { rolloverSince: r.rollover_since as string } : {}),
+});
+
+const toGroup = (r: Row): CategoryGroup => ({ id: r.id, name: r.name, sort: r.sort });
+const toBudget = (r: Row): Budget => ({ categoryId: r.category_id, periodStart: r.period_start, amount: r.amount });
+const toGoal = (r: Row): Goal => ({
+  id: r.id,
+  name: r.name,
+  kind: r.kind,
+  target: r.target,
+  dueDate: r.due_date ?? null,
+  ...(r.account_id != null ? { accountId: r.account_id as string } : {}),
+  archived: r.archived === 1,
+  sort: r.sort,
+  createdAt: r.created_at,
+});
+const toGoalMove = (r: Row): GoalMove => ({ id: r.id, goalId: r.goal_id, date: r.date, amount: r.amount, note: r.note ?? '' });
+const toNote = (r: Row): PeriodNote => ({ periodStart: r.period_start, text: r.text });
+
+const writeGroup = (w: Writer, g: CategoryGroup) =>
+  w.runAsync(
+    'INSERT INTO category_groups (id, name, sort) VALUES (?, ?, ?) ON CONFLICT(id) DO UPDATE SET name = excluded.name, sort = excluded.sort',
+    [g.id, g.name, g.sort],
+  );
+const writeBudget = (w: Writer, b: Budget) =>
+  w.runAsync(
+    `INSERT INTO budgets (category_id, period_start, amount) VALUES (?, ?, ?)
+     ON CONFLICT(category_id, period_start) DO UPDATE SET amount = excluded.amount`,
+    [b.categoryId, b.periodStart, b.amount],
+  );
+const writeGoal = (w: Writer, g: Goal) =>
+  w.runAsync(
+    `INSERT INTO goals (id, name, kind, target, due_date, account_id, archived, sort, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+     ON CONFLICT(id) DO UPDATE SET name = excluded.name, kind = excluded.kind, target = excluded.target, due_date = excluded.due_date,
+       account_id = excluded.account_id, archived = excluded.archived, sort = excluded.sort, created_at = excluded.created_at`,
+    [g.id, g.name, g.kind, g.target, g.dueDate, g.accountId ?? null, bool(g.archived), g.sort, g.createdAt],
+  );
+const writeGoalMove = (w: Writer, m: GoalMove) =>
+  w.runAsync(
+    `INSERT INTO goal_moves (id, goal_id, date, amount, note) VALUES (?, ?, ?, ?, ?)
+     ON CONFLICT(id) DO UPDATE SET goal_id = excluded.goal_id, date = excluded.date, amount = excluded.amount, note = excluded.note`,
+    [m.id, m.goalId, m.date, m.amount, m.note],
+  );
+async function writeNote(w: Writer, n: PeriodNote) {
+  if (n.text.trim() === '') {
+    await w.runAsync('DELETE FROM period_notes WHERE period_start = ?', [n.periodStart]);
+    return;
+  }
+  await w.runAsync('INSERT INTO period_notes (period_start, text) VALUES (?, ?) ON CONFLICT(period_start) DO UPDATE SET text = excluded.text', [
+    n.periodStart,
+    n.text,
+  ]);
+}
+
+/** account_id / card_id as optional fields: absent when NULL, so items from before accounts read exactly as before. */
+const links = (r: Row) => ({ ...(r.account_id != null ? { accountId: r.account_id as string } : {}), ...(r.card_id != null ? { cardId: r.card_id as string } : {}) });
+
+const toAccount = (r: Row): Account => ({
+  id: r.id,
+  name: r.name,
+  type: r.type,
+  startingBalance: r.starting_balance,
+  startingBalanceDate: r.starting_balance_date,
+  archived: r.archived === 1,
+  sort: r.sort,
+  createdAt: r.created_at,
 });
 
 const toRecurring = (r: Row): RecurringItem => ({
@@ -47,6 +122,7 @@ const toRecurring = (r: Row): RecurringItem => ({
   endDate: r.end_date ?? null,
   count: r.count ?? null,
   note: r.note ?? '',
+  ...links(r),
 });
 
 const toOverride = (r: Row): OccurrenceOverride => ({
@@ -70,6 +146,8 @@ const toTransaction = (r: Row): Transaction => ({
   source: r.source,
   importId: r.import_id ?? null,
   planned: r.planned === 1,
+  ...links(r),
+  ...(r.transfer_id != null ? { transferId: r.transfer_id as string } : {}),
 });
 
 /** Debt columns; everything else (type-specific fields and the note) lives in the `fields` JSON. */
@@ -120,6 +198,7 @@ const toImport = (r: Row): ImportRecord => ({
   fileKind: r.file_kind,
   importedAt: r.imported_at,
   rowCount: r.row_count,
+  ...links(r),
 });
 
 const toTemplate = (r: Row): ImportTemplate => {
@@ -130,7 +209,7 @@ const toTemplate = (r: Row): ImportTemplate => {
   } catch {
     // a corrupt layout is ignored: the next import guesses the columns again
   }
-  return { sourceName: r.source_name, mapping, lastUsed: r.last_used };
+  return { sourceName: r.source_name, mapping, lastUsed: r.last_used, ...links(r) };
 };
 
 const toRule = (r: Row): CategoryRuleRecord => ({ id: r.id, pattern: r.pattern, categoryId: r.category_id, createdAt: r.created_at });
@@ -142,17 +221,18 @@ const writeSnapshot = (w: Writer, s: BalanceSnapshot) =>
 
 const writeImport = (w: Writer, i: ImportRecord) =>
   w.runAsync(
-    `INSERT INTO imports (id, source_name, file_kind, imported_at, row_count) VALUES (?, ?, ?, ?, ?)
+    `INSERT INTO imports (id, source_name, file_kind, imported_at, row_count, account_id, card_id) VALUES (?, ?, ?, ?, ?, ?, ?)
      ON CONFLICT(id) DO UPDATE SET source_name = excluded.source_name, file_kind = excluded.file_kind,
-       imported_at = excluded.imported_at, row_count = excluded.row_count`,
-    [i.id, i.sourceName, i.fileKind, i.importedAt, i.rowCount],
+       imported_at = excluded.imported_at, row_count = excluded.row_count, account_id = excluded.account_id, card_id = excluded.card_id`,
+    [i.id, i.sourceName, i.fileKind, i.importedAt, i.rowCount, i.accountId ?? null, i.cardId ?? null],
   );
 
 const writeTemplate = (w: Writer, t: ImportTemplate) =>
   w.runAsync(
-    `INSERT INTO import_templates (source_name, mapping, last_used) VALUES (?, ?, ?)
-     ON CONFLICT(source_name) DO UPDATE SET mapping = excluded.mapping, last_used = excluded.last_used`,
-    [t.sourceName, JSON.stringify(t.mapping), t.lastUsed],
+    `INSERT INTO import_templates (source_name, mapping, last_used, account_id, card_id) VALUES (?, ?, ?, ?, ?)
+     ON CONFLICT(source_name) DO UPDATE SET mapping = excluded.mapping, last_used = excluded.last_used,
+       account_id = excluded.account_id, card_id = excluded.card_id`,
+    [t.sourceName, JSON.stringify(t.mapping), t.lastUsed, t.accountId ?? null, t.cardId ?? null],
   );
 
 async function writeRule(w: Writer, r: CategoryRuleRecord) {
@@ -167,21 +247,23 @@ async function writeRule(w: Writer, r: CategoryRuleRecord) {
 
 const writeCategory = (w: Writer, c: Category) =>
   w.runAsync(
-    `INSERT INTO categories (id, name, kind, sort, archived, monthly_limit) VALUES (?, ?, ?, ?, ?, ?)
+    `INSERT INTO categories (id, name, kind, sort, archived, monthly_limit, group_id, rollover, rollover_since) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
      ON CONFLICT(id) DO UPDATE SET name = excluded.name, kind = excluded.kind, sort = excluded.sort, archived = excluded.archived,
-       monthly_limit = excluded.monthly_limit`,
-    [c.id, c.name, c.kind, c.sort, bool(c.archived), c.monthlyLimit ?? null],
+       monthly_limit = excluded.monthly_limit, group_id = excluded.group_id, rollover = excluded.rollover,
+       rollover_since = excluded.rollover_since`,
+    [c.id, c.name, c.kind, c.sort, bool(c.archived), c.monthlyLimit ?? null, c.groupId ?? null, c.rollover && c.rollover !== 'off' ? c.rollover : null, c.rolloverSince ?? null],
   );
 
 const writeRecurring = (w: Writer, r: RecurringItem) =>
   w.runAsync(
     `INSERT INTO recurring_items
-      (id, kind, name, category_id, amount, schedule, start_date, end_date, count, note)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      (id, kind, name, category_id, amount, schedule, start_date, end_date, count, note, account_id, card_id)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
      ON CONFLICT(id) DO UPDATE SET kind = excluded.kind, name = excluded.name, category_id = excluded.category_id,
        amount = excluded.amount, schedule = excluded.schedule, start_date = excluded.start_date,
-       end_date = excluded.end_date, count = excluded.count, note = excluded.note`,
-    [r.id, r.kind, r.name, r.categoryId, r.amount, JSON.stringify(r.schedule), r.startDate, r.endDate, r.count, r.note],
+       end_date = excluded.end_date, count = excluded.count, note = excluded.note,
+       account_id = excluded.account_id, card_id = excluded.card_id`,
+    [r.id, r.kind, r.name, r.categoryId, r.amount, JSON.stringify(r.schedule), r.startDate, r.endDate, r.count, r.note, r.accountId ?? null, r.cardId ?? null],
   );
 
 async function writeOverride(w: Writer, o: OccurrenceOverride) {
@@ -203,12 +285,13 @@ async function writeOverride(w: Writer, o: OccurrenceOverride) {
 const writeTransaction = (w: Writer, t: Transaction) =>
   w.runAsync(
     `INSERT INTO transactions
-      (id, kind, date, description, category_id, amount, note, source, import_id, planned)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      (id, kind, date, description, category_id, amount, note, source, import_id, planned, account_id, card_id, transfer_id)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
      ON CONFLICT(id) DO UPDATE SET kind = excluded.kind, date = excluded.date, description = excluded.description,
        category_id = excluded.category_id, amount = excluded.amount, note = excluded.note, source = excluded.source,
-       import_id = excluded.import_id, planned = excluded.planned`,
-    [t.id, t.kind, t.date, t.description, t.categoryId, t.amount, t.note, t.source, t.importId, bool(t.planned)],
+       import_id = excluded.import_id, planned = excluded.planned, account_id = excluded.account_id, card_id = excluded.card_id,
+       transfer_id = excluded.transfer_id`,
+    [t.id, t.kind, t.date, t.description, t.categoryId, t.amount, t.note, t.source, t.importId, bool(t.planned), t.accountId ?? null, t.cardId ?? null, t.transferId ?? null],
   );
 
 const writeDebt = (w: Writer, d: Debt) => {
@@ -264,8 +347,16 @@ async function writeSettings(w: Writer, s: Partial<Settings>) {
 }
 
 /** Removes every row from every data table. */
+const writeAccount = (w: Writer, a: Account) =>
+  w.runAsync(
+    `INSERT INTO accounts (id, name, type, starting_balance, starting_balance_date, archived, sort, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+     ON CONFLICT(id) DO UPDATE SET name = excluded.name, type = excluded.type, starting_balance = excluded.starting_balance,
+       starting_balance_date = excluded.starting_balance_date, archived = excluded.archived, sort = excluded.sort, created_at = excluded.created_at`,
+    [a.id, a.name, a.type, a.startingBalance, a.startingBalanceDate, bool(a.archived), a.sort, a.createdAt],
+  );
+
 async function clearAll(w: Writer) {
-  for (const table of ['settings', 'categories', 'recurring_items', 'occurrence_overrides', 'transactions', 'debts', 'debt_payments', 'debt_overrides', 'cheques', 'imports', 'import_templates', 'category_rules', 'balance_snapshots']) {
+  for (const table of ['settings', 'categories', 'recurring_items', 'occurrence_overrides', 'transactions', 'debts', 'debt_payments', 'debt_overrides', 'cheques', 'imports', 'import_templates', 'category_rules', 'balance_snapshots', 'accounts', 'category_groups', 'budgets', 'goals', 'goal_moves', 'period_notes']) {
     await w.runAsync(`DELETE FROM ${table}`);
   }
 }
@@ -273,6 +364,7 @@ async function clearAll(w: Writer) {
 async function writeDefaults(w: Writer) {
   await writeSettings(w, defaultSettings());
   for (const c of DEFAULT_CATEGORIES) await writeCategory(w, c);
+  for (const g of DEFAULT_GROUPS) await writeGroup(w, g);
 }
 
 /** Runs a task in an exclusive transaction. That uses its own connection, so it needs its own busy timeout. */
@@ -378,6 +470,8 @@ export function createSqliteRepository(dbName: string = DB_NAME): Repository {
       ? await db.getAllAsync<Row>('SELECT * FROM debt_overrides ORDER BY rowid')
       : await db.getAllAsync<Row>('SELECT * FROM debt_overrides WHERE debt_id = ? ORDER BY rowid', [debtId])
     ).map(toDebtOverride);
+  const readAccounts = async (db: SQLite.SQLiteDatabase) =>
+    (await db.getAllAsync<Row>('SELECT * FROM accounts ORDER BY sort, id')).map(toAccount);
   const readCheques = async (db: SQLite.SQLiteDatabase) =>
     (await db.getAllAsync<Row>('SELECT * FROM cheques ORDER BY date, id')).map(toCheque);
 
@@ -421,7 +515,27 @@ export function createSqliteRepository(dbName: string = DB_NAME): Repository {
         [id, id],
       );
       if (used && used.n > 0) await db.runAsync('UPDATE categories SET archived = 1 WHERE id = ?', [id]);
-      else await db.runAsync('DELETE FROM categories WHERE id = ?', [id]);
+      else {
+        await db.runAsync('DELETE FROM budgets WHERE category_id = ?', [id]);
+        await db.runAsync('DELETE FROM categories WHERE id = ?', [id]);
+      }
+      }),
+
+    async listAccounts() {
+      return readAccounts(await getDb());
+    },
+    async upsertAccount(account) {
+      await write((db) => writeAccount(db, account));
+    },
+    removeAccount: (id) =>
+      write(async (db) => {
+        const used = await db.getFirstAsync<{ n: number }>(
+          `SELECT (SELECT COUNT(*) FROM recurring_items WHERE account_id = ?)
+                + (SELECT COUNT(*) FROM transactions WHERE account_id = ?) AS n`,
+          [id, id],
+        );
+        if (used && used.n > 0) await db.runAsync('UPDATE accounts SET archived = 1 WHERE id = ?', [id]);
+        else await db.runAsync('DELETE FROM accounts WHERE id = ?', [id]);
       }),
 
     async listRecurring() {
@@ -518,10 +632,11 @@ export function createSqliteRepository(dbName: string = DB_NAME): Repository {
       await write((db) => db.runAsync('DELETE FROM cheques WHERE id = ?', [id]));
     },
 
-    async saveImportBatch({ transactions, importRecord, template }) {
+    async saveImportBatch({ transactions, debtPayments = [], importRecord, template }) {
       await write((db) =>
         transaction(db, async (txn) => {
           for (const t of transactions) await writeTransaction(txn, t);
+          for (const p of debtPayments) await writeDebtPayment(txn, p);
           await writeImport(txn, importRecord);
           if (template) await writeTemplate(txn, template);
         }),
@@ -556,6 +671,64 @@ export function createSqliteRepository(dbName: string = DB_NAME): Repository {
       await write((db) => db.runAsync('DELETE FROM category_rules WHERE id = ?', [id]));
     },
 
+    async listCategoryGroups() {
+      return (await (await getDb()).getAllAsync<Row>('SELECT * FROM category_groups ORDER BY sort, id')).map(toGroup);
+    },
+    async upsertCategoryGroup(group) {
+      await write((db) => writeGroup(db, group));
+    },
+    async removeCategoryGroup(id) {
+      await write((db) =>
+        transaction(db, async (txn) => {
+          await txn.runAsync('UPDATE categories SET group_id = NULL WHERE group_id = ?', [id]);
+          await txn.runAsync('DELETE FROM category_groups WHERE id = ?', [id]);
+        }),
+      );
+    },
+    async listBudgets() {
+      return (await (await getDb()).getAllAsync<Row>('SELECT * FROM budgets ORDER BY category_id, period_start')).map(toBudget);
+    },
+    async setBudget(b) {
+      await write((db) => writeBudget(db, b));
+    },
+    async deleteBudget(categoryId, periodStart) {
+      await write((db) => db.runAsync('DELETE FROM budgets WHERE category_id = ? AND period_start = ?', [categoryId, periodStart]));
+    },
+    async listGoals() {
+      return (await (await getDb()).getAllAsync<Row>('SELECT * FROM goals ORDER BY sort, id')).map(toGoal);
+    },
+    async upsertGoal(goal) {
+      await write((db) => writeGoal(db, goal));
+    },
+    async deleteGoal(id) {
+      await write((db) =>
+        transaction(db, async (txn) => {
+          await txn.runAsync('DELETE FROM goal_moves WHERE goal_id = ?', [id]);
+          await txn.runAsync('DELETE FROM goals WHERE id = ?', [id]);
+        }),
+      );
+    },
+    async listGoalMoves(goalId) {
+      const db = await getDb();
+      return (
+        goalId === undefined
+          ? await db.getAllAsync<Row>('SELECT * FROM goal_moves ORDER BY date, id')
+          : await db.getAllAsync<Row>('SELECT * FROM goal_moves WHERE goal_id = ? ORDER BY date, id', [goalId])
+      ).map(toGoalMove);
+    },
+    async upsertGoalMove(move) {
+      await write((db) => writeGoalMove(db, move));
+    },
+    async deleteGoalMove(id) {
+      await write((db) => db.runAsync('DELETE FROM goal_moves WHERE id = ?', [id]));
+    },
+    async listPeriodNotes() {
+      return (await (await getDb()).getAllAsync<Row>('SELECT * FROM period_notes ORDER BY period_start')).map(toNote);
+    },
+    async setPeriodNote(note) {
+      await write((db) => writeNote(db, note));
+    },
+
     async exportAll(): Promise<BackupData> {
       const db = await getDb();
       return {
@@ -575,6 +748,12 @@ export function createSqliteRepository(dbName: string = DB_NAME): Repository {
         importTemplates: (await db.getAllAsync<Row>('SELECT * FROM import_templates ORDER BY source_name')).map(toTemplate),
         categoryRules: (await db.getAllAsync<Row>('SELECT * FROM category_rules ORDER BY created_at, id')).map(toRule),
         balanceSnapshots: (await db.getAllAsync<Row>('SELECT * FROM balance_snapshots ORDER BY date')).map(toSnapshot),
+        accounts: await readAccounts(db),
+        categoryGroups: (await db.getAllAsync<Row>('SELECT * FROM category_groups ORDER BY sort, id')).map(toGroup),
+        budgets: (await db.getAllAsync<Row>('SELECT * FROM budgets ORDER BY category_id, period_start')).map(toBudget),
+        goals: (await db.getAllAsync<Row>('SELECT * FROM goals ORDER BY sort, id')).map(toGoal),
+        goalMoves: (await db.getAllAsync<Row>('SELECT * FROM goal_moves ORDER BY date, id')).map(toGoalMove),
+        periodNotes: (await db.getAllAsync<Row>('SELECT * FROM period_notes ORDER BY period_start')).map(toNote),
       };
     },
     async importAll(data) {
@@ -598,6 +777,14 @@ export function createSqliteRepository(dbName: string = DB_NAME): Repository {
           for (const t of data.importTemplates ?? []) await writeTemplate(txn, t);
           for (const r of data.categoryRules ?? []) await writeRule(txn, r);
           for (const s of data.balanceSnapshots ?? []) await writeSnapshot(txn, s);
+          // Backups made before money accounts have only the main account.
+          for (const a of data.accounts ?? []) await writeAccount(txn, a);
+          // Backups made before the budget get the default groups and nothing else.
+          for (const g of data.categoryGroups ?? DEFAULT_GROUPS) await writeGroup(txn, g);
+          for (const b of data.budgets ?? []) await writeBudget(txn, b);
+          for (const g of data.goals ?? []) await writeGoal(txn, g);
+          for (const m of data.goalMoves ?? []) await writeGoalMove(txn, m);
+          for (const n of data.periodNotes ?? []) await writeNote(txn, n);
         }),
       );
     },

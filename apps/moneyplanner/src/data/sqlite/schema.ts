@@ -126,6 +126,75 @@ export const MIGRATIONS: string[] = [
     balance INTEGER NOT NULL
   );
   `,
+  // v6 (M3b): money accounts besides the main one, and the account / card of items, imports and import layouts.
+  // NULL account_id is the main account and NULL card_id is "not on a card", so existing data needs no copying.
+  `
+  CREATE TABLE accounts (
+    id TEXT PRIMARY KEY NOT NULL,
+    name TEXT NOT NULL,
+    type TEXT NOT NULL,
+    starting_balance INTEGER NOT NULL,
+    starting_balance_date TEXT NOT NULL,
+    archived INTEGER NOT NULL DEFAULT 0,
+    sort INTEGER NOT NULL,
+    created_at TEXT NOT NULL
+  );
+  ALTER TABLE transactions ADD COLUMN account_id TEXT;
+  ALTER TABLE transactions ADD COLUMN card_id TEXT;
+  ALTER TABLE transactions ADD COLUMN transfer_id TEXT;
+  ALTER TABLE recurring_items ADD COLUMN account_id TEXT;
+  ALTER TABLE recurring_items ADD COLUMN card_id TEXT;
+  ALTER TABLE imports ADD COLUMN account_id TEXT;
+  ALTER TABLE imports ADD COLUMN card_id TEXT;
+  ALTER TABLE import_templates ADD COLUMN account_id TEXT;
+  ALTER TABLE import_templates ADD COLUMN card_id TEXT;
+  CREATE INDEX idx_transactions_account ON transactions (account_id);
+  CREATE INDEX idx_transactions_card ON transactions (card_id);
+  `,
+  // v7 (budget): category groups (the four defaults are added here; a new database gets them with the defaults),
+  // a category's group and rollover, budget rows per period, savings goals and their moves, notes on a period.
+  // NULL group_id is the group the engine gives the category and NULL rollover is 'off', so nothing needs copying.
+  `
+  CREATE TABLE category_groups (
+    id TEXT PRIMARY KEY NOT NULL,
+    name TEXT NOT NULL,
+    sort INTEGER NOT NULL
+  );
+  INSERT INTO category_groups (id, name, sort) VALUES
+    ('bills', 'Bills & essentials', 0), ('everyday', 'Everyday', 1), ('savings', 'Savings & goals', 2), ('debt', 'Debt', 3);
+  ALTER TABLE categories ADD COLUMN group_id TEXT;
+  ALTER TABLE categories ADD COLUMN rollover TEXT;
+  ALTER TABLE categories ADD COLUMN rollover_since TEXT;
+  CREATE TABLE budgets (
+    category_id TEXT NOT NULL,
+    period_start TEXT NOT NULL,
+    amount INTEGER NOT NULL,
+    PRIMARY KEY (category_id, period_start)
+  );
+  CREATE TABLE goals (
+    id TEXT PRIMARY KEY NOT NULL,
+    name TEXT NOT NULL,
+    kind TEXT NOT NULL,
+    target INTEGER NOT NULL,
+    due_date TEXT,
+    account_id TEXT,
+    archived INTEGER NOT NULL DEFAULT 0,
+    sort INTEGER NOT NULL,
+    created_at TEXT NOT NULL
+  );
+  CREATE TABLE goal_moves (
+    id TEXT PRIMARY KEY NOT NULL,
+    goal_id TEXT NOT NULL,
+    date TEXT NOT NULL,
+    amount INTEGER NOT NULL,
+    note TEXT NOT NULL DEFAULT ''
+  );
+  CREATE INDEX idx_goal_moves_goal ON goal_moves (goal_id, date);
+  CREATE TABLE period_notes (
+    period_start TEXT PRIMARY KEY NOT NULL,
+    text TEXT NOT NULL
+  );
+  `,
 ];
 
 export const SCHEMA_VERSION = MIGRATIONS.length;

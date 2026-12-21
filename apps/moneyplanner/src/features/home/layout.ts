@@ -3,14 +3,14 @@
 import type { HomeLayoutEntry } from '@/types';
 
 /** The cards that are always on the list, in the default Home order (the year table and month-end list start hidden). */
-export const FIXED_CARD_IDS = ['balance', 'payday', 'tiles', 'alerts', 'upcoming', 'reports', 'month', 'categories', 'endOfMonth', 'year', 'backup'] as const;
+export const FIXED_CARD_IDS = ['balance', 'payday', 'budget', 'tiles', 'alerts', 'upcoming', 'reports', 'month', 'categories', 'endOfMonth', 'year', 'backup'] as const;
 const HIDDEN_BY_DEFAULT: readonly string[] = ['endOfMonth', 'year'];
 
 /** Card id of an added chart: `chart:` plus the chart's id in the registry (charts are not on the list until added). */
 export const CHART_CARD_PREFIX = 'chart:';
 export const chartCardId = (chartId: string) => `${CHART_CARD_PREFIX}${chartId}`;
 /** The charts that can be added (the registry's non-balance charts; a test keeps the two in step). */
-export const ADDABLE_CHART_IDS = ['income-vs-spending', 'debt-payoff', 'savings-rate'] as const;
+export const ADDABLE_CHART_IDS = ['income-vs-spending', 'debt-payoff', 'savings-rate', 'budget-history'] as const;
 const CHART_CARD_IDS: readonly string[] = ADDABLE_CHART_IDS.map(chartCardId);
 
 export const isKnownCardId = (id: string) => (FIXED_CARD_IDS as readonly string[]).includes(id) || CHART_CARD_IDS.includes(id);

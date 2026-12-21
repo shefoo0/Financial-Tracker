@@ -2,9 +2,10 @@
 
 Notes for the lead (not part of the store text):
 
-- Pro (reports, statement import, one-time purchase) is NOT built yet. The descriptions below describe the app as it will be at public launch. For the closed test, use the "Release notes" section, which says plainly that these arrive in an update.
-- When Pro ships, change: nothing in the descriptions. Before that, for the closed-test listing only, you may delete the "Pro" paragraph and the "Reports and import" bullets in "Google Play full description" and the matching lines in "App Store description", so the page does not promise features testers cannot open. Also update "Release notes", "Data safety" (add the purchase line below) and the privacy policy if a purchase SDK is added.
-- Fill in `jokester-fidgety97@bravealias.com` in privacy-policy.md and support.md and the privacy policy URL in the consoles.
+- Status 2026-11-24: the Pro one-time purchase is built (milestone 4, T14: Google Play Billing and StoreKit through the free expo-iap library; product `com.shefoo.moneyplanner.pro`). Create that product in Play Console (managed product, one-time) and App Store Connect (non-consumable) before testers can buy it; until then the Pro screen says Pro isn't on sale yet.
+- The descriptions, Data safety, privacy label and privacy policy already cover the purchase (it goes straight to the store; no other server).
+- Contact: the support alias is in privacy-policy.md and support.md (public on purpose). Privacy policy URL for the consoles: https://shefoo0.github.io/Financial-Tracker/privacy/moneyplanner/ (live once GitHub Pages is on: Settings → Pages → main, /docs).
+- Status 2026-12-21: budgeting (B1–B4: payday budget, Budget tab, Home card, quick add, alerts, notes, goals; Pro budget extras) added to both descriptions, the subtitle, promotional text, short description, review notes and release notes. No new data or permissions: Data safety and the privacy label are unchanged.
 - Features in the text that are still open on the PROGRESS.md release bar (bill reminders with lead time, faster entry with recent chips, optional category limits, import): remove any that are not built when you submit.
 - Not claimed anywhere: bank connection, advice, loans, a Pro price (set in the store consoles).
 
@@ -14,7 +15,7 @@ Money Planner
 
 ## App Store subtitle
 
-Bills, forecast and cash flow
+Budget, bills and forecast
 
 ## App Store keywords
 
@@ -22,7 +23,7 @@ budget,bills,planner,forecast,cash flow,expense,tracker,due,reminder,AED,loan,ch
 
 ## App Store promotional text
 
-See where your money will be in the coming months. Bills, salary, loans, cards and cheques in one forecast. No account, no ads, no bank link. Data stays on your phone.
+A payday budget and a forecast of your money. Bills, salary, loans, cards and cheques in one place. No account, no ads, no bank link. Data stays on your phone.
 
 ## App Store description
 
@@ -40,8 +41,21 @@ PLAN YOUR MONEY
 - Recurring income and costs: monthly (a day or the last day), weekly, every 2 weeks, every N weeks or months, yearly
 - Skip one payment, move it, change its amount or mark it paid, without touching the rest
 - One-time items in a month view you can swipe through
-- Categories you can rename, plus an optional monthly limit per category
+- Categories you can rename
 - Fast entry with recent items and your last category
+
+BUDGET FROM PAYDAY TO PAYDAY
+- A budget for each category, payday to payday or by calendar month
+- A ring and bars show what is left and if you are on track for today
+- Left to plan: income minus bills, budgets and goals
+- Add a cost in two taps and see what is left in its budget, with Undo
+- Alerts at 80% and when a category goes over, and a note for each period
+- Savings goals for school fees, the rent cheque, Eid or an emergency fund, with the amount to set aside each month
+
+ACCOUNTS AND CARDS
+- Your balance is the total of your bank and cash accounts; tap it to see each one
+- Card purchases count as spending when you make them and add to what you owe; the bank pays the card on its due date, and the payment is not counted twice
+- Move money between your own accounts without it counting as spending or income
 
 DEBTS, CARDS AND CHEQUES
 - Loans with payment day and end date
@@ -67,9 +81,11 @@ PRIVATE BY DESIGN
 - Export your data to a spreadsheet (CSV)
 
 PRO: ONE-TIME PURCHASE
-Planning, forecast, debts, cheques, alerts, profiles, lock and backups are free. Pro is a single purchase, not a subscription:
-- Quarterly and yearly reports: income, spending, saved, savings rate, cash flow, debts and key figures compared with earlier periods, with a PDF you can share
+Planning, forecast, budgets, 2 savings goals, debts, cheques, alerts, profiles, lock and backups are free. Pro is a single purchase, not a subscription:
+- Charts on Home, and quarterly and yearly reports: income, spending, saved, savings rate, cash flow, debts and key figures compared with earlier periods, with a PDF you can share
 - Statement import from CSV, Excel, OFX, PDF, photos and shared text. Reading happens on your phone and the files never leave it
+- Several bank and cash accounts, the account of each item and a default account, and statements imported straight into an account or onto a card
+- Budget extras: suggestions from your last 3 months, carry-over, your own groups, unlimited goals, budget vs actual in reports and a budget history chart
 
 Made with the UAE in mind: AED by default, cheques, card instalments and monthly salary. Money Planner is a tracking tool and does not give financial advice. It is not a bank, does not lend money and does not hold your money.
 
@@ -79,7 +95,7 @@ Money Planner: Bills Forecast
 
 ## Google Play short description
 
-See where your money will be. Bills, salary, cheques and loans. Offline, no ads.
+Payday budget and a forecast of your money. Bills, cheques, loans. No ads.
 
 ## Google Play full description
 
@@ -97,8 +113,21 @@ PLAN YOUR MONEY
 • Recurring income and costs: monthly (a chosen day or the last day), weekly, every 2 weeks, every N weeks or months, yearly
 • Skip one payment, move it, change its amount or mark it paid, without changing the rest
 • One-time items in a month view you can swipe through
-• Categories you can rename, plus an optional monthly limit for each
+• Categories you can rename
 • Fast entry with recent items and your last category
+
+BUDGET FROM PAYDAY TO PAYDAY
+• A budget for each category, payday to payday or by calendar month
+• A ring and bars show what is left and if you are on track for today
+• Left to plan: income minus bills, budgets and goals
+• Add a cost in two taps and see what is left in its budget, with Undo
+• Alerts at 80% and when a category goes over, and a note for each period
+• Savings goals for school fees, the rent cheque, Eid or an emergency fund, with the amount to set aside each month
+
+ACCOUNTS AND CARDS
+• Your balance is the total of your bank and cash accounts; tap it to see each one
+• Card purchases count as spending when you make them and add to what you owe; the bank pays the card on its due date, and the payment is not counted twice
+• Move money between your own accounts without it counting as spending or income
 
 DEBTS, CARDS AND CHEQUES
 • Loans with payment day and end date
@@ -125,9 +154,11 @@ PRIVATE BY DESIGN
 • Export to a spreadsheet (CSV)
 
 PRO: ONE-TIME PURCHASE
-The planner is free to use: forecast, debts, cheques, alerts, profiles, lock and backups. Pro is paid once. It is not a subscription.
-• Quarterly and yearly reports: income, spending, saved, savings rate, cash flow, debts and key figures compared with earlier periods, with a shareable PDF
+The planner is free to use: forecast, budgets, 2 savings goals, debts, cheques, alerts, profiles, lock and backups. Pro is paid once. It is not a subscription.
+• Charts on Home, and quarterly and yearly reports: income, spending, saved, savings rate, cash flow, debts and key figures compared with earlier periods, with a shareable PDF
 • Statement import from CSV, Excel, OFX, PDF, photos and shared text, read on your phone. The files never leave it
+• Several bank and cash accounts, the account of each item and a default account, and statements imported straight into an account or onto a card
+• Budget extras: suggestions from your last 3 months, carry-over, your own groups, unlimited goals, budget vs actual in reports and a budget history chart
 
 Built with the UAE in mind: AED by default, post-dated cheques, card instalments and a monthly salary.
 
@@ -155,11 +186,11 @@ Category: All other app types (not a game). Answers: violence No, sexual content
 
 ## App Store privacy label
 
-**Data Not Collected.** The app has no account, no analytics, no ads, no crash reporting and no network calls. Data stays on the device. (When Pro ships, the App Store handles the purchase itself; if a purchase SDK that talks to its own server is added, re-check: purchase history would then be "Purchases", not linked to identity, used for app functionality.)
+**Data Not Collected.** The app has no account, no analytics, no ads, no crash reporting and makes no network calls of its own. Data stays on the device. The Pro purchase is made by the App Store itself (StoreKit, through expo-iap, which has no server of its own); the app only asks StoreKit whether Pro is owned.
 
 ## Google Play Data safety
 
-Checked in the code on 2026-11-22: a search for fetch, XMLHttpRequest, WebSocket and http(s) URLs in `src/` found no network calls (only Expo's local libraries). Libraries used: expo-sqlite, expo-secure-store, expo-notifications (local only), expo-local-authentication, expo-sharing, expo-document-picker, expo-print, expo-file-system.
+Checked in the code on 2026-11-23: a search for fetch, XMLHttpRequest, WebSocket and http(s) URLs in `src/` found no network calls in the app (the one `fetch` is in `files.web.ts`, the web build's reader for a file the user picked in the browser; it is not in the phone app). Libraries used: expo-sqlite, expo-secure-store, expo-notifications (local only), expo-local-authentication, expo-sharing, expo-document-picker, expo-image-picker (camera and photo picker), expo-print, expo-file-system, expo-text-extractor (on-device text recognition: Google ML Kit on Android, Apple Vision on iOS), expo-pdf-text-extract and react-native-pdf-thumbnail (PDF text and pages, on the device). The ML Kit text model comes with Google Play services on the phone; the app makes no request of its own.
 
 - Does your app collect or share any of the required user data types? **No.**
 - Is all of the user data collected by your app encrypted in transit? Not applicable (no data collected, no transmission). If the console forces an answer: Yes / not applicable.
@@ -167,14 +198,14 @@ Checked in the code on 2026-11-22: a search for fetch, XMLHttpRequest, WebSocket
 - Data types, each marked **Not collected / Not shared**: location, personal info, financial info, health and fitness, messages, photos and videos, audio, files and docs, calendar, contacts, app activity, web browsing, app info and performance, device or other IDs.
 - Why "financial info" is not collected: the amounts, bills and balances the user types are kept only in a database on the phone and are never sent to the developer or anyone else. Google's definition of "collect" is transmitting data off the device.
 - What the app does on the device (for the privacy policy, not Data safety fields): notifications are scheduled locally; the PIN is stored as a salted hash in the phone's secure storage; fingerprint and face unlock are handled by the operating system and the app only receives yes or no; the user may share a backup, CSV or PDF file through the system share sheet, which is the user's own action; imported statement files and photos are read on the device.
-- Add when Pro ships: **Purchase history** is handled by Google Play Billing. If a purchase SDK is added that sends data to its own server, answer "Collected: Purchase history, App functionality, not shared" and update the privacy policy.
+- Pro purchase (checked 2026-11-24): made through Google Play Billing (expo-iap 6.4.2, MIT, no server of its own, no API key, none of its optional paid services set up). The app asks Google Play whether Pro is owned and keeps a yes/no flag in the phone's secure storage; nothing is sent to the developer, so purchase history is **not collected** by the app (Google Play handles it under its own policy). Permission added by Play Billing: `com.android.vending.BILLING`.
 
 ## Google Play declarations
 
 - **Financial features declaration:** Select "Personal finance management" (budgeting and tracking only). Select none of: loans, banking or digital wallet, payments, investment, insurance, buy-now-pay-later provider, cryptocurrency. Answer to "Does your app offer personal loans?": No. The app is not a lender, does not offer credit, does not move money and does not connect to bank accounts. Debts, cards and instalments are only records the user types in. The app does not give financial advice: alert wording states facts only.
 - **App access:** all functionality is available without login; the optional PIN lock is per profile. Reviewers need no credentials.
 - **Ads:** the app contains no ads.
-- **Permissions:** POST_NOTIFICATIONS (reminders and alerts, asked in context after an explanation), RECEIVE_BOOT_COMPLETED (so scheduled reminders survive a restart), USE_BIOMETRIC and USE_FINGERPRINT (optional unlock). No SMS, contacts, location or storage permissions. Photos and files are picked with the system picker.
+- **Permissions:** POST_NOTIFICATIONS (reminders and alerts, asked in context after an explanation), RECEIVE_BOOT_COMPLETED (so scheduled reminders survive a restart), USE_BIOMETRIC and USE_FINGERPRINT (optional unlock), CAMERA (only when the user chooses to photograph a statement or receipt to import; asked at that moment), com.android.vending.BILLING (the Pro one-time purchase through Google Play). No SMS, contacts, location or storage permissions. Photos and files are picked with the system picker.
 - **Government app / health / news declarations:** No.
 
 ## Accessibility features
@@ -183,17 +214,24 @@ Claim only what works across common tasks (verify on a device during the closed 
 - Larger text: yes (dynamic text sizes in all screens).
 - Dark interface: yes (light, dark or follow the phone, in Settings).
 - VoiceOver / TalkBack: yes, buttons and controls have labels. Re-check on a device before ticking the VoiceOver label.
-- Sufficient contrast: yes for text and key numbers in light and dark; verify on device.
+- Sufficient contrast: yes for text and key numbers in light and dark (a test checks every text and status colour is at least 4.5:1); verify on device.
 - Differentiate without colour: yes, income and spending also carry plus and minus signs and words; alerts have icons and text.
 - Voice Control: not claimed until tested on a device.
-- Reduced motion: not claimed.
+- Reduced motion: the app has almost no motion; the one shake (wrong PIN) is skipped when Reduce Motion is on. Claim after a device check.
+
+## App review notes (both stores)
+
+No login or account: everything works offline on the device. Pro is a one-time, non-consumable in-app purchase (product com.shefoo.moneyplanner.pro), not a subscription. Open it from any "Unlock Pro" button (for example Home → a chart's Unlock Pro, or Plan → Import statements); the Pro screen has the buy button and "Restore purchase". Pro unlocks charts and reports, statement import, more bank accounts and budget extras (suggestions, carry-over, own groups, more than 2 goals, budget vs actual, budget history chart); budgets and everything else are free. The app is a personal tracking tool: it does not lend money, move money, connect to banks or give financial advice.
 - Captions, audio descriptions: not applicable (no video or audio).
 
 ## Release notes
 
 First closed test, version 1.0.0:
-- Set up in three steps: salary, payday and today's balance.
-- Forecast for 60 days and 24 months, safe to spend until payday, one-tap Paid.
-- Recurring bills, one-time items, loans, cards, instalments and cheques.
-- Bill reminders and alerts, PIN lock, profiles, backups and CSV export.
-- Quarterly and yearly reports and statement import (Pro, one-time purchase) are coming in an update. Please tell us what is slow or confusing.
+- Set up in three steps.
+- Forecast for 60 days and 24 months, safe to spend until payday.
+- Payday budget with pace, quick add with Undo, alerts and savings goals.
+- Bills, loans, cards, instalments and cheques.
+- Bank and cash accounts, card purchases, moving money.
+- Reminders, PIN lock, profiles, backups and CSV export.
+- Charts, reports, import, accounts and budget extras are Pro: one-time, with Restore.
+Tell us what is slow or confusing.

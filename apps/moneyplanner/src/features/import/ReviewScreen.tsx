@@ -2,7 +2,7 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, SectionList, StyleSheet, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AuroraBackground, Button, Card, DateField, EmptyState, Pill, Screen, ScreenHeader, Sheet, T } from '@/components/ui';
 import { MaxContentWidth, Radius, Spacing } from '@/constants/theme';
@@ -13,11 +13,12 @@ import { formatDate } from '@/lib/dates';
 import { newId } from '@/lib/id';
 import { formatMoney, formatMoneyTrim } from '@/lib/money';
 import { usePro } from '@/lib/pro';
-import type { Category, ImportRecord, ImportTemplate, Transaction } from '@/types';
+import { MAIN_ACCOUNT_ID, type Account, type Category, type Debt, type DebtPayment, type ImportRecord, type ImportTemplate, type Transaction } from '@/types';
 
 import { ImportProLocked } from './ProLocked';
 import {
   applyCategoryToSimilar,
+  assignCard,
   buildReviewRows,
   flipAll,
   flipKind,
@@ -26,16 +27,19 @@ import {
   looksLikeCardExport,
   lowConfidenceReason,
   merchantName,
+  paysCard,
   setAllSelected,
   setCategory,
   setDate,
   setSelected,
   similarIndexes,
   summarise,
+  toCardPayments,
   toTransactions,
   type ReviewRow,
 } from './review';
 import { resetSession, useSession, type ImportSession } from './session';
+import { applyTarget, defaultTarget, pairedUpdates, pairTransfers, unpair, type ImportTarget } from './target';
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
@@ -52,10 +56,23 @@ function RowView({
   onFlip,
   onDate,
   onSimilar,
+  cardName,
+  hasCards,
+  onChooseCard,
+  transferLabel,
+  onUnpair,
 }: {
   row: ReviewRow;
   currency: string;
   categories: Category[];
+  /** Name of the card this payment pays off, when one is chosen. */
+  cardName?: string | null;
+  /** The user tracks at least one card in Debts. */
+  hasCards?: boolean;
+  onChooseCard?: () => void;
+  /** "Transfer: ENBD → ADCB" when the row is paired with a saved item in another account. */
+  transferLabel?: string | null;
+  onUnpair?: () => void;
   similarCount: number;
   expanded: boolean;
   dateOpen: boolean;
@@ -69,6 +86,7 @@ function RowView({
   const c = useTheme();
   const i = row.index;
   const low = isLowConfidence(row);
+  const cardPayment = !!row.cardPayment;
   const category = categories.find((x) => x.id === row.categoryId);
   const money = `${row.kind === 'income' ? '+' : '-'}${formatMoney(row.amount, currency)}`;
   const moneyWords = `${row.kind === 'income' ? 'Income' : 'Spending'} ${formatMoney(row.amount, currency)}`;
@@ -91,7 +109,7 @@ function RowView({
         <Pressable
           onPress={onExpand}
           accessibilityRole="button"
-          accessibilityLabel={`${row.description}, ${moneyWords}, ${formatDate(row.date)}${row.duplicateOf ? ', looks like a duplicate' : ''}${low ? ', please check' : ''}`}
+          accessibilityLabel={`${row.description}, ${moneyWords}, ${formatDate(row.date)}${row.duplicateOf ? ', looks like a duplicate' : ''}${cardPayment ? (paysCard(row) ? `, card payment to ${cardName ?? 'your card'}` : ', card payment, left out') : ''}${low ? ', please check' : ''}`}
           accessibilityHint="Shows ways to fix this row"
           testID={`review-open-${i}`}
           style={styles.main}>
@@ -100,6 +118,8 @@ function RowView({
           </T>
           <View style={styles.pills}>
             {row.duplicateOf ? <Pill label="Duplicate?" tone="warning" /> : null}
+            {cardPayment ? <Pill label="Card payment" tone="warning" /> : null}
+            {transferLabel ? <Pill label="Transfer" tone="accent" /> : null}
             {low ? <Pill label="Check this" tone="warning" /> : null}
           </View>
         </Pressable>
@@ -117,10 +137,37 @@ function RowView({
           {category ? category.name : 'Choose a category'} ▾
         </T>
       </Pressable>
-      {row.duplicateOf ? (
+      {row.duplicateOf?.startsWith('payment:') ? (
+        <T variant="caption" tone="secondary" testID={`review-payment-logged-${i}`}>
+          This card payment is already logged (from the card statement), so this row is unticked.
+        </T>
+      ) : row.duplicateOf ? (
         <T variant="caption" tone="secondary">
           A matching item is already saved, so this row is unticked.
         </T>
+      ) : transferLabel ? (
+        <View style={{ gap: Spacing.one }}>
+          <T variant="caption" tone="secondary" testID={`review-transfer-${i}`}>
+            {`${transferLabel}: money moving between your own accounts, not spending or income.`}
+          </T>
+          {onUnpair ? <Button label="Not a transfer" variant="plain" onPress={onUnpair} testID={`review-unpair-${i}`} /> : null}
+        </View>
+      ) : cardPayment && paysCard(row) ? (
+        <View style={{ gap: Spacing.one }}>
+          <T variant="caption" tone="secondary" testID={`review-card-payment-${i}`}>
+            {`Pays off ${cardName ?? 'your card'}: saved as a payment on the card in Debts, not as income.`}
+          </T>
+          {onChooseCard ? <Button label="Change card" variant="plain" onPress={onChooseCard} testID={`review-card-change-${i}`} /> : null}
+        </View>
+      ) : cardPayment ? (
+        <View style={{ gap: Spacing.one }}>
+          <T variant="caption" tone="secondary" testID={`review-card-payment-${i}`}>
+            {hasCards
+              ? 'A payment to your card, not income. Choose the card it paid to log it there; otherwise it is left out.'
+              : 'A payment to your card, not income, so it is left out. Add the card in Debts to log its payments.'}
+          </T>
+          {hasCards && onChooseCard ? <Button label="Choose the card" variant="secondary" onPress={onChooseCard} testID={`review-card-choose-${i}`} /> : null}
+        </View>
       ) : null}
       {low ? (
         <T variant="caption" tone="warning" testID={`review-reason-${i}`}>
@@ -155,15 +202,49 @@ function RowView({
 
 function ReviewBody({ session, data }: { session: ImportSession; data: ReviewData }) {
   const c = useTheme();
+  // The bottom bar sits above the phone's navigation buttons or gesture bar (the app draws edge to edge).
+  const bottomInset = useSafeAreaInsets().bottom;
   const { categories, settings } = data;
   const currency = settings.currency;
   const saveRule = useRepoMutation((r, rule: Parameters<typeof r.upsertCategoryRule>[0]) => r.upsertCategoryRule(rule));
-  const saveImport = useRepoMutation((r, txns: Transaction[], record: ImportRecord, template: ImportTemplate | null) =>
-    r.saveImportBatch({ transactions: txns, importRecord: record, template }),
+  const saveImport = useRepoMutation((r, txns: Transaction[], paid: DebtPayment[], record: ImportRecord, template: ImportTemplate | null) =>
+    r.saveImportBatch({ transactions: txns, debtPayments: paid, importRecord: record, template }),
   );
 
   const [rules, setRules] = useState<CategoryRule[]>(() => data.rules.map((r) => ({ pattern: r.pattern, categoryId: r.categoryId })));
-  const [rows, setRows] = useState<ReviewRow[]>(() => buildReviewRows(session.result?.rows ?? [], data.transactions, rules, categories));
+  const cards = data.debts.filter((d) => d.type === 'card' && !d.archived);
+  const accounts = data.accounts.filter((a) => !a.archived);
+  const mainName = data.settings.mainAccountName ?? 'Main account';
+  const [target, setTarget] = useState<ImportTarget>(() => {
+    const first = buildReviewRows(session.result?.rows ?? [], data.transactions, rules, categories);
+    return defaultTarget({
+      template: data.template,
+      debts: data.debts,
+      accounts: data.accounts,
+      settings: data.settings,
+      sourceName: session.sourceName,
+      account: session.result?.account,
+      cardLike: looksLikeCardExport(session.sourceName, first) || (!!session.result?.account && cards.some((c) => c.name.includes(session.result!.account!))),
+    });
+  });
+  /** Points the rows at a target and pairs transfers with the user's other accounts. */
+  const aim = (rs: ReviewRow[], t: ImportTarget) => pairTransfers(applyTarget(rs, t, data.debts, data.debtPayments), t, data.transactions, data.accounts);
+  const [rows, setRows] = useState<ReviewRow[]>(() => aim(buildReviewRows(session.result?.rows ?? [], data.transactions, rules, categories), target));
+  const [cardSheet, setCardSheet] = useState(false);
+  const [targetSheet, setTargetSheet] = useState(false);
+  const accountName = (id: string | undefined | null) => (!id || id === MAIN_ACCOUNT_ID ? mainName : (data.accounts.find((a) => a.id === id)?.name ?? mainName));
+  const targetName = target.kind === 'card' ? (cards.find((c) => c.id === target.id)?.name ?? 'Card') : accountName(target.id);
+  const chooseTarget = (t: ImportTarget) => {
+    setTarget(t);
+    setRows((rs) => aim(rs, t));
+    setTargetSheet(false);
+  };
+  const transferLabel = (r: ReviewRow) => {
+    if (!r.pairWith) return null;
+    const here = accountName(target.id);
+    const there = accountName(r.pairAccount);
+    return r.kind === 'cost' ? `Transfer: ${here} → ${there}` : `Transfer: ${there} → ${here}`;
+  };
   // Made once per review: a retry after a failed save writes the same ids again instead of adding copies.
   const [ids] = useState(() => ({ importId: newId(), rowIds: new Map<number, string>() }));
   const idFor = (index: number) => {
@@ -179,7 +260,7 @@ function ReviewBody({ session, data }: { session: ImportSession; data: ReviewDat
   const [picker, setPicker] = useState<{ index: number; chosen: string | null } | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [done, setDone] = useState<{ count: number; spending: number; income: number; from: string; to: string } | null>(null);
+  const [done, setDone] = useState<{ count: number; spending: number; income: number; cardPayments: number; from: string; to: string } | null>(null);
 
   const summary = summarise(rows);
   const duplicates = rows.filter((r) => r.duplicateOf).length;
@@ -217,13 +298,20 @@ function ReviewBody({ session, data }: { session: ImportSession; data: ReviewDat
     setError(null);
     try {
       const importId = ids.importId;
-      const txns = toTransactions(rows, importId, idFor);
+      const transferIdFor = (index: number) => `tr-${idFor(index)}`;
+      const txns = toTransactions(rows, importId, idFor, transferIdFor);
+      const paired = pairedUpdates(rows, data.transactions, transferIdFor);
+      const paid = toCardPayments(rows, idFor);
+      const link = target.kind === 'card' ? { cardId: target.id } : target.id !== MAIN_ACCOUNT_ID ? { accountId: target.id } : {};
       const now = new Date().toISOString();
       const mapping = session.mapping;
-      const template: ImportTemplate | null = mapping ? { sourceName: session.sourceName, mapping: { ...mapping }, lastUsed: now } : null;
-      await saveImport(txns, { id: importId, sourceName: session.sourceName, fileKind: session.fileKind, importedAt: now, rowCount: txns.length }, template);
-      const dates = txns.map((t) => t.date).sort();
-      setDone({ count: txns.length, spending: summary.spending, income: summary.income, from: dates[0], to: dates[dates.length - 1] });
+      // A file remembers its columns (CSV/Excel) and where it goes, for next time. Pasted or shared text is always
+      // "Shared text", whichever bank sent it, so nothing is remembered for it.
+      const template: ImportTemplate | null =
+        session.sourceName === 'Shared text' ? null : { sourceName: session.sourceName, mapping: mapping ? { ...mapping } : {}, lastUsed: now, ...link };
+      await saveImport([...txns, ...paired], paid, { id: importId, sourceName: session.sourceName, fileKind: session.fileKind, importedAt: now, rowCount: txns.length, ...link }, template);
+      const dates = [...txns, ...paid].map((t) => t.date).sort();
+      setDone({ count: txns.length + paid.length, spending: summary.spending, income: summary.income, cardPayments: summary.cardPayments, from: dates[0], to: dates[dates.length - 1] });
     } catch {
       setError("Nothing was saved, because something went wrong. Your phone's storage may be full. Try again.");
     } finally {
@@ -240,7 +328,8 @@ function ReviewBody({ session, data }: { session: ImportSession; data: ReviewDat
             {plural(done.count, 'item', 'items')} added
           </T>
           <T tone="secondary">
-            {formatMoneyTrim(done.spending, currency)} spending and {formatMoneyTrim(done.income, currency)} income, dated {formatDate(done.from)}
+            {formatMoneyTrim(done.spending, currency)} spending and {formatMoneyTrim(done.income, currency)} income
+            {done.cardPayments > 0 ? `, plus ${formatMoneyTrim(done.cardPayments, currency)} paid to your card (logged in Debts)` : ''}, dated {formatDate(done.from)}
             {done.to !== done.from ? ` to ${formatDate(done.to)}` : ''}.
           </T>
           <T variant="caption" tone="secondary">
@@ -268,6 +357,14 @@ function ReviewBody({ session, data }: { session: ImportSession; data: ReviewDat
     <View style={styles.listHeader}>
       <ScreenHeader title="Review" subtitle={session.sourceName} />
       <Card>
+        <Pressable
+          onPress={() => setTargetSheet(true)}
+          accessibilityRole="button"
+          accessibilityLabel={`Import into ${targetName}. Change`}
+          testID="review-target"
+          style={[styles.category, { alignSelf: 'stretch', borderColor: c.border, backgroundColor: c.backgroundElement }]}>
+          <T variant="label">{`Into: ${targetName} ▾`}</T>
+        </Pressable>
         <T variant="label">{plural(rows.length, 'item', 'items')} found</T>
         {duplicates > 0 ? (
           <T variant="caption" tone="warning">
@@ -291,7 +388,7 @@ function ReviewBody({ session, data }: { session: ImportSession; data: ReviewDat
         ))}
         <View style={styles.actions}>
           <Button label={allOn ? 'Untick all' : 'Select all'} variant="secondary" onPress={() => setRows((rs) => setAllSelected(rs, !allOn))} testID="review-select-all" />
-          <Button label="Flip all signs" variant="secondary" onPress={() => setRows((rs) => flipAll(rs, rules, categories))} testID="review-flip-all" accessibilityHint="Switches every row between money in and money out" />
+          <Button label="Flip all signs" variant="secondary" onPress={() => setRows((rs) => aim(flipAll(rs, rules, categories), target))} testID="review-flip-all" accessibilityHint="Switches every row between money in and money out" />
           {tabular ? <Button label="Fix columns" variant="plain" onPress={() => router.push('/import/columns')} testID="review-fix-columns" accessibilityHint="Choose which column holds the date, description and amount" /> : null}
         </View>
       </Card>
@@ -317,7 +414,7 @@ function ReviewBody({ session, data }: { session: ImportSession; data: ReviewDat
             keyboardShouldPersistTaps="handled"
             contentContainerStyle={styles.listContent}
             ListHeaderComponent={header}
-            ListFooterComponent={<View style={{ height: 190 }} />}
+            ListFooterComponent={<View style={{ height: 190 + bottomInset }} />}
             renderSectionHeader={({ section }) => (
               <T variant="caption" tone="secondary" accessibilityRole="header" style={styles.dayHeader}>
                 {formatDate(section.date)}
@@ -340,23 +437,67 @@ function ReviewBody({ session, data }: { session: ImportSession; data: ReviewDat
                   if (d) setRows((rs) => setDate(rs, r.index, d));
                 }}
                 onSimilar={() => setRows((rs) => applyCategoryToSimilar(rs, r.index, r.categoryId))}
+                cardName={cards.find((d) => d.id === r.cardId)?.name ?? null}
+                hasCards={cards.length > 0}
+                onChooseCard={r.cardPayment && (cards.length > 1 || (cards.length === 1 && !r.cardId)) ? () => setCardSheet(true) : undefined}
+                transferLabel={transferLabel(r)}
+                onUnpair={() => setRows((rs) => unpair(rs, r.index))}
               />
             )}
           />
         </SafeAreaView>
       </View>
 
-      <View style={[styles.bar, { backgroundColor: c.backgroundElement, borderTopColor: c.border }]}>
+      <View style={[styles.bar, { backgroundColor: c.backgroundElement, borderTopColor: c.border, paddingBottom: Spacing.three + bottomInset }]} testID="review-bar">
         {error ? (
           <T variant="caption" tone="negative" accessibilityRole="alert" testID="review-error">
             {error}
           </T>
         ) : null}
-        <T variant="label" testID="review-summary" accessibilityLabel={`Import ${plural(summary.count, 'item', 'items')}, ${formatMoneyTrim(summary.spending, currency)} spending, ${formatMoneyTrim(summary.income, currency)} income`}>
-          {`Import ${plural(summary.count, 'item', 'items')} · ${formatMoneyTrim(summary.spending, currency)} spending · ${formatMoneyTrim(summary.income, currency)} income`}
+        <T variant="label" testID="review-summary" accessibilityLabel={`Import ${plural(summary.count, 'item', 'items')}, ${formatMoneyTrim(summary.spending, currency)} spending, ${formatMoneyTrim(summary.income, currency)} income${summary.cardPayments > 0 ? `, ${formatMoneyTrim(summary.cardPayments, currency)} card payments` : ''}`}>
+          {`Import ${plural(summary.count, 'item', 'items')} · ${formatMoneyTrim(summary.spending, currency)} spending · ${formatMoneyTrim(summary.income, currency)} income${summary.cardPayments > 0 ? ` · ${formatMoneyTrim(summary.cardPayments, currency)} card payments` : ''}${summary.transfers > 0 ? ` · ${formatMoneyTrim(summary.transfers, currency)} transfers` : ''}`}
         </T>
         <Button label={saving ? 'Saving…' : 'Import selected'} onPress={doImport} disabled={saving || summary.count === 0} testID="review-import" />
       </View>
+
+      <Sheet visible={targetSheet} onClose={() => setTargetSheet(false)} title="Import into" testID="review-target-sheet">
+        <View style={{ gap: Spacing.two, paddingBottom: Spacing.two }}>
+          <T tone="secondary">A bank statement goes into an account. A card statement goes onto its card: purchases add to what you owe on it, not to your bank balance.</T>
+          {[{ id: MAIN_ACCOUNT_ID, name: mainName }, ...accounts].map((a) => (
+            <Button key={a.id} label={a.name} variant={target.kind === 'account' && target.id === a.id ? 'primary' : 'secondary'} onPress={() => chooseTarget({ kind: 'account', id: a.id })} testID={`review-target-account-${a.id}`} />
+          ))}
+          {cards.map((d) => (
+            <Button key={d.id} label={`${d.name} (card)`} variant={target.kind === 'card' && target.id === d.id ? 'primary' : 'secondary'} onPress={() => chooseTarget({ kind: 'card', id: d.id })} testID={`review-target-card-${d.id}`} />
+          ))}
+        </View>
+      </Sheet>
+
+      <Sheet visible={cardSheet} onClose={() => setCardSheet(false)} title="Which card did it pay?" testID="review-card-sheet">
+        <View style={{ gap: Spacing.two, paddingBottom: Spacing.two }}>
+          <T tone="secondary">Card payments on this statement are logged on the card you choose, so its balance goes down. They are not income.</T>
+          {cards.map((d: Debt) => (
+            <Button
+              key={d.id}
+              label={d.name}
+              variant="secondary"
+              onPress={() => {
+                setRows((rs) => assignCard(rs, d.id));
+                setCardSheet(false);
+              }}
+              testID={`review-card-option-${d.id}`}
+            />
+          ))}
+          <Button
+            label="None: leave them out"
+            variant="plain"
+            onPress={() => {
+              setRows((rs) => assignCard(rs, null));
+              setCardSheet(false);
+            }}
+            testID="review-card-option-none"
+          />
+        </View>
+      </Sheet>
 
       <Sheet visible={!!picker && !!pickerRow} onClose={() => setPicker(null)} title={picker?.chosen ? 'Make this a rule?' : 'Choose a category'} testID="review-category-sheet">
         {pickerRow && picker?.chosen ? (
@@ -408,9 +549,14 @@ function ReviewBody({ session, data }: { session: ImportSession; data: ReviewDat
 
 export interface ReviewData {
   transactions: Transaction[];
+  debts: Debt[];
+  debtPayments: DebtPayment[];
+  accounts: Account[];
+  /** What this source used last time (columns and where it goes). */
+  template: ImportTemplate | null;
   categories: Category[];
   rules: { pattern: string; categoryId: string }[];
-  settings: { currency: string };
+  settings: { currency: string; mainAccountName?: string; defaultAccountId: string | null };
 }
 
 export default function ReviewScreen() {
@@ -418,6 +564,10 @@ export default function ReviewScreen() {
   const session = useSession();
   const { data, error, reload } = useRepoQuery(async (r) => ({
     transactions: await r.listTransactions(),
+    debts: await r.listDebts(),
+    debtPayments: await r.listDebtPayments(),
+    accounts: await r.listAccounts(),
+    template: session.sourceName ? await r.getImportTemplate(session.sourceName) : null,
     categories: await r.listCategories(),
     rules: await r.listCategoryRules(),
     settings: await r.getSettings(),

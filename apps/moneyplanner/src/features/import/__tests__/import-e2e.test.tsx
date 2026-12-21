@@ -4,7 +4,8 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 import { strToU8, zipSync } from 'fflate';
 import { useEffect, useState, type ReactElement } from 'react';
-import { Text } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
+import { Spacing } from '@/constants/theme';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import DashboardScreen from '@/app/(tabs)/index';
@@ -18,6 +19,7 @@ import { readBytes } from '@/import/read/files';
 import { pdfNative } from '@/import/pdf/native';
 
 import { resetRouterMock, router } from '../../../../test-support/expo-router-mock';
+import { card } from '@/engine/test-fixtures';
 import { recurring, transaction } from '../../../../test-support/render';
 import ColumnsScreen from '../ColumnsScreen';
 import ImportScreen from '../ImportScreen';
@@ -219,7 +221,7 @@ describe('bank statement text with a running balance, December into January', ()
 });
 
 describe('credit card statement with CR refunds', () => {
-  it('treats CR rows as income (refund, payment), the rest as spending, and Month moves by exactly that', async () => {
+  it('treats CR rows as money in, leaves the card payment out (it is not income), and Month moves by exactly that', async () => {
     const { repo } = await open();
     const nov0 = await month();
     const dec0 = await month(1);
@@ -233,12 +235,105 @@ describe('credit card statement with CR refunds', () => {
       ['REFUND NOON.COM', 'income', 12000],
       ['PAYMENT RECEIVED - THANK YOU', 'income', 200000],
     ]);
-    // The card payment says it may be a transfer; it is still listed and ticked, with the reason shown.
-    expect(summary()).toBe('Import 4 items · AED 144.90 spending · AED 2,120 income');
+    // The Import bar clears the phone's navigation buttons / home bar (34 here) instead of sitting under them.
+    const bar = StyleSheet.flatten(screen.getByTestId('review-bar').props.style);
+    expect(bar.paddingBottom).toBe(Spacing.three + 34);
+    // The card payment only pays off the card: it is listed but unticked, labelled, and not imported.
+    expect(screen.getByTestId('review-card-payment-3')).toBeTruthy();
+    expect(summary()).toBe('Import 3 items · AED 144.90 spending · AED 120 income');
     await importAll();
-    expect(await repo.listTransactions()).toHaveLength(4);
+    expect(await repo.listTransactions()).toHaveLength(3);
     expect(delta(await month(), nov0)).toEqual({ income: 12000, spent: 14490, closing: 12000 - 14490 });
-    expect(delta(await month(1), dec0)).toEqual({ income: 200000, spent: 0, closing: 12000 - 14490 + 200000 });
+    expect(delta(await month(1), dec0)).toEqual({ income: 0, spent: 0, closing: 12000 - 14490 });
+  });
+});
+
+describe('credit card statement with the card in Debts', () => {
+  it('logs the payment on the card (its balance goes down), never as income', async () => {
+    const visa = card({ id: 'visa', name: 'Visa', balance: 200000, balanceDate: '2026-11-01' });
+    const { repo } = await open({ debts: [visa] });
+    bytes.mockResolvedValue(strToU8(CARD));
+    await readIt(file('card-dec.txt', 'text/plain'));
+    expect(await screen.findByTestId('review-row-0')).toBeTruthy();
+    // The only card is matched by itself; the payment row is ticked and says where it goes.
+    expect(screen.getByTestId('review-card-payment-3').props.children).toMatch(/Pays off Visa/);
+    expect(summary()).toBe('Import 4 items · AED 144.90 spending · AED 120 income · AED 2,000 card payments');
+    await importAll();
+    expect(await repo.listTransactions()).toHaveLength(3);
+    expect((await repo.listTransactions()).some((t) => /PAYMENT RECEIVED/.test(t.description))).toBe(false);
+    expect(await repo.listDebtPayments()).toMatchObject([{ debtId: 'visa', date: '2026-12-02', amount: 200000, kind: 'regular' }]);
+  });
+
+  it('asks which card when there are several and none matches, and can leave the payment out', async () => {
+    const { repo } = await open({ debts: [card({ id: 'a', name: 'Mastercard' }), card({ id: 'b', name: 'Amex' })] });
+    bytes.mockResolvedValue(strToU8(CARD));
+    await readIt(file('card-dec.txt', 'text/plain'));
+    expect(await screen.findByTestId('review-row-0')).toBeTruthy();
+    expect(summary()).toBe('Import 3 items · AED 144.90 spending · AED 120 income');
+    await fireEvent.press(screen.getByTestId('review-card-choose-3'));
+    await fireEvent.press(await screen.findByTestId('review-card-option-b'));
+    expect(summary()).toBe('Import 4 items · AED 144.90 spending · AED 120 income · AED 2,000 card payments');
+    await importAll();
+    expect(await repo.listDebtPayments()).toMatchObject([{ debtId: 'b', amount: 200000 }]);
+  });
+});
+
+describe('milestone 3b: statements into accounts and cards', () => {
+  const SAV = { id: 'sav', name: 'ADCB savings', type: 'bank' as const, startingBalance: 0, startingBalanceDate: '2026-01-01', archived: false, sort: 1, createdAt: '2026-01-01' };
+
+  it('a card statement goes onto its card: purchases charged to it, payment logged; the source remembers the card', async () => {
+    const visa = card({ id: 'visa', name: 'Visa', balance: 0, balanceDate: '2026-11-01' });
+    const { repo } = await open({ debts: [visa] });
+    bytes.mockResolvedValue(strToU8(CARD));
+    await readIt(file('card-dec.txt', 'text/plain'));
+    expect((await screen.findByTestId('review-target')).props.accessibilityLabel).toBe('Import into Visa. Change');
+    await importAll();
+    const tx = await repo.listTransactions();
+    expect(tx.map((t) => [t.description, t.cardId ?? null])).toEqual([
+      ['TALABAT DUBAI AE', 'visa'],
+      ['NETFLIX.COM LOS GATOS', 'visa'],
+      ['REFUND NOON.COM', 'visa'],
+    ]);
+    expect(await repo.listDebtPayments()).toMatchObject([{ debtId: 'visa', amount: 200000 }]);
+    expect(await repo.getImportTemplate('card-dec.txt')).toMatchObject({ cardId: 'visa' });
+    expect((await repo.listImports())[0]).toMatchObject({ cardId: 'visa' });
+  });
+
+  it('a bank CSV into savings: a transfer pairs with the saved item in the main account; "Not a transfer" undoes it', async () => {
+    const moved = transaction({ id: 'm1', description: 'TRANSFER TO ADCB', kind: 'cost', amount: 50000, date: '2026-11-04' });
+    const csv = 'Date,Description,Amount\n05/11/2026,FROM ENBD,500.00\n06/11/2026,CARREFOUR,-20.00\n';
+    const { repo } = await open({ accounts: [SAV], transactions: [moved] });
+    bytes.mockResolvedValue(strToU8(csv));
+    await readIt(file('adcb-nov.csv', 'text/csv'));
+    // Start in the main account (nothing remembered yet), then choose the savings account.
+    expect((await screen.findByTestId('review-target')).props.accessibilityLabel).toBe('Import into Main account. Change');
+    await fireEvent.press(screen.getByTestId('review-target'));
+    await fireEvent.press(await screen.findByTestId('review-target-account-sav'));
+    const transferRow = await screen.findByTestId(/review-transfer-\d/);
+    expect(transferRow.props.children).toMatch(/^Transfer: Main account → ADCB savings: /);
+    expect(summary()).toBe('Import 2 items · AED 20 spending · AED 0 income · AED 500 transfers');
+    await importAll();
+    const all = await repo.listTransactions();
+    const into = all.find((t) => t.description === 'FROM ENBD')!;
+    expect(into).toMatchObject({ accountId: 'sav', kind: 'income' });
+    expect(into.transferId).toBeTruthy();
+    expect(all.find((t) => t.id === 'm1')?.transferId).toBe(into.transferId);
+    expect(all.find((t) => t.description === 'CARREFOUR')).toMatchObject({ accountId: 'sav' });
+    expect(await repo.getImportTemplate('adcb-nov.csv')).toMatchObject({ accountId: 'sav' });
+  });
+
+  it('"Not a transfer" keeps the row as ordinary income', async () => {
+    const moved = transaction({ id: 'm1', description: 'TRANSFER TO ADCB', kind: 'cost', amount: 50000, date: '2026-11-04' });
+    const { repo } = await open({ accounts: [SAV], transactions: [moved], importTemplates: [{ sourceName: 'adcb-nov.csv', mapping: {}, lastUsed: '2026-11-01T00:00:00.000Z', accountId: 'sav' }] });
+    bytes.mockResolvedValue(strToU8('Date,Description,Amount\n05/11/2026,FROM ENBD,500.00\n06/11/2026,CARREFOUR,-20.00\n'));
+    await readIt(file('adcb-nov.csv', 'text/csv'));
+    // Remembered: straight into savings, paired.
+    expect((await screen.findByTestId('review-target')).props.accessibilityLabel).toBe('Import into ADCB savings. Change');
+    await fireEvent.press(await screen.findByTestId('review-unpair-0'));
+    expect(summary()).toBe('Import 2 items · AED 20 spending · AED 500 income');
+    await importAll();
+    const into = (await repo.listTransactions()).find((t) => t.description === 'FROM ENBD')!;
+    expect(into.transferId ?? null).toBeNull();
   });
 });
 
@@ -448,7 +543,8 @@ describe('learned rule and remembered columns', () => {
     expect(await screen.findByTestId('review-row-0')).toBeTruthy();
     expect(getSession().result!.rows.map((r) => [r.description, r.amount])).toEqual([['CAREEM RIDE 9', 2000], ['MYSTERY SHOP', 1000]]);
     expect(labelOf('review-category-0')).toContain('Entertainment');
-    expect(labelOf('review-category-1')).toContain('none');
+    // Spending that matches no category goes to Other.
+    expect(labelOf('review-category-1')).toContain('Other');
     expect(summary()).toBe('Import 2 items · AED 30 spending · AED 0 income');
     await importAll();
     expect(delta(await month(), afterFirst)).toEqual({ income: 0, spent: 3000, closing: -3000 });

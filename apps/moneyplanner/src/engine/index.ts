@@ -14,8 +14,10 @@ export type { DebtStats, DebtStatsItem } from './debts/stats';
 export { buildAlerts, alertId, ALERT_DAYS } from './alerts';
 export { paydayView } from './payday';
 export type { PaydayView, PaydayItem } from './payday';
-export { periodsWithData, periodForKey, buildReport, sampleReport, sampleInput } from './reports';
+export { periodsWithData, periodForKey, buildReport, budgetReport, sampleReport, sampleInput } from './reports';
 export type {
+  BudgetReport,
+  BudgetReportRow,
   CashFlow,
   Comparison,
   DebtsSection,
@@ -29,3 +31,30 @@ export type {
   ReportRow,
   ReportSummary,
 } from './reports';
+export { accountOf, cardOf, isTransfer, cashAccounts, startOf } from './accounts';
+export { accountBalances, accountBalanceAt, cardsOwed, totalBalanceAt } from './balances';
+export { cardsWithPurchases } from './forecast';
+export { cardPurchases, statementDateFor } from './debts/schedule';
+export {
+  budgetAlerts,
+  budgetAmount,
+  categoryHistory,
+  budgetPeriodFor,
+  carriedInto,
+  emergencyTarget,
+  EVERYDAY_GROUP,
+  goalProgress,
+  goalsThisPeriod,
+  goalAskInPeriod,
+  goalSetAside,
+  groupOf,
+  paceStatus,
+  periodBudget,
+  periodMonth,
+  periodProgress,
+  periodStartDay,
+  roundUpTo50,
+  shiftPeriod,
+  suggestBudget,
+} from './budget';
+export type { BudgetPeriod, BudgetSuggestion, CategoryBudget, CategoryHistoryPoint, GoalProgress, GoalSetAside, GroupBudget, PaceStatus, PeriodBudget } from './budget';

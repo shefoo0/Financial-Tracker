@@ -98,7 +98,7 @@ export function useRepoMutation<A extends unknown[], R>(write: (repo: Repository
 }
 
 async function loadPlanInput(r: Repository): Promise<PlanInput> {
-  const [settings, categories, recurring, overrides, transactions, debts, debtPayments, debtOverrides, cheques, balanceSnapshots] = await Promise.all([
+  const [settings, categories, recurring, overrides, transactions, debts, debtPayments, debtOverrides, cheques, balanceSnapshots, accounts, categoryGroups, budgets, goals, goalMoves] = await Promise.all([
     r.getSettings(),
     r.listCategories(),
     r.listRecurring(),
@@ -109,14 +109,27 @@ async function loadPlanInput(r: Repository): Promise<PlanInput> {
     r.listDebtOverrides(),
     r.listCheques(),
     r.listBalanceSnapshots(),
+    r.listAccounts(),
+    r.listCategoryGroups(),
+    r.listBudgets(),
+    r.listGoals(),
+    r.listGoalMoves(),
   ]);
-  return { settings, categories, recurring, overrides, transactions, debts: debts.filter((d) => !d.archived), debtPayments, debtOverrides, cheques, balanceSnapshots };
+  return {
+    settings, categories, recurring, overrides, transactions, debts: debts.filter((d) => !d.archived), debtPayments, debtOverrides, cheques,
+    balanceSnapshots, accounts, categoryGroups, budgets, goals, goalMoves,
+  };
 }
 
 /**
  * Everything the engine needs (debts and cheques are always included), loaded once in <DataProvider> and reloaded
  * after every write. Returns { data, loading, error, reload }.
  */
+/** The plan input when inside a <DataProvider>, else null (for widgets that also render on their own). */
+export function usePlanInputIfAny(): PlanInputState | null {
+  return useContext(PlanInputContext);
+}
+
 export function usePlanInput(): PlanInputState {
   const ctx = useContext(PlanInputContext);
   if (!ctx) throw new Error('usePlanInput must be used inside <DataProvider>');

@@ -57,6 +57,8 @@ export function PaydayCard({ input, today }: { input: PlanInput; today: ISODate 
           <Line label={`Bills before payday (${v.items.length})`} value={`- ${money(v.billsBeforePayday)}`} />
           {v.plannedBeforePayday > 0 ? <Line label="of which planned one-time costs" value={money(v.plannedBeforePayday)} muted /> : null}
           <Line label="Buffer" value={`- ${money(v.buffer)}`} />
+          {v.goalsSaved > 0 ? <Line label="Saved in goals" value={`- ${money(v.goalsSaved)}`} /> : null}
+          {v.goalsToAdd > 0 ? <Line label="Still to add to goals this period" value={`- ${money(v.goalsToAdd)}`} /> : null}
           <View style={{ height: 1, backgroundColor: c.border }} />
           <Line label="Safe to spend" value={money(v.safeToSpend)} bold negative={negative} />
           {v.items.length === 0 ? (

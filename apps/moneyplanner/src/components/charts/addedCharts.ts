@@ -1,7 +1,7 @@
-// The charts a user can add to Home: Income vs spending (free), Debt payoff and Savings rate (Pro). Each is a
+// The charts a user can add to Home: Income vs spending (free), Debt payoff, Savings rate and Budget history (Pro). Each is a
 // ChartDef: build(input, range, today) gives the series, the shared ChartCard draws them. Pure: no React.
 import { debtLifetime, remainingOf, activeDebts } from '@/engine/debts/schedule';
-import { monthSummary } from '@/engine';
+import { budgetPeriodFor, monthSummary, periodBudget, periodMonth, shiftPeriod } from '@/engine';
 import { addMonthKey, addMonths, compareDates, MONTHS, monthEnd, monthKey, parseISODate } from '@/lib/dates';
 import { formatMoneyTrim } from '@/lib/money';
 import type { Fils, ISODate, PlanInput } from '@/types';
@@ -164,5 +164,42 @@ export const debtPayoffChart: ChartDef = {
   },
 };
 
+const PERIOD_SPANS = [
+  { key: '3M', label: '3', spoken: 'last 3 budget periods', pastSpoken: 'last 3 budget periods' },
+  { key: '6M', label: '6', spoken: 'last 6 budget periods', pastSpoken: 'last 6 budget periods' },
+] as const;
+
+export const budgetHistoryChart: ChartDef = {
+  id: 'budget-history',
+  title: 'Budget history',
+  description: 'Your budget and what you spent in it, for each of the last 6 budget periods.',
+  pro: true,
+  style: 'bars',
+  tones: { budget: 'accent', spent: 'warning' },
+  defaultRange: '6M',
+  emptyMessage: 'Set a budget on the Budget tab and this chart shows each period: what you planned and what you spent.',
+  ranges: PERIOD_SPANS,
+  overlays: ['zero'],
+  build: (input, range, today) => {
+    const n = range === '3M' ? 3 : 6;
+    const now = budgetPeriodFor(today, input);
+    const periods = Array.from({ length: n }, (_, i) => shiftPeriod(now, i - (n - 1), input)).map((p) => periodBudget(input, today, p));
+    if (periods.every((pb) => pb.categories.length === 0)) return [];
+    const point = (pb: (typeof periods)[number], value: Fils): SeriesPoint => ({
+      date: pb.period.end,
+      balance: value,
+      title: monthTitle(periodMonth(pb.period)),
+      lines: [{ label: pb.left < 0 ? 'Over' : 'Left', amount: pb.left }],
+      monthly: true,
+      kind: compareDates(pb.period.end, today) < 0 ? 'actual' : 'forecast',
+    });
+    const spentOf = (pb: (typeof periods)[number]) => pb.categories.reduce((s, c) => s + c.spent, 0);
+    return [
+      { id: 'budget', label: 'Budget', points: periods.map((pb) => point(pb, pb.categories.reduce((s, c) => s + c.available, 0))) },
+      { id: 'spent', label: 'Spent', points: periods.map((pb) => point(pb, spentOf(pb))) },
+    ];
+  },
+};
+
 /** The charts added to Home through Edit Home, in the order the gallery offers them. */
-export const ADDED_CHARTS = [incomeVsSpendingChart, debtPayoffChart, savingsRateChart] as const;
+export const ADDED_CHARTS = [incomeVsSpendingChart, debtPayoffChart, savingsRateChart, budgetHistoryChart] as const;
