@@ -26,6 +26,12 @@ Need help or want to report a problem? Email jokester-fidgety97@bravealias.com. 
 
 **Importing a card statement.** On the review screen, choose the card under "Into". Purchases go on the card, refunds lower it, and the payment to the card closes its balance. If you later import the bank statement, the same card payment is recognised and not counted twice.
 
+**How does the budget work?** Open the Budget tab and tap Set up my budget. A budget runs from payday to the day before the next payday (or by calendar month, in Settings, Money). Each category shows what is left and a tick for today: a bar behind the tick is on track. Bills you already planned (rent, loans, cheques) fill in by themselves, so you only set the categories you spend on day to day.
+
+**What does Left to plan mean?** Your income for the period minus bills, budgets and goals. At zero, every dirham has a job. It is a target, not a rule.
+
+**How do savings goals work?** A goal is money you put aside for a big cost, such as school fees or the rent cheque. Add to goal does not move money: it stays in your account, and Safe to spend no longer counts it as free. Free users can keep 2 goals; Pro has no limit.
+
 **Pro.** Pro is a one-time purchase, not a subscription. Use Restore purchases in the app on a new phone with the same store account.
 
 See the [privacy policy](privacy-policy.md) for details.

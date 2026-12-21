@@ -5,6 +5,7 @@ Notes for the lead (not part of the store text):
 - Status 2026-11-24: the Pro one-time purchase is built (milestone 4, T14: Google Play Billing and StoreKit through the free expo-iap library; product `com.shefoo.moneyplanner.pro`). Create that product in Play Console (managed product, one-time) and App Store Connect (non-consumable) before testers can buy it; until then the Pro screen says Pro isn't on sale yet.
 - The descriptions, Data safety, privacy label and privacy policy already cover the purchase (it goes straight to the store; no other server).
 - Contact: the support alias is in privacy-policy.md and support.md (public on purpose). Privacy policy URL for the consoles: https://shefoo0.github.io/Financial-Tracker/privacy/moneyplanner/ (live once GitHub Pages is on: Settings → Pages → main, /docs).
+- Status 2026-12-21: budgeting (B1–B4: payday budget, Budget tab, Home card, quick add, alerts, notes, goals; Pro budget extras) added to both descriptions, the subtitle, promotional text, short description, review notes and release notes. No new data or permissions: Data safety and the privacy label are unchanged.
 - Features in the text that are still open on the PROGRESS.md release bar (bill reminders with lead time, faster entry with recent chips, optional category limits, import): remove any that are not built when you submit.
 - Not claimed anywhere: bank connection, advice, loans, a Pro price (set in the store consoles).
 
@@ -14,7 +15,7 @@ Money Planner
 
 ## App Store subtitle
 
-Bills, forecast and cash flow
+Budget, bills and forecast
 
 ## App Store keywords
 
@@ -22,7 +23,7 @@ budget,bills,planner,forecast,cash flow,expense,tracker,due,reminder,AED,loan,ch
 
 ## App Store promotional text
 
-See where your money will be in the coming months. Bills, salary, loans, cards and cheques in one forecast. No account, no ads, no bank link. Data stays on your phone.
+A payday budget and a forecast of your money. Bills, salary, loans, cards and cheques in one place. No account, no ads, no bank link. Data stays on your phone.
 
 ## App Store description
 
@@ -40,8 +41,16 @@ PLAN YOUR MONEY
 - Recurring income and costs: monthly (a day or the last day), weekly, every 2 weeks, every N weeks or months, yearly
 - Skip one payment, move it, change its amount or mark it paid, without touching the rest
 - One-time items in a month view you can swipe through
-- Categories you can rename, plus an optional monthly limit per category
+- Categories you can rename
 - Fast entry with recent items and your last category
+
+BUDGET FROM PAYDAY TO PAYDAY
+- A budget for each category, payday to payday or by calendar month
+- A ring and bars show what is left and if you are on track for today
+- Left to plan: income minus bills, budgets and goals
+- Add a cost in two taps and see what is left in its budget, with Undo
+- Alerts at 80% and when a category goes over, and a note for each period
+- Savings goals for school fees, the rent cheque, Eid or an emergency fund, with the amount to set aside each month
 
 ACCOUNTS AND CARDS
 - Your balance is the total of your bank and cash accounts; tap it to see each one
@@ -72,10 +81,11 @@ PRIVATE BY DESIGN
 - Export your data to a spreadsheet (CSV)
 
 PRO: ONE-TIME PURCHASE
-Planning, forecast, debts, cheques, alerts, profiles, lock and backups are free. Pro is a single purchase, not a subscription:
+Planning, forecast, budgets, 2 savings goals, debts, cheques, alerts, profiles, lock and backups are free. Pro is a single purchase, not a subscription:
 - Charts on Home, and quarterly and yearly reports: income, spending, saved, savings rate, cash flow, debts and key figures compared with earlier periods, with a PDF you can share
 - Statement import from CSV, Excel, OFX, PDF, photos and shared text. Reading happens on your phone and the files never leave it
 - Several bank and cash accounts, the account of each item and a default account, and statements imported straight into an account or onto a card
+- Budget extras: suggestions from your last 3 months, carry-over, your own groups, unlimited goals, budget vs actual in reports and a budget history chart
 
 Made with the UAE in mind: AED by default, cheques, card instalments and monthly salary. Money Planner is a tracking tool and does not give financial advice. It is not a bank, does not lend money and does not hold your money.
 
@@ -85,7 +95,7 @@ Money Planner: Bills Forecast
 
 ## Google Play short description
 
-See where your money will be. Bills, salary, cheques and loans. Offline, no ads.
+Payday budget and a forecast of your money. Bills, cheques, loans. No ads.
 
 ## Google Play full description
 
@@ -103,8 +113,16 @@ PLAN YOUR MONEY
 • Recurring income and costs: monthly (a chosen day or the last day), weekly, every 2 weeks, every N weeks or months, yearly
 • Skip one payment, move it, change its amount or mark it paid, without changing the rest
 • One-time items in a month view you can swipe through
-• Categories you can rename, plus an optional monthly limit for each
+• Categories you can rename
 • Fast entry with recent items and your last category
+
+BUDGET FROM PAYDAY TO PAYDAY
+• A budget for each category, payday to payday or by calendar month
+• A ring and bars show what is left and if you are on track for today
+• Left to plan: income minus bills, budgets and goals
+• Add a cost in two taps and see what is left in its budget, with Undo
+• Alerts at 80% and when a category goes over, and a note for each period
+• Savings goals for school fees, the rent cheque, Eid or an emergency fund, with the amount to set aside each month
 
 ACCOUNTS AND CARDS
 • Your balance is the total of your bank and cash accounts; tap it to see each one
@@ -136,10 +154,11 @@ PRIVATE BY DESIGN
 • Export to a spreadsheet (CSV)
 
 PRO: ONE-TIME PURCHASE
-The planner is free to use: forecast, debts, cheques, alerts, profiles, lock and backups. Pro is paid once. It is not a subscription.
+The planner is free to use: forecast, budgets, 2 savings goals, debts, cheques, alerts, profiles, lock and backups. Pro is paid once. It is not a subscription.
 • Charts on Home, and quarterly and yearly reports: income, spending, saved, savings rate, cash flow, debts and key figures compared with earlier periods, with a shareable PDF
 • Statement import from CSV, Excel, OFX, PDF, photos and shared text, read on your phone. The files never leave it
 • Several bank and cash accounts, the account of each item and a default account, and statements imported straight into an account or onto a card
+• Budget extras: suggestions from your last 3 months, carry-over, your own groups, unlimited goals, budget vs actual in reports and a budget history chart
 
 Built with the UAE in mind: AED by default, post-dated cheques, card instalments and a monthly salary.
 
@@ -202,16 +221,17 @@ Claim only what works across common tasks (verify on a device during the closed 
 
 ## App review notes (both stores)
 
-No login or account: everything works offline on the device. Pro is a one-time, non-consumable in-app purchase (product com.shefoo.moneyplanner.pro), not a subscription. Open it from any "Unlock Pro" button (for example Home → a chart's Unlock Pro, or Plan → Import statements); the Pro screen has the buy button and "Restore purchase". Pro unlocks charts and reports, statement import and more bank accounts; everything else is free. The app is a personal tracking tool: it does not lend money, move money, connect to banks or give financial advice.
+No login or account: everything works offline on the device. Pro is a one-time, non-consumable in-app purchase (product com.shefoo.moneyplanner.pro), not a subscription. Open it from any "Unlock Pro" button (for example Home → a chart's Unlock Pro, or Plan → Import statements); the Pro screen has the buy button and "Restore purchase". Pro unlocks charts and reports, statement import, more bank accounts and budget extras (suggestions, carry-over, own groups, more than 2 goals, budget vs actual, budget history chart); budgets and everything else are free. The app is a personal tracking tool: it does not lend money, move money, connect to banks or give financial advice.
 - Captions, audio descriptions: not applicable (no video or audio).
 
 ## Release notes
 
 First closed test, version 1.0.0:
-- Set up in three steps: salary, payday and balance.
+- Set up in three steps.
 - Forecast for 60 days and 24 months, safe to spend until payday.
-- Bills, one-time items, loans, cards, instalments and cheques.
+- Payday budget with pace, quick add with Undo, alerts and savings goals.
+- Bills, loans, cards, instalments and cheques.
 - Bank and cash accounts, card purchases, moving money.
-- Reminders, alerts, PIN lock, profiles, backups and CSV export.
-- Charts, reports, statement import and several accounts are Pro: a one-time purchase, with Restore.
+- Reminders, PIN lock, profiles, backups and CSV export.
+- Charts, reports, import, accounts and budget extras are Pro: one-time, with Restore.
 Tell us what is slow or confusing.

@@ -76,5 +76,25 @@ name: Screenshots of the main screens
     point: "50%,8%"
 - assertNotVisible:
     id: quick-cost
+# Goals (B4): from the Budget tab's Savings & goals card.
+- scrollUntilVisible:
+    element:
+      id: budget-goals-start
+    direction: DOWN
+- tapOn:
+    id: budget-goals-start
+- assertVisible:
+    id: goals-screen
+- takeScreenshot: shots/05d-goals
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - back
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn: "Budget"
 - tapOn: "Settings"
 - takeScreenshot: shots/06-settings
