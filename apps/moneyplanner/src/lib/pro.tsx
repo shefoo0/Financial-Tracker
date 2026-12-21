@@ -1,4 +1,4 @@
-// Pro unlock (milestone 4): a one-time purchase from the phone's store (src/lib/store.ts). Hardened against casual
+// Pro unlock (milestone 4; plans in P5): a monthly or yearly subscription, or a one-time lifetime purchase, from the phone's store (src/lib/store.ts). Hardened against casual
 // cracking without a server: the phone keeps the store's own SIGNED purchase (not a yes/no flag) and checks the
 // signature at every launch (verify.ts), so a copied or edited setting doesn't unlock Pro. Whenever the store answers
 // (at start and each time the app comes back to the front) its answer wins: a refund or a shared purchase from another
@@ -10,7 +10,7 @@ import * as SecureStore from 'expo-secure-store';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AppState, Platform } from 'react-native';
 
-import type { BuyOutcome, ProProof, ProStore } from './purchases';
+import type { BuyOutcome, PlanOffer, ProPlan, ProProof, ProStore } from './purchases';
 import { store as phoneStore } from './store';
 import { verifyProof } from './verify';
 
@@ -52,13 +52,13 @@ export interface ProState {
   loading: boolean;
   /** Whether the store can be reached for a purchase (false on the web build or without a store). */
   available: boolean;
-  /** The price as the store shows it, once known. */
-  price: string | null;
+  /** The plans the store sells (monthly, yearly, lifetime, in that order), with prices as the store shows them. */
+  plans: PlanOffer[];
   /** A purchase or restore is under way. */
   busy: boolean;
   /** The last purchase or restore result in words, for the Pro screen; null when there's nothing to say. */
   message: string | null;
-  buy(): Promise<void>;
+  buy(plan: ProPlan): Promise<void>;
   restore(): Promise<boolean>;
 }
 
@@ -66,7 +66,7 @@ const noStore: ProState = {
   isPro: false,
   loading: false,
   available: false,
-  price: null,
+  plans: [],
   busy: false,
   message: null,
   buy: async () => {},
@@ -89,7 +89,7 @@ export function ProProvider({
   const [isPro, setPro] = useState(preview);
   const [loading, setLoading] = useState(!preview);
   const [available, setAvailable] = useState(false);
-  const [price, setPrice] = useState<string | null>(null);
+  const [plans, setPlans] = useState<PlanOffer[]>([]);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const alive = useRef(true);
@@ -131,7 +131,7 @@ export function ProProvider({
         else if (outcome === 'error') setMessage(text ?? 'The purchase did not go through. Please try again.');
         else setMessage(null);
       });
-      store.price().then((p) => alive.current && setPrice(p), () => {});
+      store.products().then((p) => alive.current && setPlans(p), () => {});
       // The store is the truth when it answers: a refunded purchase locks Pro again; no answer keeps the signed proof.
       void recheck();
     })();
@@ -147,11 +147,11 @@ export function ProProvider({
     };
   }, [preview, store, verify, apply, recheck]);
 
-  const buy = useCallback(async () => {
+  const buy = useCallback(async (plan: ProPlan) => {
     setMessage(null);
     setBusy(true);
     try {
-      await store.buy();
+      await store.buy(plan);
     } catch {
       setBusy(false);
       setMessage('The store could not start the purchase. Nothing was charged. Please try again.');
@@ -174,8 +174,8 @@ export function ProProvider({
   }, [store, apply]);
 
   const value = useMemo<ProState>(
-    () => ({ isPro, loading, available: available && !preview, price, busy, message, buy, restore }),
-    [isPro, loading, available, preview, price, busy, message, buy, restore],
+    () => ({ isPro, loading, available: available && !preview, plans, busy, message, buy, restore }),
+    [isPro, loading, available, preview, plans, busy, message, buy, restore],
   );
   return <ProContext.Provider value={value}>{children}</ProContext.Provider>;
 }

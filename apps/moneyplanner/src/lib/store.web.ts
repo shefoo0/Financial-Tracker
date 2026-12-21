@@ -3,7 +3,7 @@ import type { ProStore } from './purchases';
 
 export const store: ProStore = {
   connect: async () => false,
-  price: async () => null,
+  products: async () => [],
   owned: async () => null,
   buy: async () => {},
   restore: async () => null,

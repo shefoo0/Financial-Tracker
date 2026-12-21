@@ -7,15 +7,21 @@ import { p256, p384 } from '@noble/curves/nist.js';
 import { sha1 } from '@noble/hashes/legacy.js';
 import { sha256, sha384 } from '@noble/hashes/sha2.js';
 
-import { PRO_PRODUCT_ID } from './purchases';
+import { isProProduct, isProSubscription } from './purchases';
 
 export const APP_ID = 'com.shefoo.moneyplanner';
 
 /** SHA-256 of Apple Root CA - G3 (https://www.apple.com/certificateauthority/). */
 export const APPLE_ROOT_G3_SHA256 = '63343abfb89a6a03ebb57e9b3f5fa7be7c4f5c756f3017b3a8c488c3653e9179';
 
-/** What the phone keeps as proof of Pro: the store's own signed purchase. */
-export type ProProof = { kind: 'google'; data: string; signature: string } | { kind: 'apple'; jws: string };
+/**
+ * What the phone keeps as proof of Pro: the store's own signed purchase. Google signs no end date for a subscription,
+ * so `checkedAt` records when the store last confirmed it (an offline phone keeps Pro for SUBSCRIPTION_GRACE_MS after).
+ */
+export type ProProof = { kind: 'google'; data: string; signature: string; checkedAt?: number } | { kind: 'apple'; jws: string };
+
+/** How long a Google subscription keeps Pro on a phone that can't reach the store (7 days). */
+export const SUBSCRIPTION_GRACE_MS = 7 * 24 * 60 * 60 * 1000;
 
 // ---- bytes ----
 
@@ -212,7 +218,7 @@ export function verifyGoogle(data: string, signature: string, playPublicKeyB64: 
   if (!rsaSha1Verify(utf8(data), b64ToBytes(signature), b64ToBytes(playPublicKeyB64))) return false;
   try {
     const p = JSON.parse(data) as { packageName?: string; productId?: string; productIds?: string[]; purchaseState?: number };
-    const product = p.productId === PRO_PRODUCT_ID || (p.productIds ?? []).includes(PRO_PRODUCT_ID);
+    const product = isProProduct(p.productId) || (p.productIds ?? []).some(isProProduct);
     return p.packageName === APP_ID && product && (p.purchaseState ?? 0) === 0;
   } catch {
     return false;
@@ -236,17 +242,33 @@ export function verifyApple(jws: string, now: Date = new Date(), rootSha256 = AP
     if (leaf.key.curve !== OID.p256) return false;
     const ok = p256.verify(b64ToBytes(s), utf8(`${h}.${p}`), leaf.key.key, { prehash: true, format: 'compact', lowS: false });
     if (!ok) return false;
-    const t = b64urlJson(p) as { bundleId?: string; productId?: string; revocationDate?: number };
-    return t.bundleId === APP_ID && t.productId === PRO_PRODUCT_ID && t.revocationDate == null;
+    const t = b64urlJson(p) as { bundleId?: string; productId?: string; revocationDate?: number; expiresDate?: number };
+    // A subscription is Pro until the end date Apple signed (a day of grace for a renewal not yet fetched).
+    const active = t.expiresDate == null ? !isProSubscription(t.productId) : now.getTime() <= t.expiresDate + 24 * 60 * 60 * 1000;
+    return t.bundleId === APP_ID && isProProduct(t.productId) && t.revocationDate == null && active;
   } catch {
     return false;
+  }
+}
+
+function googleProduct(data: string): string | null {
+  try {
+    const p = JSON.parse(data) as { productId?: string; productIds?: string[] };
+    return p.productId ?? p.productIds?.[0] ?? null;
+  } catch {
+    return null;
   }
 }
 
 /** Whether a stored or fresh proof unlocks Pro. */
 export function verifyProof(proof: ProProof | null | undefined, playPublicKeyB64: string | null | undefined, now: Date = new Date()): boolean {
   if (!proof) return false;
-  if (proof.kind === 'google') return verifyGoogle(proof.data, proof.signature, playPublicKeyB64);
+  if (proof.kind === 'google') {
+    if (!verifyGoogle(proof.data, proof.signature, playPublicKeyB64)) return false;
+    // A subscription needs a recent word from the store (Google signs no end date); lifetime never runs out.
+    if (isProSubscription(googleProduct(proof.data))) return proof.checkedAt != null && now.getTime() - proof.checkedAt <= SUBSCRIPTION_GRACE_MS && proof.checkedAt <= now.getTime() + 60_000;
+    return true;
+  }
   if (proof.kind === 'apple') return verifyApple(proof.jws, now);
   return false;
 }

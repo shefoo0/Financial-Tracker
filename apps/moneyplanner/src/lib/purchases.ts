@@ -2,8 +2,34 @@
 // The store itself is `store.ts` (Google Play Billing / StoreKit through the free, open-source expo-iap; no server, no
 // account, no API key) and `store.web.ts` (no store on the web build).
 
-/** The one Pro product: a non-consumable "managed product" in Play Console and a non-consumable in App Store Connect. */
+/**
+ * Pro is sold three ways (developer, 2026-12-21): monthly and yearly auto-renewing subscriptions (yearly with a 3-day
+ * free trial, set in the store consoles) and a lifetime one-time purchase. Lifetime keeps the first product id: a
+ * non-consumable "managed product" in Play Console and a non-consumable in App Store Connect. The two subscriptions are
+ * subscription products in Play Console (one base plan each) and auto-renewable subscriptions in one App Store group.
+ */
 export const PRO_PRODUCT_ID = 'com.shefoo.moneyplanner.pro';
+export const PRO_MONTHLY_ID = 'com.shefoo.moneyplanner.pro.monthly';
+export const PRO_YEARLY_ID = 'com.shefoo.moneyplanner.pro.yearly';
+export const PRO_SUBSCRIPTION_IDS = [PRO_MONTHLY_ID, PRO_YEARLY_ID] as const;
+export const PRO_PRODUCT_IDS = [PRO_PRODUCT_ID, PRO_MONTHLY_ID, PRO_YEARLY_ID] as const;
+
+export type ProPlan = 'monthly' | 'yearly' | 'lifetime';
+export const PRO_PLAN_IDS: Record<ProPlan, string> = { monthly: PRO_MONTHLY_ID, yearly: PRO_YEARLY_ID, lifetime: PRO_PRODUCT_ID };
+
+export const isProProduct = (id: string | null | undefined): boolean => !!id && (PRO_PRODUCT_IDS as readonly string[]).includes(id);
+export const isProSubscription = (id: string | null | undefined): boolean => !!id && (PRO_SUBSCRIPTION_IDS as readonly string[]).includes(id);
+
+/** A plan as the store sells it in this country, for the Pro screen. */
+export interface PlanOffer {
+  plan: ProPlan;
+  /** "AED 109.99", as the store shows it. */
+  price: string;
+  /** "AED 9.17 a month" for yearly, when the store gives a number to work it out from. */
+  perMonth: string | null;
+  /** Free days before the first charge (yearly: 3), or null. */
+  trialDays: number | null;
+}
 
 /** A purchase as the store reports it (only what the app reads). */
 export interface StorePurchase {
@@ -13,7 +39,7 @@ export interface StorePurchase {
 
 /** Whether these purchases include Pro, paid for (a pending payment, e.g. cash at a shop, does not unlock yet). */
 export const ownsPro = (purchases: readonly StorePurchase[]): boolean =>
-  purchases.some((p) => p.productId === PRO_PRODUCT_ID && p.purchaseState === 'purchased');
+  purchases.some((p) => isProProduct(p.productId) && p.purchaseState === 'purchased');
 
 /** What a purchase attempt ended with, for the Pro screen. */
 export type BuyOutcome = 'purchased' | 'pending' | 'cancelled' | 'error';
@@ -25,15 +51,15 @@ import type { ProProof } from './verify';
 export interface ProStore {
   /** False when there is no store (web, a simulator without one, a build not from the store). */
   connect(): Promise<boolean>;
-  /** The price as the store shows it ("AED 39.99"), or null when the product can't be found. */
-  price(): Promise<string | null>;
+  /** The plans on sale with their prices, in the order monthly, yearly, lifetime; empty when none can be found. */
+  products(): Promise<PlanOffer[]>;
   /**
    * The signed Pro purchase of this store account, or null when it owns none (also finishes a paid purchase that
    * wasn't finished yet). Throws when the store can't be asked.
    */
   owned(): Promise<ProProof | null>;
-  /** Starts the store's purchase sheet; the result comes to `listen`. */
-  buy(): Promise<void>;
+  /** Starts the store's purchase sheet for a plan (yearly with its free trial when offered); the result comes to `listen`. */
+  buy(plan: ProPlan): Promise<void>;
   /** Asks the store again (after reinstalling or on a new phone); the signed Pro purchase, or null. */
   restore(): Promise<ProProof | null>;
   /** Purchase results (a paid one carries its signed proof); returns a function that stops listening. */
