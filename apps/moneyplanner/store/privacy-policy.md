@@ -1,6 +1,6 @@
 # Money Planner privacy policy
 
-Last updated: 23 November 2026
+Last updated: 21 December 2026
 
 Money Planner ("the app") is a personal money planner. This page explains what the app does with your information. In short: your data stays on your phone.
 
@@ -10,7 +10,7 @@ Nothing. The app has no account, no sign-up, no ads, no analytics and no crash r
 
 ## What the app stores on your phone
 
-Everything you enter, in a database inside the app on your phone: profile names, your accounts and their balances, income, bills, one-time items, categories, loans, cards, instalment plans, cheques, payment history and settings. Each profile has its own separate data.
+Everything you enter, in a database inside the app on your phone: profile names, your accounts and their balances, income, bills, one-time items, categories, budgets and budget groups, savings goals and the amounts you set aside for them, notes you write for a budget period, loans, cards, instalment plans, cheques, payment history and settings (including which budget alerts you turned off). Each profile has its own separate data.
 
 When you import a statement, the app keeps the rows you choose to import, a short record of the import (file name, date and number of rows), and, so the next statement from the same source is quicker, its column layout, the account or card it belongs to, and the category choices you asked it to remember.
 
