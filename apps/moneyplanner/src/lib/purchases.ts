@@ -18,19 +18,26 @@ export const ownsPro = (purchases: readonly StorePurchase[]): boolean =>
 /** What a purchase attempt ended with, for the Pro screen. */
 export type BuyOutcome = 'purchased' | 'pending' | 'cancelled' | 'error';
 
+/** The store's own signed purchase, kept on the phone as proof of Pro (see verify.ts). */
+export type { ProProof } from './verify';
+import type { ProProof } from './verify';
+
 export interface ProStore {
   /** False when there is no store (web, a simulator without one, a build not from the store). */
   connect(): Promise<boolean>;
   /** The price as the store shows it ("AED 39.99"), or null when the product can't be found. */
   price(): Promise<string | null>;
-  /** Whether this store account owns Pro (also finishes a paid purchase that wasn't finished yet). */
-  owned(): Promise<boolean>;
+  /**
+   * The signed Pro purchase of this store account, or null when it owns none (also finishes a paid purchase that
+   * wasn't finished yet). Throws when the store can't be asked.
+   */
+  owned(): Promise<ProProof | null>;
   /** Starts the store's purchase sheet; the result comes to `listen`. */
   buy(): Promise<void>;
-  /** Asks the store again (after reinstalling or on a new phone); true when Pro is owned. */
-  restore(): Promise<boolean>;
-  /** Purchase results; returns a function that stops listening. */
-  listen(onResult: (outcome: BuyOutcome, message?: string) => void): () => void;
+  /** Asks the store again (after reinstalling or on a new phone); the signed Pro purchase, or null. */
+  restore(): Promise<ProProof | null>;
+  /** Purchase results (a paid one carries its signed proof); returns a function that stops listening. */
+  listen(onResult: (outcome: BuyOutcome, message?: string, proof?: ProProof | null) => void): () => void;
   disconnect(): Promise<void>;
 }
 

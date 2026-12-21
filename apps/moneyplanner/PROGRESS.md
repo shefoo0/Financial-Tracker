@@ -109,6 +109,13 @@ Legend: `[ ]` to do · `[~]` in progress · `[x]` done
     - Final runs on a091095 (pre-flight passed first): android.yml run 50815078927 PASSED (Pro preview, debug key; APK `moneyplanner-1.0.0-1-android`, expires 2027-01-04; all 11 flows passed, 01 and 06 after emulator drop-outs on retry); ios-simulator.yml run 50815083044 PASSED (reused Expo build ec649077 from run 50802551103; all 11 flows + the screenshot flow incl. 05b budget, 05c quick add, 05d goals). Expo iOS builds used this milestone: 2 (ff38969f, ec649077)
   - [ ] Developer tests the budget on the phone (APK from run 50815078927)
 
+- [x] Pro changes and hardening (2026-12-21, developer request)
+  - Free/Pro: one free statement import (then Pro; remembered per phone, used up only by a saved import); goal account link free; "Last period" suggestion free (3-month average stays Pro); four Pro balance-card styles (Midnight, Rose, Desert, Lagoon); the Pro screen lists Budget extras, Charts and reports, Import, Accounts, Card styles
+  - Pro check hardened without a server (src/lib/verify.ts): the phone keeps the store's SIGNED purchase and verifies it at each launch — Google Play: RSA-SHA1 over the purchase JSON with the app's licensing key (app.json extra.playLicenseKey, still to add from Play Console), package and product checked, purchaseState 0; Apple: StoreKit 2 JWS (ES256), x5c chain to Apple Root CA - G3 (SHA-256 pinned), Apple's leaf/intermediate markers, validity dates, bundle and product, not revoked. Crypto: @noble/curves + @noble/hashes (audited, MIT, pure JS); RSA via BigInt. The old "1" flag is ignored. Re-checked with the store at start and whenever the app returns to the front (a refund or another account's purchase locks Pro). R8 shrinking/obfuscation is on for release builds (Expo template default). A patched app can still bypass it; only a server stops that
+  - Tests: verify (real RSA and ECDSA signatures and a generated 3-certificate chain), Pro provider (forged/edited/unsigned refused, offline keeps a valid proof), free import, Pro styles, last period
+  - [ ] Developer: Play Console licensing key into app.json before release
+  - Queued: widgets (expo-widgets, Android + iOS), then ads for free users removed by Pro (AdMob; developer creates the account), Pro pricing options (one-time vs subscription)
+
 ## Release bar: beat the competition (developer, 2026-11-22)
 Ship only when every row is done. Source: ideas/2026-11-21-similar-modular-finance-forecast.md (competitor complaints).
 - [x] No paywall to try it: free core works fully; Pro is one-time (M4) — never block first use.

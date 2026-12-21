@@ -1,24 +1,47 @@
-// Pro unlock (milestone 4): a one-time purchase from the phone's store (src/lib/store.ts), remembered on the phone so
-// Pro works offline, checked with the store at start (a refund takes it away), and restorable after a reinstall.
-// Test builds made with EXPO_PUBLIC_PRO_PREVIEW=1 are always Pro, so Pro screens can be tried before a purchase exists.
+// Pro unlock (milestone 4): a one-time purchase from the phone's store (src/lib/store.ts). Hardened against casual
+// cracking without a server: the phone keeps the store's own SIGNED purchase (not a yes/no flag) and checks the
+// signature at every launch (verify.ts), so a copied or edited setting doesn't unlock Pro. Whenever the store answers
+// (at start and each time the app comes back to the front) its answer wins: a refund or a shared purchase from another
+// store account locks Pro again. Offline, the last signed proof keeps Pro working.
+// Test builds made with EXPO_PUBLIC_PRO_PREVIEW=1 are always Pro, so Pro screens can be tried before a purchase exists
+// (android.yml refuses pro_preview for release builds).
+import Constants from 'expo-constants';
 import * as SecureStore from 'expo-secure-store';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Platform } from 'react-native';
+import { AppState, Platform } from 'react-native';
 
-import type { BuyOutcome, ProStore } from './purchases';
+import type { BuyOutcome, ProProof, ProStore } from './purchases';
 import { store as phoneStore } from './store';
+import { verifyProof } from './verify';
 
 export function isProPreviewBuild(): boolean {
   return process.env.EXPO_PUBLIC_PRO_PREVIEW === '1';
 }
 
-/** Where the unlock is remembered (per phone, for every profile). */
-export const PRO_CACHE_KEY = 'moneyplanner.pro.v1';
+/**
+ * The app's Google Play licensing public key (Play Console > Monetize > Licensing), set in app.json under
+ * expo.extra.playLicenseKey. It is public, not a secret. Without it no Android purchase verifies (Pro stays locked).
+ */
+export const playLicenseKey = (): string | null => {
+  const k = (Constants.expoConfig?.extra as { playLicenseKey?: unknown } | undefined)?.playLicenseKey;
+  return typeof k === 'string' && k.length > 100 ? k : null;
+};
+
+/** Where the signed proof is kept (per phone, for every profile). v1 was a plain flag and is no longer trusted. */
+export const PRO_CACHE_KEY = 'moneyplanner.pro.v2';
 const cache = {
-  get: async () => (Platform.OS === 'web' ? null : SecureStore.getItemAsync(PRO_CACHE_KEY).catch(() => null)),
-  set: async (on: boolean) => {
+  get: async (): Promise<ProProof | null> => {
+    if (Platform.OS === 'web') return null;
+    const raw = await SecureStore.getItemAsync(PRO_CACHE_KEY).catch(() => null);
+    try {
+      return raw ? (JSON.parse(raw) as ProProof) : null;
+    } catch {
+      return null;
+    }
+  },
+  set: async (proof: ProProof | null) => {
     if (Platform.OS === 'web') return;
-    await (on ? SecureStore.setItemAsync(PRO_CACHE_KEY, '1') : SecureStore.deleteItemAsync(PRO_CACHE_KEY)).catch(() => {});
+    await (proof ? SecureStore.setItemAsync(PRO_CACHE_KEY, JSON.stringify(proof)) : SecureStore.deleteItemAsync(PRO_CACHE_KEY)).catch(() => {});
   },
 };
 
@@ -52,7 +75,16 @@ const noStore: ProState = {
 
 const ProContext = createContext<ProState | null>(null);
 
-export function ProProvider({ children, store = phoneStore }: { children: ReactNode; store?: ProStore }) {
+export function ProProvider({
+  children,
+  store = phoneStore,
+  verify = (proof) => verifyProof(proof, playLicenseKey()),
+}: {
+  children: ReactNode;
+  store?: ProStore;
+  /** Checks a signed proof (tests pass their own). */
+  verify?: (proof: ProProof | null) => boolean;
+}) {
   const preview = isProPreviewBuild();
   const [isPro, setPro] = useState(preview);
   const [loading, setLoading] = useState(!preview);
@@ -62,41 +94,58 @@ export function ProProvider({ children, store = phoneStore }: { children: ReactN
   const [message, setMessage] = useState<string | null>(null);
   const alive = useRef(true);
 
-  const unlock = useCallback((on: boolean) => {
-    if (!alive.current) return;
-    setPro(on);
-    void cache.set(on);
-  }, []);
+  /** Pro follows a proof only when its signature checks out; null (the store owns none) locks Pro. */
+  const apply = useCallback(
+    (proof: ProProof | null): boolean => {
+      const ok = !!proof && verify(proof);
+      if (!alive.current) return ok;
+      setPro(ok);
+      void cache.set(ok ? proof : null);
+      return ok;
+    },
+    [verify],
+  );
+  /** Asks the store; no answer (offline) keeps what the signed proof says. */
+  const recheck = useCallback(() => store.owned().then(apply, () => {}), [store, apply]);
 
   useEffect(() => {
     alive.current = true;
     if (preview) return;
     let stop = () => {};
     (async () => {
-      if ((await cache.get()) === '1' && alive.current) setPro(true);
+      const saved = await cache.get();
+      if (saved && verify(saved) && alive.current) setPro(true);
       if (alive.current) setLoading(false);
       if (!(await store.connect()) || !alive.current) return;
       setAvailable(true);
-      stop = store.listen((outcome: BuyOutcome, text?: string) => {
+      stop = store.listen((outcome: BuyOutcome, text?: string, proof?: ProProof | null) => {
         if (!alive.current) return;
         setBusy(false);
         if (outcome === 'purchased') {
-          unlock(true);
-          setMessage('Pro is unlocked. Thank you!');
+          // A fresh purchase carries its signed proof; "already owned" asks the store for it.
+          const done = (ok: boolean) =>
+            alive.current && setMessage(ok ? 'Pro is unlocked. Thank you!' : 'The store did not confirm the purchase. Tap "Restore purchase" to try again.');
+          if (proof) done(apply(proof));
+          else store.owned().then((p) => done(apply(p)), () => done(false));
         } else if (outcome === 'pending') setMessage('The payment is pending. Pro unlocks when the store confirms it.');
         else if (outcome === 'error') setMessage(text ?? 'The purchase did not go through. Please try again.');
         else setMessage(null);
       });
       store.price().then((p) => alive.current && setPrice(p), () => {});
-      // The store is the truth when it answers: a refunded purchase locks Pro again; no answer keeps what we remembered.
-      store.owned().then(unlock, () => {});
+      // The store is the truth when it answers: a refunded purchase locks Pro again; no answer keeps the signed proof.
+      void recheck();
     })();
+    // Ask again each time the app comes back to the front (a refund, or a purchase shared from another account).
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state === 'active' && !preview) void recheck();
+    });
     return () => {
       alive.current = false;
+      sub.remove();
       stop();
       void store.disconnect();
     };
-  }, [preview, store, unlock]);
+  }, [preview, store, verify, apply, recheck]);
 
   const buy = useCallback(async () => {
     setMessage(null);
@@ -113,8 +162,7 @@ export function ProProvider({ children, store = phoneStore }: { children: ReactN
     setMessage(null);
     setBusy(true);
     try {
-      const owned = await store.restore();
-      if (owned) unlock(true);
+      const owned = apply(await store.restore());
       setMessage(owned ? 'Pro is restored. Thank you!' : 'No Pro purchase was found for this store account.');
       return owned;
     } catch {
@@ -123,7 +171,7 @@ export function ProProvider({ children, store = phoneStore }: { children: ReactN
     } finally {
       if (alive.current) setBusy(false);
     }
-  }, [store, unlock]);
+  }, [store, apply]);
 
   const value = useMemo<ProState>(
     () => ({ isPro, loading, available: available && !preview, price, busy, message, buy, restore }),

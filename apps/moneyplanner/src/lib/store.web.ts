@@ -4,9 +4,9 @@ import type { ProStore } from './purchases';
 export const store: ProStore = {
   connect: async () => false,
   price: async () => null,
-  owned: async () => false,
+  owned: async () => null,
   buy: async () => {},
-  restore: async () => false,
+  restore: async () => null,
   listen: () => () => {},
   disconnect: async () => {},
 };

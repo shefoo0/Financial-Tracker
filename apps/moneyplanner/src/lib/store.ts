@@ -13,7 +13,7 @@ import {
   type Purchase,
 } from 'expo-iap';
 
-import { ownsPro, PRO_PRODUCT_ID, storeErrorMessage, type ProStore } from './purchases';
+import { PRO_PRODUCT_ID, storeErrorMessage, type ProProof, type ProStore } from './purchases';
 
 const isPro = (p: Purchase) => p.productId === PRO_PRODUCT_ID;
 
@@ -24,10 +24,23 @@ async function finish(p: Purchase) {
   await finishTransaction({ purchase: p, isConsumable: false });
 }
 
-async function ownedNow(): Promise<boolean> {
+/** The store's signed purchase data: Google's purchase JSON and signature, or Apple's signed transaction (JWS). */
+export function proofOf(p: Purchase): ProProof | null {
+  if (!isPro(p) || p.purchaseState !== 'purchased') return null;
+  const a = p as { dataAndroid?: string | null; signatureAndroid?: string | null; purchaseToken?: string | null; platform?: string };
+  if (a.dataAndroid && a.signatureAndroid) return { kind: 'google', data: a.dataAndroid, signature: a.signatureAndroid };
+  if (a.purchaseToken && a.purchaseToken.split('.').length === 3) return { kind: 'apple', jws: a.purchaseToken };
+  return null;
+}
+
+async function ownedNow(): Promise<ProProof | null> {
   const purchases = await getAvailablePurchases();
   for (const p of purchases) await finish(p).catch(() => {});
-  return ownsPro(purchases);
+  for (const p of purchases) {
+    const proof = proofOf(p);
+    if (proof) return proof;
+  }
+  return null;
 }
 
 export const store: ProStore = {
@@ -54,12 +67,16 @@ export const store: ProStore = {
   listen(onResult) {
     const ok = purchaseUpdatedListener((p) => {
       if (!isPro(p)) return;
-      if (p.purchaseState === 'purchased') finish(p).then(() => onResult('purchased'), () => onResult('purchased'));
+      if (p.purchaseState === 'purchased') {
+        const proof = proofOf(p);
+        finish(p).then(() => onResult('purchased', undefined, proof), () => onResult('purchased', undefined, proof));
+      }
       else if (p.purchaseState === 'pending') onResult('pending');
     });
     const bad = purchaseErrorListener((e) => {
       if (e.code === 'user-cancelled') onResult('cancelled');
-      else if (e.code === 'already-owned') onResult('purchased');
+      // Already owned: the provider asks the store for the signed purchase (a restore).
+      else if (e.code === 'already-owned') onResult('purchased', undefined, null);
       else onResult('error', storeErrorMessage(e.code));
     });
     return () => {
