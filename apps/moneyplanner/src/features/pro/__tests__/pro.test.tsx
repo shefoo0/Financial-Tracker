@@ -1,10 +1,10 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import * as SecureStore from 'expo-secure-store';
 
-import ProScreen from '@/app/pro';
+import ProScreen, { buyLabel, finePrint } from '@/app/pro';
 import { PRO_CACHE_KEY, ProProvider } from '@/lib/pro';
 import { renderWithRepo } from '../../../../test-support/render';
-import { ownsPro, PRO_PRODUCT_ID, storeErrorMessage, type BuyOutcome, type ProProof, type ProStore } from '@/lib/purchases';
+import { ownsPro, PRO_MONTHLY_ID, PRO_PRODUCT_ID, storeErrorMessage, yearlySaving, type BuyOutcome, type PlanOffer, type ProProof, type ProStore } from '@/lib/purchases';
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 jest.mock('expo-router', () => require('../../../../test-support/expo-router-mock'));
@@ -22,19 +22,28 @@ const cacheMap = (SecureStore as unknown as { __map: Map<string, string> }).__ma
 
 /** A signed purchase the test checker accepts, and a forged one it refuses (verify.test covers real signatures). */
 const GOOD: ProProof = { kind: 'google', data: 'signed-pro', signature: 'by-google' };
+const MONTHLY: ProProof = { kind: 'google', data: JSON.stringify({ productId: PRO_MONTHLY_ID }), signature: 'by-google' };
 const FORGED: ProProof = { kind: 'google', data: 'signed-pro', signature: 'forged' };
 const verify = (p: ProProof | null) => !!p && p.kind === 'google' && p.signature === 'by-google';
 const saved = () => JSON.parse(cacheMap.get(PRO_CACHE_KEY) ?? 'null');
 
-/** A store we control: what it owns, its price, and a way to send purchase results. */
-function fakeStore(over: Partial<ProStore> & { owns?: boolean } = {}) {
+/** The three plans as a UAE store would sell them. */
+const PLANS: PlanOffer[] = [
+  { plan: 'monthly', price: 'AED 14.99', amount: 14.99, perMonth: null, trialDays: null },
+  { plan: 'yearly', price: 'AED 109.99', amount: 109.99, perMonth: 'AED 9.17 a month', trialDays: 3 },
+  { plan: 'lifetime', price: 'AED 219.99', amount: 219.99, perMonth: null, trialDays: null },
+];
+
+/** A store we control: what it owns, its plans, and a way to send purchase results. */
+function fakeStore(over: Partial<ProStore> & { owns?: boolean | ProProof } = {}) {
+  const owned = over.owns === true ? GOOD : over.owns || null;
   let emit: (o: BuyOutcome, m?: string, proof?: ProProof | null) => void = () => {};
   const s: ProStore & { emit: (o: BuyOutcome, m?: string, proof?: ProProof | null) => Promise<void> } = {
     connect: jest.fn(async () => true),
-    price: jest.fn(async () => 'AED 39.99'),
-    owned: jest.fn(async () => (over.owns ? GOOD : null)),
+    products: jest.fn(async () => PLANS),
+    owned: jest.fn(async () => owned),
     buy: jest.fn(async () => {}),
-    restore: jest.fn(async () => (over.owns ? GOOD : null)),
+    restore: jest.fn(async () => owned),
     listen: jest.fn((cb) => {
       emit = cb;
       return () => {};
@@ -66,14 +75,25 @@ describe('owning Pro', () => {
   });
 });
 
+describe('plan words', () => {
+  it('work out the yearly saving and say how each plan is charged', () => {
+    expect(yearlySaving(PLANS)).toBe(39);
+    expect(yearlySaving([PLANS[1]])).toBeNull();
+    expect(yearlySaving([{ ...PLANS[0], amount: null }, PLANS[1]])).toBeNull();
+    expect(buyLabel(PLANS[1])).toBe('Start free trial');
+    expect(buyLabel({ ...PLANS[1], trialDays: null })).toBe('Subscribe for AED 109.99 a year');
+    expect(finePrint(PLANS[0], 'the App Store')).toMatch(/^AED 14\.99 a month\. Renews automatically until you cancel in the App Store/);
+  });
+});
+
 describe('Pro screen', () => {
-  it('shows what Pro adds and the store price; buying unlocks Pro and remembers it on the phone', async () => {
+  it('shows what Pro adds and the store prices; buying unlocks Pro and remembers it on the phone', async () => {
     const store = fakeStore();
     await show(store);
-    expect(await screen.findByText('Unlock Pro for AED 39.99')).toBeTruthy();
-    expect(screen.getByText('✓ Statement import')).toBeTruthy();
+    expect(await screen.findByText('Start free trial')).toBeTruthy();
+    expect(screen.getByText('Statement import')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('pro-buy'));
-    expect(store.buy).toHaveBeenCalled();
+    expect(store.buy).toHaveBeenCalledWith('yearly');
     await store.emit('purchased', undefined, GOOD);
     expect(await screen.findByText('Pro is unlocked')).toBeTruthy();
     expect(screen.queryByTestId('pro-buy')).toBeNull();
@@ -91,7 +111,7 @@ describe('Pro screen', () => {
     expect(screen.getByText(/Could not reach the store/)).toBeTruthy();
     await store.emit('pending');
     expect(screen.getByText(/pending/)).toBeTruthy();
-    expect(screen.getByText('Money Planner Pro')).toBeTruthy();
+    expect(screen.getByText('Plan better. No ads.')).toBeTruthy();
   });
 
   it('restore unlocks Pro when the store account owns it, and says so when it does not', async () => {
@@ -110,7 +130,7 @@ describe('Pro screen', () => {
   it('locks again after a refund (the store answers that Pro is not owned)', async () => {
     cacheMap.set(PRO_CACHE_KEY, JSON.stringify(GOOD));
     await show(fakeStore({ owns: false }));
-    await waitFor(() => expect(screen.getByText('Money Planner Pro')).toBeTruthy());
+    await waitFor(() => expect(screen.getByText('Plan better. No ads.')).toBeTruthy());
     await waitFor(() => expect(cacheMap.has(PRO_CACHE_KEY)).toBe(false));
   });
 
@@ -148,6 +168,44 @@ describe('Pro screen', () => {
     await screen.findByText('Pro is unlocked');
     await store.emit('purchased', undefined, null);
     expect(store.owned).toHaveBeenCalledTimes(2);
+  });
+
+  it('plan picker: yearly is chosen first with its trial and saving; monthly and lifetime change the button and terms', async () => {
+    const store = fakeStore();
+    await show(store);
+    await screen.findByTestId('pro-plans');
+    expect(screen.getByTestId('pro-plan-yearly').props.accessibilityState).toMatchObject({ selected: true });
+    expect(screen.getByText('SAVE 39%')).toBeTruthy();
+    expect(screen.getByText('3 days free, then yearly')).toBeTruthy();
+    expect(screen.getByTestId('pro-fine-print')).toHaveTextContent(/^3 days free, then AED 109\.99 a year\. Renews automatically until you cancel in (the App Store|Google Play)/);
+    await fireEvent.press(screen.getByTestId('pro-plan-monthly'));
+    expect(screen.getByTestId('pro-plan-monthly').props.accessibilityState).toMatchObject({ selected: true });
+    expect(screen.getByTestId('pro-plan-yearly').props.accessibilityState).toMatchObject({ selected: false });
+    expect(screen.getByText('Subscribe for AED 14.99 a month')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('pro-buy'));
+    expect(store.buy).toHaveBeenLastCalledWith('monthly');
+    await fireEvent.press(screen.getByTestId('pro-plan-lifetime'));
+    expect(screen.getByText('Buy for AED 219.99')).toBeTruthy();
+    expect(screen.getByTestId('pro-fine-print')).toHaveTextContent(/Not a subscription: nothing renews/);
+    expect(screen.getByTestId('pro-restore')).toBeTruthy();
+    expect(screen.getByTestId('pro-terms')).toBeTruthy();
+    expect(screen.getByTestId('pro-privacy')).toBeTruthy();
+  });
+
+  it('a subscriber sees the plan and a way to manage it; lifetime has nothing to manage', async () => {
+    await show(fakeStore({ owns: MONTHLY }));
+    expect(await screen.findByTestId('pro-manage')).toBeTruthy();
+    expect(screen.getByTestId('pro-plan-on')).toHaveTextContent(/monthly plan/);
+    expect(screen.queryByTestId('pro-buy')).toBeNull();
+    cacheMap.clear();
+    await show(fakeStore({ owns: true }));
+    expect((await screen.findAllByText('Pro is unlocked')).length).toBeGreaterThan(0);
+  });
+
+  it('without prices yet the buy button waits instead of buying blind', async () => {
+    await show(fakeStore({ products: jest.fn(async () => []) }));
+    expect(await screen.findByTestId('pro-prices-loading')).toBeTruthy();
+    expect(screen.getByTestId('pro-buy').props.accessibilityState).toMatchObject({ disabled: true });
   });
 
   it('without a store (web, not from a store) there is no dead buy button', async () => {

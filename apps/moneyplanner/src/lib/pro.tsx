@@ -10,9 +10,9 @@ import * as SecureStore from 'expo-secure-store';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AppState, Platform } from 'react-native';
 
-import type { BuyOutcome, PlanOffer, ProPlan, ProProof, ProStore } from './purchases';
+import { PRO_PLAN_IDS, type BuyOutcome, type PlanOffer, type ProPlan, type ProProof, type ProStore } from './purchases';
 import { store as phoneStore } from './store';
-import { verifyProof } from './verify';
+import { proofProduct, verifyProof } from './verify';
 
 export function isProPreviewBuild(): boolean {
   return process.env.EXPO_PUBLIC_PRO_PREVIEW === '1';
@@ -52,6 +52,8 @@ export interface ProState {
   loading: boolean;
   /** Whether the store can be reached for a purchase (false on the web build or without a store). */
   available: boolean;
+  /** Which plan unlocked Pro (null when locked, or in a preview build). */
+  plan: ProPlan | null;
   /** The plans the store sells (monthly, yearly, lifetime, in that order), with prices as the store shows them. */
   plans: PlanOffer[];
   /** A purchase or restore is under way. */
@@ -66,11 +68,18 @@ const noStore: ProState = {
   isPro: false,
   loading: false,
   available: false,
+  plan: null,
   plans: [],
   busy: false,
   message: null,
   buy: async () => {},
   restore: async () => false,
+};
+
+/** The plan a proof is for. */
+export const planOf = (proof: ProProof | null): ProPlan | null => {
+  const id = proofProduct(proof);
+  return (Object.keys(PRO_PLAN_IDS) as ProPlan[]).find((k) => PRO_PLAN_IDS[k] === id) ?? null;
 };
 
 const ProContext = createContext<ProState | null>(null);
@@ -89,6 +98,7 @@ export function ProProvider({
   const [isPro, setPro] = useState(preview);
   const [loading, setLoading] = useState(!preview);
   const [available, setAvailable] = useState(false);
+  const [plan, setPlan] = useState<ProPlan | null>(null);
   const [plans, setPlans] = useState<PlanOffer[]>([]);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
@@ -100,6 +110,7 @@ export function ProProvider({
       const ok = !!proof && verify(proof);
       if (!alive.current) return ok;
       setPro(ok);
+      setPlan(ok ? planOf(proof) : null);
       void cache.set(ok ? proof : null);
       return ok;
     },
@@ -114,7 +125,10 @@ export function ProProvider({
     let stop = () => {};
     (async () => {
       const saved = await cache.get();
-      if (saved && verify(saved) && alive.current) setPro(true);
+      if (saved && verify(saved) && alive.current) {
+        setPro(true);
+        setPlan(planOf(saved));
+      }
       if (alive.current) setLoading(false);
       if (!(await store.connect()) || !alive.current) return;
       setAvailable(true);
@@ -174,8 +188,8 @@ export function ProProvider({
   }, [store, apply]);
 
   const value = useMemo<ProState>(
-    () => ({ isPro, loading, available: available && !preview, plans, busy, message, buy, restore }),
-    [isPro, loading, available, preview, plans, busy, message, buy, restore],
+    () => ({ isPro, loading, available: available && !preview, plan, plans, busy, message, buy, restore }),
+    [isPro, loading, available, preview, plan, plans, busy, message, buy, restore],
   );
   return <ProContext.Provider value={value}>{children}</ProContext.Provider>;
 }

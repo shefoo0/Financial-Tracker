@@ -93,6 +93,7 @@ export const store: ProStore = {
       out.push({
         plan,
         price: p.displayPrice,
+        amount: typeof p.price === 'number' ? p.price : null,
         perMonth: plan === 'yearly' && typeof p.price === 'number' ? `${p.currency} ${(p.price / 12).toFixed(2)} a month` : null,
         trialDays: plan === 'lifetime' ? null : trialDays(offers),
       });

@@ -163,9 +163,14 @@ Guide the developer through appstoreconnect.apple.com:
 
 ### 9. In-app purchases (only if the app sells something)
 
-The product IDs are constants in `src/lib/purchases.ts`. Guide the developer to:
-- create the same products in both consoles (Play Console → Monetize; App Store Connect → In-App Purchases or Subscriptions);
-- create a free RevenueCat account (free until an app earns $2,500 a month), connect both stores, and put its public SDK keys into the constants in `purchases.ts`. These public keys are meant to ship in the app; they aren't secrets.
+The product IDs are constants in `src/lib/purchases.ts` (the apps use the free, open-source expo-iap: no server, no account, no API key). Guide the developer to create the same products in both consoles, with the same ids and prices set per country. Purchases need the Paid Apps Agreement (App Store Connect → Business) and a Google Payments merchant profile (Play Console → Monetize → Payments profile); both are free paperwork.
+
+- **One-time unlock** (e.g. Money Planner lifetime `com.shefoo.moneyplanner.pro`): Play Console → Monetize → Products → **In-app products** → Create (managed product); App Store Connect → the app → **In-App Purchases** → **Non-Consumable**.
+- **Subscriptions** (e.g. `…pro.monthly` and `…pro.yearly`): Play Console → Monetize → Products → **Subscriptions** → one subscription per id, each with one auto-renewing **base plan** (monthly: 1 month; yearly: 1 year). App Store Connect → **Subscriptions** → one **subscription group** (e.g. "Pro") holding both, yearly ranked above monthly so switching counts as an upgrade.
+- **Free trial** (Money Planner: 3 days on yearly). Play Console: on the yearly base plan, **Add offer** → eligibility "New customer acquisition" (never had this subscription) → phase **Free trial, 3 days**; activate it. The app buys the trial offer when Google returns one, else the base plan. App Store Connect: the yearly subscription → **Subscription Prices** → **Introductory Offers** → **Free**, 3 days, all countries. Both stores take the card at the start and charge automatically when the trial ends unless the user cancels; the Pro screen states this.
+- **Review information for subscriptions:** each App Store subscription needs a display name, description and a review screenshot of the Pro screen (from `.maestro-screens` or `scripts/screenshots.mjs`); add the subscriptions to the version before submitting it, or Apple can't review them. The App Store description or the EULA field needs a Terms of Use link (Apple's standard EULA: https://www.apple.com/legal/internet-services/itunes/dev/stdeula/) and the privacy policy URL.
+- **Android purchase check:** copy the licensing public key (Play Console → Monetize → Monetization setup → Licensing; public, not a secret) into `app.json` `expo.extra.playLicenseKey`, or Pro can't unlock in Android store builds.
+- **Test buying before release:** Play Console → Setup → **License testing** → add the testers' Google accounts (their test purchases and trials are free and renew every few minutes); iOS: App Store Connect → Users and Access → **Sandbox** testers, used on the iPhone simulator run or TestFlight.
 
 Then rebuild and re-upload, after running `node scripts/bump-version.mjs apps/<slug> build`.
 

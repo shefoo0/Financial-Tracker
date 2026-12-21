@@ -4,8 +4,8 @@
 /* global describe, it, expect, Buffer, require */
 const crypto = require('crypto');
 
-import { PRO_PRODUCT_ID } from '@/lib/purchases';
-import { APP_ID, APPLE_ROOT_G3_SHA256, rsaSha1Verify, verifyApple, verifyGoogle, verifyProof } from '@/lib/verify';
+import { PRO_MONTHLY_ID, PRO_PRODUCT_ID, PRO_YEARLY_ID } from '@/lib/purchases';
+import { APP_ID, APPLE_ROOT_G3_SHA256, proofProduct, rsaSha1Verify, SUBSCRIPTION_GRACE_MS, verifyApple, verifyGoogle, verifyProof } from '@/lib/verify';
 
 const b64 = (b) => Buffer.from(b).toString('base64');
 const b64url = (b) => Buffer.from(b).toString('base64').replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_');
@@ -36,6 +36,24 @@ describe('Google Play signed purchase', () => {
     expect(verifyGoogle(data, sig, null)).toBe(false);
     expect(verifyGoogle(data, '', key)).toBe(false);
     expect(rsaSha1Verify(Buffer.from(data), Buffer.from('nonsense'), Buffer.from('nonsense'))).toBe(false);
+  });
+
+  it('a subscription needs the store to have confirmed it within 7 days; lifetime never runs out', () => {
+    const now = new Date('2026-12-21T12:00:00Z');
+    const t = now.getTime();
+    for (const productId of [PRO_MONTHLY_ID, PRO_YEARLY_ID]) {
+      const data = purchase({ productId });
+      const proof = (checkedAt) => ({ kind: 'google', data, signature: sign(data), checkedAt });
+      expect(proofProduct(proof(t))).toBe(productId);
+      expect(verifyProof(proof(t), key, now)).toBe(true);
+      expect(verifyProof(proof(t - SUBSCRIPTION_GRACE_MS + 60_000), key, now)).toBe(true);
+      expect(verifyProof(proof(t - SUBSCRIPTION_GRACE_MS - 60_000), key, now)).toBe(false);
+      expect(verifyProof(proof(undefined), key, now)).toBe(false);
+      // A checked time set in the future (an edited clock or setting) doesn't stretch the grace.
+      expect(verifyProof(proof(t + 60 * 60 * 1000), key, now)).toBe(false);
+    }
+    const data = purchase();
+    expect(verifyProof({ kind: 'google', data, signature: sign(data) }, key, new Date('2040-01-01T00:00:00Z'))).toBe(true);
   });
 });
 
@@ -111,6 +129,20 @@ describe('Apple StoreKit 2 signed transaction', () => {
     expect(verifyApple(jws({ ...pro, bundleId: 'com.other' }), now, rootHash)).toBe(false);
     expect(verifyApple(jws({ ...pro, revocationDate: 1 }), now, rootHash)).toBe(false);
     expect(verifyApple('not.a.jws', now, rootHash)).toBe(false);
+  });
+
+  it('a subscription is Pro until the end date Apple signed, plus a day of grace', () => {
+    const t = now.getTime();
+    const day = 24 * 60 * 60 * 1000;
+    for (const productId of [PRO_MONTHLY_ID, PRO_YEARLY_ID]) {
+      const sub = { ...pro, productId };
+      expect(verifyApple(jws({ ...sub, expiresDate: t + 30 * day }), now, rootHash)).toBe(true);
+      expect(verifyApple(jws({ ...sub, expiresDate: t - day / 2 }), now, rootHash)).toBe(true);
+      expect(verifyApple(jws({ ...sub, expiresDate: t - 2 * day }), now, rootHash)).toBe(false);
+      // A subscription with no end date is not trusted.
+      expect(verifyApple(jws(sub), now, rootHash)).toBe(false);
+      expect(proofProduct({ kind: 'apple', jws: jws(sub) })).toBe(productId);
+    }
   });
 
   it('refuses a leaf without Apple\'s receipt-signing marker', () => {

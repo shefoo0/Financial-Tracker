@@ -39,7 +39,7 @@ If you choose biometric unlock, your phone's operating system checks your finger
 
 ## Purchases
 
-The Pro unlock is a one-time purchase handled by Google Play or the App Store, directly, with no other company in between. They process your payment under their own policies. The app does not see your payment details; it only asks the store whether Pro was bought on your store account (also when you use Restore purchases).
+Pro (a monthly or yearly subscription, or a one-time lifetime purchase) is handled by Google Play or the App Store, directly, with no other company in between. They process your payment under their own policies. The app does not see your payment details; it only asks the store whether your store account has Pro (also when you use Restore purchases).
 
 ## Sharing
 

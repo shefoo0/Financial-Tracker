@@ -32,6 +32,6 @@ Need help or want to report a problem? Email jokester-fidgety97@bravealias.com. 
 
 **How do savings goals work?** A goal is money you put aside for a big cost, such as school fees or the rent cheque. Add to goal does not move money: it stays in your account, and Safe to spend no longer counts it as free. Free users can keep 2 goals; Pro has no limit.
 
-**Pro.** Pro is a one-time purchase, not a subscription. Use Restore purchases in the app on a new phone with the same store account.
+**Pro.** Pro is monthly, yearly (the first 3 days free) or a one-time lifetime purchase. Subscriptions renew until you cancel them in Google Play (Payments & subscriptions) or the App Store (Settings > your name > Subscriptions); the Pro screen has a Manage subscription button. Cancel at least 24 hours before the trial or period ends to avoid the next charge. Use Restore purchase in the app on a new phone with the same store account.
 
 See the [privacy policy](privacy-policy.md) for details.

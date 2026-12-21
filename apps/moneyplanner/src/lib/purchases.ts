@@ -25,10 +25,21 @@ export interface PlanOffer {
   plan: ProPlan;
   /** "AED 109.99", as the store shows it. */
   price: string;
+  /** The price as a number (109.99), when the store gives one; used to work out "Save 37%". */
+  amount: number | null;
   /** "AED 9.17 a month" for yearly, when the store gives a number to work it out from. */
   perMonth: string | null;
   /** Free days before the first charge (yearly: 3), or null. */
   trialDays: number | null;
+}
+
+/** How much yearly saves against 12 months of monthly, in whole percent ("Save 37%"), or null when it can't be told. */
+export function yearlySaving(plans: readonly PlanOffer[]): number | null {
+  const m = plans.find((p) => p.plan === 'monthly')?.amount;
+  const y = plans.find((p) => p.plan === 'yearly')?.amount;
+  if (!m || !y || m <= 0) return null;
+  const pct = Math.round((1 - y / (m * 12)) * 100);
+  return pct > 0 ? pct : null;
 }
 
 /** A purchase as the store reports it (only what the app reads). */

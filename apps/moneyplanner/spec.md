@@ -13,7 +13,7 @@ Salaried UAE residents who run their money in a spreadsheet: a setup list of rec
 - **Users ask for exactly this:** "0% installment options (3/6/10 mos) with auto-generated entries and editable bill dates" (Money Lover); credit limit, outstanding and available balance (Money Manager).
 - **Top complaints to avoid:** paywalls and subscriptions, ads, bank sync failing in the Gulf, updates wiping data, rigid recurring schedules, poor OCR.
 
-**Positioning:** private, offline, no account, no ads, one-time unlock, never loses data, built for UAE money patterns.
+**Positioning:** private, offline, no account, no ads in Pro, Pro monthly, yearly or lifetime, never loses data, built for UAE money patterns.
 
 ## Modules
 
@@ -85,9 +85,9 @@ Currency label (AED), salary amount and payday, current bank balance, a "buffer"
 - **Backup and restore** to a file (export via the share sheet, restore via the file picker, with the backup checked before it replaces anything), **CSV export** of transactions, **biometric/PIN lock** (`expo-local-authentication`), and delete all data.
 - About screen: the "tracking only, not financial advice" note, and the privacy policy link.
 
-### 11. Pro unlock (one-time purchase)
+### 11. Pro unlock (subscription or lifetime)
 - Free core: up to 10 recurring items, 2 debts, 2 cheques and 2 statement imports per month; everything else is included.
-- Pro (one-time, about AED 29-49, set in the store consoles; final price is the developer's call): no limits. No ads, ever, and no subscription.
+- Pro (developer, 2026-12-21): monthly $3.99 (≈ AED 14.99), yearly $29.99 (≈ AED 109.99, "Save" badge, the default choice, 3-day free trial) or lifetime $59.99 (≈ AED 219.99, one-time); prices are set in the store consoles. No limits, and no ads (ads for free users are planned, P4).
 - Purchases (decided 2026-11-24: free only, no RevenueCat): Google Play Billing and StoreKit through the free, open-source `expo-iap` (MIT), behind `src/lib/purchases.ts` (product `com.shefoo.moneyplanner.pro`, a non-consumable) and `src/lib/store.ts`. No server and no API key: the unlock is remembered on the phone, checked with the store at start (a refund locks Pro again) and restorable with "Restore purchase" on the Pro screen (`/pro`), which every "Unlock Pro" button opens. Without a store (web build, a build not from a store, or before the product exists) the Pro screen says so instead of showing a dead button. Pro preview test builds stay unlocked.
 
 ### 12. Look, appearance and profiles (2026 redesign, during milestone 1)
@@ -107,7 +107,7 @@ Company-style reports for a person, so they can track how they're doing and see 
 - **Highlights:** up to 5 factual lines, e.g. "Dining rose 32% vs Q2 (+AED 840)", "Car loan: 9 payments left".
 - **Year in review** (yearly report): the 4 quarters side by side and the best and worst month.
 - **Where:** a Reports card on Home → list of periods → report screen; **PDF** save/share with `expo-print` + `expo-sharing` (free).
-- **Pro only** (developer's decision): everything in Reports needs the one-time Pro unlock. Free users see a Reports card that opens a **sample report** built from demo numbers (clearly labelled "Sample"), so they can see what they get before buying — never their own figures.
+- **Pro only** (developer's decision): everything in Reports needs Pro. Free users see a Reports card that opens a **sample report** built from demo numbers (clearly labelled "Sample"), so they can see what they get before buying — never their own figures.
 - Reports use the data in the app (plan + recorded items); after statement import (milestone 3) they reflect real transactions.
 
 ### Simplification decisions (developer, 2026-11-22) — these override older text above

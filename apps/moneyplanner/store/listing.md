@@ -9,6 +9,7 @@ Notes for the lead (not part of the store text):
 - Status 2026-12-21: budgeting (B1–B4: payday budget, Budget tab, Home card, quick add, alerts, notes, goals; Pro budget extras) added to both descriptions, the subtitle, promotional text, short description, review notes and release notes. No new data or permissions: Data safety and the privacy label are unchanged.
 - Features in the text that are still open on the PROGRESS.md release bar (bill reminders with lead time, faster entry with recent chips, optional category limits, import): remove any that are not built when you submit.
 - Not claimed anywhere: bank connection, advice, loans, a Pro price (set in the store consoles).
+- Pro plans (P5, 2026-12-21): monthly `com.shefoo.moneyplanner.pro.monthly` ($3.99 ≈ AED 14.99) and yearly `com.shefoo.moneyplanner.pro.yearly` ($29.99 ≈ AED 109.99, 3-day free trial) auto-renewing subscriptions in one group, plus lifetime `com.shefoo.moneyplanner.pro` ($59.99 ≈ AED 219.99, one-time). The descriptions name the plans but no prices. Subscriptions need a Terms of Use link: the app's Pro screen opens Apple's standard EULA on iPhone; in App Store Connect leave the standard EULA selected and add its link (https://www.apple.com/legal/internet-services/itunes/dev/stdeula/) to the App Store description or the EULA field before submitting.
 
 ## App Store name
 
@@ -80,8 +81,8 @@ PRIVATE BY DESIGN
 - Automatic local backups of the last 7 days, and a backup file you can save wherever you choose
 - Export your data to a spreadsheet (CSV)
 
-PRO: ONE-TIME PURCHASE
-Planning, forecast, budgets, 2 savings goals, debts, cheques, alerts, profiles, lock and backups are free. Pro is a single purchase, not a subscription:
+MONEY PLANNER PRO
+Planning, forecast, budgets, 2 savings goals, debts, cheques, alerts, profiles, lock and backups are free. Get Pro monthly, yearly (3 days free) or once for life:
 - Charts on Home, and quarterly and yearly reports: income, spending, saved, savings rate, cash flow, debts and key figures compared with earlier periods, with a PDF you can share
 - Statement import from CSV, Excel, OFX, PDF, photos and shared text (your first import is free). Reading happens on your phone and the files never leave it
 - Several bank and cash accounts, the account of each item and a default account, and statements imported straight into an account or onto a card
@@ -154,8 +155,8 @@ PRIVATE BY DESIGN
 • Automatic local backups of the last 7 days, and a backup file you can save wherever you like
 • Export to a spreadsheet (CSV)
 
-PRO: ONE-TIME PURCHASE
-The planner is free to use: forecast, budgets, 2 savings goals, debts, cheques, alerts, profiles, lock and backups. Pro is paid once. It is not a subscription.
+MONEY PLANNER PRO
+The planner is free to use: forecast, budgets, 2 savings goals, debts, cheques, alerts, profiles, lock and backups. Pro is monthly, yearly (3 days free) or paid once for life.
 • Charts on Home, and quarterly and yearly reports: income, spending, saved, savings rate, cash flow, debts and key figures compared with earlier periods, with a shareable PDF
 • Statement import from CSV, Excel, OFX, PDF, photos and shared text, read on your phone (first import free). The files never leave it
 • Several bank and cash accounts, the account of each item and a default account, and statements imported straight into an account or onto a card
@@ -185,7 +186,7 @@ Apple's current questionnaire (2025 version), all answers No or None:
 
 ## Google Play content rating (IARC)
 
-Category: All other app types (not a game). Answers: violence No, sexual content No, profanity No, controlled substances No, gambling and simulated gambling No, user-generated content or user interaction No, shares user location No, digital purchases Yes (one-time unlock), web browsing or social features No. Expected result: **IARC 3+ / Everyone** (ESRB Everyone, PEGI 3, USK 0). Target audience: 18 and over (a finance app, not for children); not a Designed for Families app.
+Category: All other app types (not a game). Answers: violence No, sexual content No, profanity No, controlled substances No, gambling and simulated gambling No, user-generated content or user interaction No, shares user location No, digital purchases Yes (Pro subscriptions and a one-time lifetime unlock), web browsing or social features No. Expected result: **IARC 3+ / Everyone** (ESRB Everyone, PEGI 3, USK 0). Target audience: 18 and over (a finance app, not for children); not a Designed for Families app.
 
 ## App Store privacy label
 
@@ -208,7 +209,7 @@ Checked in the code on 2026-11-23: a search for fetch, XMLHttpRequest, WebSocket
 - **Financial features declaration:** Select "Personal finance management" (budgeting and tracking only). Select none of: loans, banking or digital wallet, payments, investment, insurance, buy-now-pay-later provider, cryptocurrency. Answer to "Does your app offer personal loans?": No. The app is not a lender, does not offer credit, does not move money and does not connect to bank accounts. Debts, cards and instalments are only records the user types in. The app does not give financial advice: alert wording states facts only.
 - **App access:** all functionality is available without login; the optional PIN lock is per profile. Reviewers need no credentials.
 - **Ads:** the app contains no ads.
-- **Permissions:** POST_NOTIFICATIONS (reminders and alerts, asked in context after an explanation), RECEIVE_BOOT_COMPLETED (so scheduled reminders survive a restart), USE_BIOMETRIC and USE_FINGERPRINT (optional unlock), CAMERA (only when the user chooses to photograph a statement or receipt to import; asked at that moment), com.android.vending.BILLING (the Pro one-time purchase through Google Play). No SMS, contacts, location or storage permissions. Photos and files are picked with the system picker.
+- **Permissions:** POST_NOTIFICATIONS (reminders and alerts, asked in context after an explanation), RECEIVE_BOOT_COMPLETED (so scheduled reminders survive a restart), USE_BIOMETRIC and USE_FINGERPRINT (optional unlock), CAMERA (only when the user chooses to photograph a statement or receipt to import; asked at that moment), com.android.vending.BILLING (Pro subscriptions and the lifetime purchase through Google Play). No SMS, contacts, location or storage permissions. Photos and files are picked with the system picker.
 - **Government app / health / news declarations:** No.
 
 ## Accessibility features
@@ -224,7 +225,7 @@ Claim only what works across common tasks (verify on a device during the closed 
 
 ## App review notes (both stores)
 
-No login or account: everything works offline on the device. Pro is a one-time, non-consumable in-app purchase (product com.shefoo.moneyplanner.pro), not a subscription. Open it from any "Unlock Pro" button (for example Home → a chart's Unlock Pro, or Plan → Import statements); the Pro screen has the buy button and "Restore purchase". Pro unlocks charts and reports, statement import, more bank accounts and budget extras (suggestions, carry-over, own groups, more than 2 goals, budget vs actual, budget history chart) and four card styles; the first statement import, budgets and everything else are free. The app is a personal tracking tool: it does not lend money, move money, connect to banks or give financial advice.
+No login or account: everything works offline on the device. Pro is sold three ways: auto-renewing subscriptions com.shefoo.moneyplanner.pro.monthly and com.shefoo.moneyplanner.pro.yearly (one subscription group; yearly has a 3-day free trial), and the non-consumable lifetime purchase com.shefoo.moneyplanner.pro. The Pro screen shows each plan's price and renewal terms, with Restore, Terms of Use and Privacy links. Open it from any "Unlock Pro" button (for example Home → a chart's Unlock Pro, or Plan → Import statements); the Pro screen has the buy button and "Restore purchase". Pro unlocks charts and reports, statement import, more bank accounts and budget extras (suggestions, carry-over, own groups, more than 2 goals, budget vs actual, budget history chart) and four card styles; the first statement import, budgets and everything else are free. The app is a personal tracking tool: it does not lend money, move money, connect to banks or give financial advice.
 - Captions, audio descriptions: not applicable (no video or audio).
 
 ## Release notes
@@ -236,5 +237,5 @@ First closed test, version 1.0.0:
 - Bills, loans, cards, instalments and cheques.
 - Bank and cash accounts, card purchases, moving money.
 - Reminders, PIN lock, profiles, backups and CSV export.
-- Charts, reports, import, accounts and budget extras are Pro: one-time, with Restore.
+- Charts, reports, import, accounts and budget extras are Pro: monthly, yearly or lifetime, with Restore.
 Tell us what is slow or confusing.

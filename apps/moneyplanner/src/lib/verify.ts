@@ -251,6 +251,17 @@ export function verifyApple(jws: string, now: Date = new Date(), rootSha256 = AP
   }
 }
 
+/** The product id a proof is for (Apple: read from the signed payload without checking it; use with verifyProof). */
+export function proofProduct(proof: ProProof | null | undefined): string | null {
+  if (!proof) return null;
+  if (proof.kind === 'google') return googleProduct(proof.data);
+  try {
+    return ((b64urlJson(proof.jws.split('.')[1] ?? '') as { productId?: string }).productId ?? null);
+  } catch {
+    return null;
+  }
+}
+
 function googleProduct(data: string): string | null {
   try {
     const p = JSON.parse(data) as { productId?: string; productIds?: string[] };
