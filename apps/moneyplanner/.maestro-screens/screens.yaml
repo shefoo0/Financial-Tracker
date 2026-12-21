@@ -64,8 +64,10 @@ name: Screenshots of the main screens
 - takeScreenshot: shots/05b-budget
 - tapOn:
     id: quick-add
-- assertVisible:
-    id: quick-key-4
+- extendedWaitUntil:
+    visible:
+      id: quick-key-4
+    timeout: 10000
 - tapOn:
     id: quick-key-4
 - tapOn:

@@ -33,6 +33,7 @@ name: Goals
     element:
       id: goal-save
     direction: DOWN
+    visibilityPercentage: 50
 - tapOn:
     id: goal-save
 - assertVisible: ".*a month.*"
@@ -46,6 +47,7 @@ name: Goals
     element:
       id: goal-move-save
     direction: DOWN
+    visibilityPercentage: 50
 - tapOn:
     id: goal-move-save
 - assertVisible:

@@ -25,6 +25,7 @@ name: Budget
     element:
       id: budget-setup-next
     direction: DOWN
+    visibilityPercentage: 50
 - tapOn:
     id: budget-setup-next
 - assertVisible:
@@ -37,6 +38,7 @@ name: Budget
     element:
       id: budget-setup-next
     direction: DOWN
+    visibilityPercentage: 50
 - tapOn:
     id: budget-setup-next
 - assertVisible:
@@ -45,6 +47,7 @@ name: Budget
     element:
       id: budget-setup-next
     direction: DOWN
+    visibilityPercentage: 50
 - tapOn:
     id: budget-setup-next
 - assertVisible:
@@ -62,11 +65,12 @@ name: Budget
     element:
       id: budget-sheet-save
     direction: DOWN
+    visibilityPercentage: 50
 - tapOn:
     id: budget-sheet-save
 - assertVisible:
     id: budget-hero
-- assertVisible: ".*left of 900.*"
+- assertVisible: ".*left of (AED )?900.*"
 # Quick add (B3): number pad, a category chip, Save, then Undo.
 - tapOn:
     id: quick-add
@@ -82,6 +86,7 @@ name: Budget
     element:
       id: quick-cost-save
     direction: DOWN
+    visibilityPercentage: 50
 - tapOn:
     id: quick-cost-save
 - assertVisible:
