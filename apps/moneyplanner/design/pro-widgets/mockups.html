@@ -327,17 +327,17 @@ const plan = (on, name, sub, price, per, save) => `<div class="plan ${on ? 'on' 
 const check = (t) => `<span>${ic('check')}${t}</span>`;
 
 S['pro-screen'] = {
-  title: '4. Pro screen with three plans', note: 'Opens from any lock or "Unlock Pro". A short carousel shows what Pro looks like (swipe), then the three plans with Yearly chosen (best value, "Save 37%"), Monthly and Lifetime ("pay once"). Prices come from the store in the local currency (here UAE). The button names the price and the period; Restore is always there. The 7-day free trial on Yearly is optional (your call).',
+  title: '4. Pro screen with three plans', note: 'Opens from any lock or "Unlock Pro". A short carousel shows what Pro looks like (swipe), then the three plans with Yearly chosen (best value, "Save 37%"), Monthly and Lifetime ("pay once"). Prices come from the store in the local currency (here UAE). The button names the price and the period; Restore is always there. Yearly starts with a 3-day free trial.',
   html: () => `${sb}<div class="in" style="padding-top:4px">
   <div class="row"><div class="btnsq" style="width:34px;height:34px;border-radius:12px">${ic('x','ic" style="width:18px;height:18px')}</div><span class="link" style="font-size:13.5px">Restore</span></div>
   <div class="hero" style="margin-top:8px;padding:16px 18px"><span class="badge">MONEY PLANNER PRO</span><h1 style="font-size:27px">Plan better. No ads.</h1><p>Widgets, budget extras, reports and statement import.</p></div>
   <div class="carousel">${slide('Widgets', 'Safe to spend and your budget on the home screen', artWidgets)}${slide('Budget extras', 'Fill from 3 months, carry over, your own groups', artBudget)}</div>
   <div class="pdots"><i class="on"></i><i></i><i></i><i></i></div>
-  ${plan(true, 'Yearly', '7 days free, then yearly', 'AED 109.99', 'AED 9.17 a month', 'SAVE 37%')}
+  ${plan(true, 'Yearly', '3 days free, then yearly', 'AED 109.99', 'AED 9.17 a month', 'SAVE 37%')}
   ${plan(false, 'Monthly', 'Cancel any time', 'AED 14.99', 'a month', '')}
   ${plan(false, 'Lifetime', 'Pay once, keep it', 'AED 219.99', 'one time', '')}
   <div class="btn" style="margin-top:14px">Start free trial</div>
-  <div class="fine">7 days free, then AED 109.99 a year. Renews until you cancel in Google Play. Cancel any time.</div>
+  <div class="fine">3 days free, then AED 109.99 a year. Renews until you cancel in Google Play. Cancel any time.</div>
   <div class="linkrow"><span>Terms</span><span>Privacy</span></div>
   </div>`,
 };

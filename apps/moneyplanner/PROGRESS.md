@@ -115,6 +115,7 @@ Legend: `[ ]` to do · `[~]` in progress · `[x]` done
   - Tests: verify (real RSA and ECDSA signatures and a generated 3-certificate chain), Pro provider (forged/edited/unsigned refused, offline keeps a valid proof), free import, Pro styles, last period
   - [ ] Developer: Play Console licensing key into app.json before release
   - Pricing decided (developer, 2026-12-21): Pro as monthly $3.99 (≈ AED 14.99), yearly $29.99 (≈ AED 109.99, "save 37%", the default choice) and lifetime $59.99 one-time (≈ AED 219.99, 2 years of yearly). Prices are set in USD in the consoles, which fill in AED; prices live in the store consoles, not the app. To build: subscriptions + lifetime in the purchase code (Google signs no expiry for subscriptions: offline grace of 7 days after the last store check; Apple JWS carries expiresDate), a 3-plan picker on the Pro screen, products and steps in the release guide; optional 7-day yearly trial and launch offer
+  - Look approved (developer, 2026-12-21): widgets and the 3-plan Pro screen (design/pro-widgets/), with a free trial on yearly — changed to 3 days (developer, 2026-12-21); the stores take the payment method at sign-up and charge when the trial ends unless cancelled (set in Play Console / App Store Connect)
   - Queued: widgets (expo-widgets, Android + iOS), Pro plans (above), then ads for free users removed by Pro (AdMob; developer creates the account)
 
 ## Release bar: beat the competition (developer, 2026-11-22)

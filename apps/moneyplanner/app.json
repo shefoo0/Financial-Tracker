@@ -130,7 +130,10 @@
       ],
       "./plugins/with-mlkit-ocr-dependency",
       "./plugins/with-proguard-rules",
-      "expo-iap"
+      "expo-iap",
+      "expo-widgets",
+      "expo-image",
+      "expo-status-bar"
     ],
     "experiments": {
       "typedRoutes": true,
