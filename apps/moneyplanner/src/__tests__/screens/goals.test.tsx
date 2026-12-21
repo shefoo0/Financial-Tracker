@@ -104,6 +104,33 @@ describe('Goals', () => {
     alert.mockRestore();
   });
 
+  it('a free user archives a goal to make room, and brings it back only when there is room', async () => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation((_t, _m, buttons) => buttons?.find((b) => b.text === 'Archive')?.onPress?.());
+    const { repo } = await renderWithRepo(<GoalsScreen />, { settings, goals: [goal(), goal({ id: 'g2', name: 'Rent', kind: 'rent' })] });
+    await fireEvent.press(await screen.findByTestId('goal-open-g1'));
+    await fireEvent.press(screen.getByTestId('goal-archive'));
+    await waitFor(async () => expect((await repo.listGoals()).find((g) => g.id === 'g1')?.archived).toBe(true));
+    expect(await screen.findByTestId('goals-archived')).toBeTruthy();
+    expect(screen.queryByTestId('goal-open-g1')).toBeNull();
+    // Room for one more: a new goal can start without Pro.
+    await fireEvent.press(screen.getByTestId('goals-start-car'));
+    expect(router.push).not.toHaveBeenCalled();
+    await fireEvent.changeText(screen.getByTestId('goal-target'), '2500');
+    await fireEvent.press(screen.getByTestId('goal-save'));
+    await waitFor(async () => expect((await repo.listGoals()).filter((g) => !g.archived)).toHaveLength(2));
+    // Two active again: bringing the archived one back asks for Pro.
+    await fireEvent.press(await screen.findByTestId('goal-restore-g1'));
+    expect(router.push).toHaveBeenCalledWith('/pro');
+    alert.mockRestore();
+  });
+
+  it('brings an archived goal back when there is room', async () => {
+    const { repo } = await renderWithRepo(<GoalsScreen />, { settings, goals: [goal({ archived: true })] });
+    await fireEvent.press(await screen.findByTestId('goal-restore-g1'));
+    await waitFor(async () => expect((await repo.listGoals())[0].archived).toBe(false));
+    expect(await screen.findByTestId('goal-open-g1')).toBeTruthy();
+  });
+
   it('shows the goals on the Budget tab with what they ask this period', async () => {
     await renderWithRepo(<BudgetScreen />, { settings, goals: [goal()] });
     expect(await screen.findByTestId('budget-goals')).toBeTruthy();

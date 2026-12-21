@@ -1,15 +1,16 @@
 // The Budget tab (research/budgeting-plan.md 5.3, design/budget/budget.png): what is left until payday in a ring with
 // a today tick, Left to plan, and the category groups with a pace bar on every budget. ‹ › and swipes move between
-// periods; tapping a category opens its budget sheet.
+// periods; tapping a category opens its budget sheet; a long press moves it up or down in its group.
 import { useRouter } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { AccessibilityInfo, PanResponder, Pressable, StyleSheet, View } from 'react-native';
+import { AccessibilityInfo, Alert, PanResponder, Pressable, StyleSheet, View } from 'react-native';
 
 import { Button, Card, EmptyState, Screen, ScreenHeader, T } from '@/components/ui';
 import { Radius, Spacing } from '@/constants/theme';
-import { usePlanInput } from '@/data/DataProvider';
+import { usePlanInput, useRepoMutation } from '@/data/DataProvider';
 import { budgetPeriodFor, periodBudget, periodStartDay, shiftPeriod, type CategoryBudget, type PeriodBudget } from '@/engine';
 import { CategorySheet, ProBadge } from '@/features/budget/CategorySheet';
+import { moveCategory } from '@/features/budget/groups';
 import { periodLabel } from '@/features/budget/labels';
 import { PeriodNoteCard } from '@/features/budget/PeriodNote';
 import { GoalsCard } from '@/features/goals/GoalsCard';
@@ -37,6 +38,22 @@ function BudgetBody({ input }: { input: PlanInput }) {
   const today = useToday();
   const [offset, setOffset] = useState(0);
   const [open, setOpen] = useState<Category | null>(null);
+  const saveCategories = useRepoMutation(async (r, cats: Category[]) => {
+    for (const cat of cats) await r.upsertCategory(cat);
+  });
+  /** Moves a category one place up (-1) or down (+1) among `order`, the ids of its group as shown. */
+  const move = (order: string[], id: string, dir: -1 | 1) => {
+    const changed = moveCategory(input.categories, order, id, dir);
+    if (changed.length) void saveCategories(changed).catch(() => Alert.alert('Could not move the category', 'Please try again.'));
+  };
+  const askMove = (order: string[], id: string, name: string) => {
+    const i = order.indexOf(id);
+    Alert.alert(`Move ${name}`, undefined, [
+      ...(i > 0 ? [{ text: 'Move up', onPress: () => move(order, id, -1) }] : []),
+      ...(i < order.length - 1 ? [{ text: 'Move down', onPress: () => move(order, id, 1) }] : []),
+      { text: 'Cancel', style: 'cancel' as const },
+    ]);
+  };
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
   const { currency } = input.settings;
   const money = (v: number) => formatMoney(v, currency);
@@ -140,6 +157,10 @@ function BudgetBody({ input }: { input: PlanInput }) {
                       currency={currency}
                       divider={i > 0}
                       onPress={() => setOpen(input.categories.find((x) => x.id === cb.categoryId) ?? null)}
+                      first={i === 0}
+                      last={i === g.categories.length - 1}
+                      onMove={(dir) => move(g.categories.map((x) => x.categoryId), cb.categoryId, dir)}
+                      onLongPress={g.categories.length > 1 ? () => askMove(g.categories.map((x) => x.categoryId), cb.categoryId, cb.name) : undefined}
                     />
                   ))}
               </Card>
@@ -309,6 +330,10 @@ function CategoryRow({
   currency,
   divider,
   onPress,
+  first,
+  last,
+  onMove,
+  onLongPress,
 }: {
   cb: CategoryBudget;
   index: number;
@@ -316,6 +341,11 @@ function CategoryRow({
   currency: string;
   divider: boolean;
   onPress: () => void;
+  first: boolean;
+  last: boolean;
+  onMove: (dir: -1 | 1) => void;
+  /** Offers Move up / Move down (only when the group has more than one category). */
+  onLongPress?: () => void;
 }) {
   const c = useTheme();
   const words = cb.left < 0 ? `${currency} ${formatCompact(-cb.left)} over ${formatCompact(cb.available)}` : `${currency} ${formatCompact(cb.left)} left of ${formatCompact(cb.available)}`;
@@ -329,6 +359,10 @@ function CategoryRow({
       accessibilityRole="button"
       accessibilityLabel={`${cb.name}: ${leftWords(cb.left, cb.available, currency)}, spent ${formatMoney(cb.spent, currency)}. ${PACE_WORDS[cb.status]}.${extra.length ? ' ' + extra.join(', ') + '.' : ''}`}
       accessibilityHint="Opens the budget for this category"
+      accessibilityActions={onLongPress ? [...(first ? [] : [{ name: 'moveUp', label: 'Move up' }]), ...(last ? [] : [{ name: 'moveDown', label: 'Move down' }])] : undefined}
+      onAccessibilityAction={(e) => onMove(e.nativeEvent.actionName === 'moveUp' ? -1 : 1)}
+      onLongPress={onLongPress}
+      delayLongPress={400}
       testID={`budget-cat-${cb.categoryId}`}
       style={({ pressed }) => [styles.catRow, divider && { borderTopColor: c.border, borderTopWidth: StyleSheet.hairlineWidth }, pressed && { opacity: 0.7 }]}>
       <CategoryTile categoryId={cb.categoryId} index={index} />

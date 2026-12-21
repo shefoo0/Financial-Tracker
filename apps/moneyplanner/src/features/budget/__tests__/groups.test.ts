@@ -1,4 +1,5 @@
-import { moveGroup, newGroup, sortGroups, validateGroupName } from '@/features/budget/groups';
+import { moveCategory, moveGroup, newGroup, sortGroups, validateGroupName } from '@/features/budget/groups';
+import type { Category } from '@/types';
 import { DEFAULT_GROUPS } from '@/data/defaults';
 
 describe('own groups', () => {
@@ -22,5 +23,16 @@ describe('own groups', () => {
     expect(moveGroup(DEFAULT_GROUPS, 'bills', -1)).toEqual([]);
     expect(moveGroup(DEFAULT_GROUPS, 'debt', 1)).toEqual([]);
     expect(sortGroups([{ id: 'b', name: 'B', sort: 1 }, { id: 'a', name: 'A', sort: 0 }]).map((g) => g.id)).toEqual(['a', 'b']);
+  });
+
+  it('moves a category one place within its group, reusing the group\'s sort slots', () => {
+    const cat = (id: string, sort: number): Category => ({ id, name: id, kind: 'cost', sort, archived: false });
+    const cats = [cat('a', 2), cat('b', 5), cat('c', 9), cat('other', 3)];
+    expect(moveCategory(cats, ['a', 'b', 'c'], 'c', -1)).toEqual([cat('c', 5), cat('b', 9)]);
+    expect(moveCategory(cats, ['a', 'b', 'c'], 'a', -1)).toEqual([]);
+    expect(moveCategory(cats, ['a', 'b', 'c'], 'c', 1)).toEqual([]);
+    // Equal sorts (old data) become distinct so the new order sticks.
+    const tied = [cat('x', 0), cat('y', 0)];
+    expect(moveCategory(tied, ['x', 'y'], 'y', -1)).toEqual([cat('x', 1)]);
   });
 });

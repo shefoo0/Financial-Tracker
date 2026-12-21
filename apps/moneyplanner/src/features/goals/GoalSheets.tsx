@@ -19,6 +19,7 @@ export function GoalSheet({
   today,
   onSave,
   onDelete,
+  onArchive,
   onClose,
 }: {
   editing: GoalEditing | null;
@@ -26,6 +27,8 @@ export function GoalSheet({
   today: ISODate;
   onSave: (goal: Goal) => Promise<void>;
   onDelete: (goal: Goal) => Promise<void>;
+  /** Takes a goal off the list without losing its history (frees a place under the free limit). */
+  onArchive?: (goal: Goal) => Promise<void>;
   onClose: () => void;
 }) {
   const title = editing?.mode === 'edit' ? editing.goal.name : 'New goal';
@@ -39,6 +42,7 @@ export function GoalSheet({
           today={today}
           onSave={onSave}
           onDelete={onDelete}
+          onArchive={onArchive}
         />
       )}
     </Sheet>
@@ -51,12 +55,14 @@ function GoalForm({
   today,
   onSave,
   onDelete,
+  onArchive,
 }: {
   editing: GoalEditing;
   input: PlanInput;
   today: ISODate;
   onSave: (goal: Goal) => Promise<void>;
   onDelete: (goal: Goal) => Promise<void>;
+  onArchive?: (goal: Goal) => Promise<void>;
 }) {
   const { currency } = input.settings;
   const existing = editing.mode === 'edit' ? editing.goal : undefined;
@@ -114,6 +120,14 @@ function GoalForm({
     ]);
   };
 
+  const archive = () => {
+    if (!existing || !onArchive) return;
+    Alert.alert('Archive this goal?', 'It leaves your list and stops counting in your budget. Its history is kept, and you can bring it back from Archived goals.', [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Archive', onPress: () => void onArchive(existing).catch(() => Alert.alert('Could not archive the goal', 'Please try again.')) },
+    ]);
+  };
+
   return (
     <View style={styles.body}>
       <TextField label="Name" value={name} onChangeText={setName} placeholder="New car, wedding, laptop…" testID="goal-name" />
@@ -142,6 +156,7 @@ function GoalForm({
         </T>
       )}
       <Button label={saving ? 'Saving…' : 'Save goal'} onPress={save} disabled={saving} testID="goal-save" />
+      {existing && onArchive && <Button label="Archive goal" variant="secondary" onPress={archive} accessibilityHint="Takes it off the list and keeps its history" testID="goal-archive" />}
       {existing && <Button label="Delete goal" variant="plain" onPress={remove} testID="goal-delete" />}
     </View>
   );

@@ -2,10 +2,10 @@
 // matters (how much a month), what is saved of the target and the date, and two plain buttons. Ready-made UAE goals
 // start with one tap. Free: 2 goals; Pro: unlimited.
 import { Stack } from 'expo-router';
-import { useCallback, useState } from 'react';
-import { Alert, Pressable, StyleSheet, View } from 'react-native';
+import { useCallback, useEffect, useState } from 'react';
+import { Alert, Animated, Easing, Pressable, StyleSheet, View } from 'react-native';
 
-import { Button, Card, EmptyState, Screen, ScreenHeader, T } from '@/components/ui';
+import { Button, Card, EmptyState, Screen, ScreenHeader, T, useReduceMotion } from '@/components/ui';
 import { withAlpha } from '@/components/ui/internal';
 import { Radius, Spacing } from '@/constants/theme';
 import { usePlanInput, useRepoMutation } from '@/data/DataProvider';
@@ -42,10 +42,13 @@ function GoalsBody({ input }: { input: PlanInput }) {
   const today = useToday();
   const { currency } = input.settings;
   const goals = activeGoals(input.goals);
+  const archived = (input.goals ?? []).filter((g) => g.archived);
   const moves = input.goalMoves ?? [];
   const [editing, setEditing] = useState<GoalEditing | null>(null);
   const [moving, setMoving] = useState<{ goal: Goal; use: boolean } | null>(null);
   const [undo, setUndo] = useState<{ id: string; message: string } | null>(null);
+  /** The goal that just reached a milestone: its ring pulses once (UX polish U3). */
+  const [cheer, setCheer] = useState<{ id: string; n: number } | null>(null);
   const dismissUndo = useCallback(() => setUndo(null), [setUndo]);
 
   const saveGoal = useRepoMutation((r, g: Goal) => r.upsertGoal(g));
@@ -86,6 +89,7 @@ function GoalsBody({ input }: { input: PlanInput }) {
             onOpen={() => setEditing({ mode: 'edit', goal: g })}
             onAdd={() => setMoving({ goal: g, use: false })}
             onUse={() => setMoving({ goal: g, use: true })}
+            cheer={cheer?.id === g.id ? cheer.n : 0}
           />
         ))}
 
@@ -125,6 +129,34 @@ function GoalsBody({ input }: { input: PlanInput }) {
             );
           })}
         </View>
+        {archived.length > 0 && (
+          <View style={{ gap: Spacing.two, marginTop: Spacing.two }} testID="goals-archived">
+            <T variant="heading" accessibilityRole="header">
+              Archived goals
+            </T>
+            {archived.map((g) => {
+              const p = goalProgress(g, moves, today);
+              return (
+                <Card key={g.id} style={styles.archivedRow}>
+                  <IconTile icon={goalIcon(g.kind)} index={goalColor(g.kind)} size={32} />
+                  <View style={styles.flex}>
+                    <T variant="label" numberOfLines={1}>
+                      {g.name}
+                    </T>
+                    <T variant="caption" tone="secondary">{`${formatCompact(Math.max(0, p.saved))} of ${formatCompact(g.target)} · ${p.pct}%`}</T>
+                  </View>
+                  <Button
+                    label="Bring back"
+                    variant="plain"
+                    onPress={() => (canAddGoal(input.goals, isPro) ? void saveGoal({ ...g, archived: false }).catch(() => Alert.alert('Could not bring the goal back', 'Please try again.')) : showPro())}
+                    accessibilityHint={canAddGoal(input.goals, isPro) ? `Puts ${g.name} back on your list` : `You have ${FREE_GOALS} goals, the free limit. Opens Pro.`}
+                    testID={`goal-restore-${g.id}`}
+                  />
+                </Card>
+              );
+            })}
+          </View>
+        )}
         <View style={{ height: 96 }} />
       </Screen>
 
@@ -139,6 +171,10 @@ function GoalsBody({ input }: { input: PlanInput }) {
         }}
         onDelete={async (g) => {
           await deleteGoal(g.id);
+          setEditing(null);
+        }}
+        onArchive={async (g) => {
+          await saveGoal({ ...g, archived: true });
           setEditing(null);
         }}
       />
@@ -156,6 +192,7 @@ function GoalsBody({ input }: { input: PlanInput }) {
           setMoving(null);
           const pct = goalProgress(goal, [...moves, m], today).pct;
           const what = m.amount > 0 ? `${formatMoney(m.amount, currency)} added to ${goal.name}` : `${formatMoney(-m.amount, currency)} used from ${goal.name}`;
+          if (hit) setCheer((x) => ({ id: goal.id, n: (x?.n ?? 0) + 1 }));
           setUndo({ id: m.id, message: hit ? `${what} · ${MILESTONE_WORDS[hit]}` : `${what} · ${pct}% saved` });
         }}
       />
@@ -186,6 +223,7 @@ function GoalCard({
   onOpen,
   onAdd,
   onUse,
+  cheer,
 }: {
   goal: Goal;
   p: GoalProgress;
@@ -193,19 +231,32 @@ function GoalCard({
   onOpen: () => void;
   onAdd: () => void;
   onUse: () => void;
+  /** Changes each time a milestone is reached; 0 = none. */
+  cheer: number;
 }) {
   const c = useTheme();
+  const reduce = useReduceMotion();
+  const [scale] = useState(() => new Animated.Value(1));
+  useEffect(() => {
+    if (!cheer || reduce) return;
+    const up = (to: number) => Animated.timing(scale, { toValue: to, duration: 160, easing: Easing.out(Easing.quad), useNativeDriver: true });
+    const anim = Animated.sequence([up(1.12), up(1), up(1.08), up(1)]);
+    anim.start();
+    return () => anim.stop();
+  }, [cheer, reduce, scale]);
   const status = p.done ? 'Goal reached' : p.monthly != null ? `${formatMoneyTrim(p.monthly, currency)} a month` : 'No date set';
   const sub = `${formatCompact(Math.max(0, p.saved))} of ${formatCompact(goal.target)}${goal.dueDate ? ` · by ${shortDue(goal.dueDate)}` : ''}`;
   const label = `${goal.name}: ${p.pct}% saved, ${formatMoney(Math.max(0, p.saved), currency)} of ${formatMoney(goal.target, currency)}${goal.dueDate ? `, needed by ${formatDate(goal.dueDate)}` : ''}. ${p.done ? 'Goal reached.' : p.monthly != null ? `${formatMoney(p.monthly, currency)} a month keeps it on time.` : ''} Opens the goal.`;
   return (
     <Card testID={`goal-${goal.id}`} style={styles.card}>
       <Pressable onPress={onOpen} accessibilityRole="button" accessibilityLabel={label} testID={`goal-open-${goal.id}`} style={styles.cardTop}>
-        <ProgressRing used={Math.max(0, p.saved)} available={goal.target} progress={null} status="ok" size={84} stroke={9}>
-          <T variant="label" style={{ fontWeight: '800', fontSize: 18 }} maxFontSizeMultiplier={1.2}>
-            {p.pct}%
-          </T>
-        </ProgressRing>
+        <Animated.View style={{ transform: [{ scale }] }} testID={`goal-ring-${goal.id}`}>
+          <ProgressRing used={Math.max(0, p.saved)} available={goal.target} progress={null} status="ok" size={84} stroke={9}>
+            <T variant="label" style={{ fontWeight: '800', fontSize: 18 }} maxFontSizeMultiplier={1.2}>
+              {p.pct}%
+            </T>
+          </ProgressRing>
+        </Animated.View>
         <View style={styles.flex}>
           <View style={styles.row}>
             <IconTile icon={goalIcon(goal.kind)} index={goalColor(goal.kind)} size={28} />
@@ -257,4 +308,5 @@ const styles = StyleSheet.create({
   tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
   tile: { width: '31%', flexGrow: 1, minHeight: 104, borderRadius: 18, borderWidth: 1, alignItems: 'center', justifyContent: 'center', gap: Spacing.two, padding: Spacing.two },
   center: { textAlign: 'center' },
+  archivedRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, paddingVertical: Spacing.two },
 });

@@ -1,4 +1,5 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { Alert } from 'react-native';
 
 import BudgetScreen from '@/app/(tabs)/budget';
 import BudgetSetup from '@/app/budget-setup';
@@ -50,6 +51,23 @@ describe('Budget tab', () => {
     // Groups fold away.
     await fireEvent.press(screen.getByTestId('budget-group-toggle-everyday'));
     expect(screen.queryByTestId('budget-cat-groceries')).toBeNull();
+  });
+
+  it('a long press moves a category up in its group (screen readers get Move up / Move down actions)', async () => {
+    const cats = DEFAULT_CATEGORIES.map((c) => (c.id === 'groceries' || c.id === 'dining' ? { ...c, monthlyLimit: 100000 } : c));
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation((_t, _m, buttons) => buttons?.find((b) => b.text === 'Move up')?.onPress?.());
+    const { repo } = await renderWithRepo(<BudgetScreen />, { settings, categories: cats });
+    const dining = await screen.findByTestId('budget-cat-dining');
+    expect(dining.props.accessibilityActions).toEqual([{ name: 'moveUp', label: 'Move up' }]);
+    expect(screen.getByTestId('budget-cat-groceries').props.accessibilityActions).toEqual([{ name: 'moveDown', label: 'Move down' }]);
+    await fireEvent(dining, 'longPress');
+    expect(alert).toHaveBeenCalledWith('Move Dining & Coffee', undefined, expect.any(Array));
+    await waitFor(async () => {
+      const all = await repo.listCategories();
+      const sort = (id: string) => all.find((c) => c.id === id)!.sort;
+      expect(sort('dining')).toBeLessThan(sort('groceries'));
+    });
+    alert.mockRestore();
   });
 
   it('saves a new amount from the category sheet; carrying over is Pro', async () => {

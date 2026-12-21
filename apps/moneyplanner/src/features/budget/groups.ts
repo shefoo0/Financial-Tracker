@@ -1,5 +1,5 @@
 // Own budget groups (Pro, research/budgeting-plan.md section 7): add, rename, reorder and delete. No React here.
-import type { CategoryGroup } from '@/types';
+import type { Category, CategoryGroup } from '@/types';
 
 export const sortGroups = (groups: CategoryGroup[]): CategoryGroup[] => [...groups].sort((a, b) => a.sort - b.sort || (a.id < b.id ? -1 : 1));
 
@@ -25,4 +25,25 @@ export function moveGroup(groups: CategoryGroup[], id: string, dir: -1 | 1): Cat
   if (i < 0 || j < 0 || j >= list.length) return [];
   [list[i], list[j]] = [list[j], list[i]];
   return list.map((g, sort) => ({ ...g, sort })).filter((g) => groups.find((x) => x.id === g.id)?.sort !== g.sort);
+}
+
+/**
+ * The categories whose `sort` changes when `id` moves one place up (-1) or down (+1) among `order` (the category ids
+ * of one group, as shown). The group's own sort slots are reused, so other groups keep their places; empty at either end.
+ */
+export function moveCategory(categories: Category[], order: string[], id: string, dir: -1 | 1): Category[] {
+  const i = order.indexOf(id);
+  const j = i + dir;
+  if (i < 0 || j < 0 || j >= order.length) return [];
+  const ids = [...order];
+  [ids[i], ids[j]] = [ids[j], ids[i]];
+  const byId = new Map(categories.map((c) => [c.id, c]));
+  const slots = order.map((x) => byId.get(x)?.sort ?? 0).sort((a, b) => a - b);
+  for (let k = 1; k < slots.length; k++) if (slots[k] <= slots[k - 1]) slots[k] = slots[k - 1] + 1;
+  return ids
+    .map((x, k) => {
+      const c = byId.get(x);
+      return c && c.sort !== slots[k] ? { ...c, sort: slots[k] } : null;
+    })
+    .filter((c): c is Category => c != null);
 }
