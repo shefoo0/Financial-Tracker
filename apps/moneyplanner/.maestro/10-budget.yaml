@@ -71,7 +71,7 @@ name: Budget
 - tapOn:
     id: quick-add
 - assertVisible:
-    id: quick-cost
+    id: quick-key-4
 - tapOn:
     id: quick-key-2
 - tapOn:

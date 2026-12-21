@@ -65,7 +65,7 @@ name: Screenshots of the main screens
 - tapOn:
     id: quick-add
 - assertVisible:
-    id: quick-cost
+    id: quick-key-4
 - tapOn:
     id: quick-key-4
 - tapOn:
@@ -75,7 +75,7 @@ name: Screenshots of the main screens
 - tapOn:
     point: "50%,8%"
 - assertNotVisible:
-    id: quick-cost
+    id: quick-key-4
 # Goals (B4): from the Budget tab's Savings & goals card.
 - scrollUntilVisible:
     element:

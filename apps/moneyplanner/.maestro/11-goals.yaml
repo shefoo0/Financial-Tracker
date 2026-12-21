@@ -36,7 +36,8 @@ name: Goals
 - tapOn:
     id: goal-save
 - assertVisible: ".*a month.*"
-- tapOn: "Add to goal"
+- tapOn:
+    id: "goal-add-.*"
 - tapOn:
     id: goal-move-amount
 - inputText: "1500"
