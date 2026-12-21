@@ -29,6 +29,10 @@ name: Goals
     id: goal-target
 - inputText: "6000"
 - runFlow: common/dismiss-keyboard.yaml
+- scrollUntilVisible:
+    element:
+      id: goal-save
+    direction: DOWN
 - tapOn:
     id: goal-save
 - assertVisible: ".*a month.*"
@@ -37,6 +41,10 @@ name: Goals
     id: goal-move-amount
 - inputText: "1500"
 - runFlow: common/dismiss-keyboard.yaml
+- scrollUntilVisible:
+    element:
+      id: goal-move-save
+    direction: DOWN
 - tapOn:
     id: goal-move-save
 - assertVisible:

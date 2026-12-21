@@ -21,6 +21,10 @@ name: Budget
     id: budget-setup-start
 - assertVisible:
     id: budget-setup-period-now
+- scrollUntilVisible:
+    element:
+      id: budget-setup-next
+    direction: DOWN
 - tapOn:
     id: budget-setup-next
 - assertVisible:
@@ -29,10 +33,18 @@ name: Budget
     id: budget-setup-amount-groceries
 - inputText: "1200"
 - runFlow: common/dismiss-keyboard.yaml
+- scrollUntilVisible:
+    element:
+      id: budget-setup-next
+    direction: DOWN
 - tapOn:
     id: budget-setup-next
 - assertVisible:
     id: budget-setup-done
+- scrollUntilVisible:
+    element:
+      id: budget-setup-next
+    direction: DOWN
 - tapOn:
     id: budget-setup-next
 - assertVisible:
@@ -46,6 +58,10 @@ name: Budget
 - eraseText: 12
 - inputText: "900"
 - runFlow: common/dismiss-keyboard.yaml
+- scrollUntilVisible:
+    element:
+      id: budget-sheet-save
+    direction: DOWN
 - tapOn:
     id: budget-sheet-save
 - assertVisible:
@@ -62,6 +78,10 @@ name: Budget
     id: quick-key-5
 - tapOn:
     id: quick-cost-cat-groceries
+- scrollUntilVisible:
+    element:
+      id: quick-cost-save
+    direction: DOWN
 - tapOn:
     id: quick-cost-save
 - assertVisible:
