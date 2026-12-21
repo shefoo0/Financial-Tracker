@@ -23,7 +23,7 @@ import type { PlanInput } from '@/types';
 export default function Dashboard() {
   const { data, loading, error, reload } = usePlanInput();
   if (error && !data) return <ErrorScreen onRetry={reload} />;
-  if (!data) return loading ? <LoadingScreen /> : <ErrorScreen onRetry={reload} />;
+  if (!data) return loading ? <LoadingScreen layout="home" /> : <ErrorScreen onRetry={reload} />;
   return <DashboardBody input={data} />;
 }
 

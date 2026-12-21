@@ -1,8 +1,8 @@
 // Small shared pieces for the Dashboard and Month screens.
 import type { ReactNode } from 'react';
-import { ActivityIndicator, Pressable, Text, View, type TextStyle } from 'react-native';
+import { Pressable, Text, View, type TextStyle } from 'react-native';
 
-import { Button, EmptyState, Screen, T } from '@/components/ui';
+import { Button, EmptyState, Screen, SkeletonScreen, T } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
@@ -51,14 +51,9 @@ export function Stepper({
   );
 }
 
-export function LoadingScreen() {
-  return (
-    <Screen>
-      <View style={{ paddingVertical: Spacing.six }} accessibilityLabel="Loading" accessibilityRole="progressbar">
-        <ActivityIndicator size="large" />
-      </View>
-    </Screen>
-  );
+/** A loading placeholder in the shape of the screen that is coming (UX polish U2). */
+export function LoadingScreen({ layout = 'list' }: { layout?: 'home' | 'budget' | 'list' }) {
+  return <SkeletonScreen layout={layout} />;
 }
 
 export function ErrorScreen({ onRetry }: { onRetry: () => void }) {

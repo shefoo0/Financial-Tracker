@@ -26,7 +26,7 @@ import type { Category, PlanInput } from '@/types';
 export default function BudgetScreen() {
   const { data, loading, error, reload } = usePlanInput();
   if (error && !data) return <ErrorScreen onRetry={reload} />;
-  if (!data) return loading ? <LoadingScreen /> : <ErrorScreen onRetry={reload} />;
+  if (!data) return loading ? <LoadingScreen layout="budget" /> : <ErrorScreen onRetry={reload} />;
   return <BudgetBody input={data} />;
 }
 
