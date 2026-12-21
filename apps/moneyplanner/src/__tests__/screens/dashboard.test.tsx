@@ -4,7 +4,7 @@ import DashboardScreen from '@/app/(tabs)/index';
 import { DEFAULT_CATEGORIES, defaultSettings } from '@/data/defaults';
 
 import { renderWithRepo, recurring, transaction } from '../../../test-support/render';
-import { resetRouterMock, router } from '../../../test-support/expo-router-mock';
+import { params, resetRouterMock, router } from '../../../test-support/expo-router-mock';
 import { addDays, addMonthKey, formatMonth, monthKey, today } from '@/lib/dates';
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -76,6 +76,16 @@ describe('Dashboard', () => {
     expect(screen.getByTestId('home-budget-cat-groceries').props.accessibilityLabel).toMatch(/^Groceries: AED 900\.00 left\./);
     await fireEvent.press(screen.getByTestId('home-budget-open'));
     expect(router.navigate).toHaveBeenCalledWith('/budget');
+  });
+
+  it('opens quick add from the widget link (?quickAdd=1) and then forgets the request', async () => {
+    params.current = { quickAdd: '1' };
+    await renderWithRepo(<DashboardScreen />, {
+      settings,
+      recurring: [recurring({ id: 's', name: 'Salary', kind: 'income', amount: 1800000, categoryId: 'salary', schedule: { type: 'monthly', day: 25 } })],
+    });
+    expect(await screen.findByTestId('quick-add-sheet')).toBeTruthy();
+    await waitFor(() => expect(router.setParams).toHaveBeenCalledWith({ quickAdd: undefined }));
   });
 
   it('lists what is coming up and links to the Month tab', async () => {

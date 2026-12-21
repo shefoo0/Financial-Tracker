@@ -43,7 +43,6 @@ PLAN YOUR MONEY
 - Skip one payment, move it, change its amount or mark it paid, without touching the rest
 - One-time items in a month view you can swipe through
 - Categories you can rename
-- Fast entry with recent items and your last category
 
 BUDGET FROM PAYDAY TO PAYDAY
 - A budget for each category, payday to payday or by calendar month
@@ -51,7 +50,7 @@ BUDGET FROM PAYDAY TO PAYDAY
 - Left to plan: income minus bills, budgets and goals
 - Add a cost in two taps and see what is left in its budget, with Undo
 - Alerts at 80% and when a category goes over, and a note for each period
-- Savings goals for school fees, the rent cheque, Eid or an emergency fund, with the amount to set aside each month
+- Savings goals (school fees, the rent cheque, Eid, an emergency fund) with the amount to set aside each month
 
 ACCOUNTS AND CARDS
 - Your balance is the total of your bank and cash accounts; tap it to see each one
@@ -86,7 +85,8 @@ Planning, forecast, budgets, 2 savings goals, debts, cheques, alerts, profiles, 
 - Charts on Home, and quarterly and yearly reports: income, spending, saved, savings rate, cash flow, debts and key figures compared with earlier periods, with a PDF you can share
 - Statement import from CSV, Excel, OFX, PDF, photos and shared text (your first import is free). Reading happens on your phone and the files never leave it
 - Several bank and cash accounts, the account of each item and a default account, and statements imported straight into an account or onto a card
-- Budget extras: suggestions from your last 3 months, carry-over, your own groups, unlimited goals, budget vs actual in reports and a budget history chart
+- Budget extras: suggestions from 3 months, carry-over, your own groups, unlimited goals, budget vs actual and a budget history chart
+- Home-screen widgets: safe to spend, budget and coming up
 - Four more balance card styles
 
 Made with the UAE in mind: AED by default, cheques, card instalments and monthly salary. Money Planner is a tracking tool and does not give financial advice. It is not a bank, does not lend money and does not hold your money.
@@ -116,7 +116,6 @@ PLAN YOUR MONEY
 • Skip one payment, move it, change its amount or mark it paid, without changing the rest
 • One-time items in a month view you can swipe through
 • Categories you can rename
-• Fast entry with recent items and your last category
 
 BUDGET FROM PAYDAY TO PAYDAY
 • A budget for each category, payday to payday or by calendar month
@@ -124,7 +123,7 @@ BUDGET FROM PAYDAY TO PAYDAY
 • Left to plan: income minus bills, budgets and goals
 • Add a cost in two taps and see what is left in its budget, with Undo
 • Alerts at 80% and when a category goes over, and a note for each period
-• Savings goals for school fees, the rent cheque, Eid or an emergency fund, with the amount to set aside each month
+• Savings goals (school fees, the rent cheque, Eid, an emergency fund) with the amount to set aside each month
 
 ACCOUNTS AND CARDS
 • Your balance is the total of your bank and cash accounts; tap it to see each one
@@ -160,7 +159,8 @@ The planner is free to use: forecast, budgets, 2 savings goals, debts, cheques, 
 • Charts on Home, and quarterly and yearly reports: income, spending, saved, savings rate, cash flow, debts and key figures compared with earlier periods, with a shareable PDF
 • Statement import from CSV, Excel, OFX, PDF, photos and shared text, read on your phone (first import free). The files never leave it
 • Several bank and cash accounts, the account of each item and a default account, and statements imported straight into an account or onto a card
-• Budget extras: suggestions from your last 3 months, carry-over, your own groups, unlimited goals, budget vs actual in reports and a budget history chart
+• Budget extras: suggestions from 3 months, carry-over, your own groups, unlimited goals, budget vs actual and a budget history chart
+• Home-screen widgets: safe to spend, budget and coming up
 • Four more balance card styles
 
 Built with the UAE in mind: AED by default, post-dated cheques, card instalments and a monthly salary.

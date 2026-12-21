@@ -13,6 +13,7 @@ import { ProfileProvider } from "@/data/profiles/ProfileProvider";
 import { ProProvider } from "@/lib/pro";
 import { AlertScheduler } from "@/features/alerts/AlertScheduler";
 import { AutoBackup } from "@/features/backup/AutoBackup";
+import { WidgetSync } from "@/features/widgets/WidgetSync";
 import { IncomingShareHandler } from "@/features/import/IncomingShareHandler";
 import { LockGate } from "@/features/lock/LockGate";
 import { useColorScheme } from "@/hooks/use-color-scheme";
@@ -82,6 +83,7 @@ export default function RootLayout() {
           <HideSplash />
           <AlertScheduler />
           <AutoBackup />
+          <WidgetSync />
           <LockGate>
             <IncomingShareHandler />
             <Stack

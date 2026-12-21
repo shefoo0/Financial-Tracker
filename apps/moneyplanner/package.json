@@ -71,6 +71,7 @@
   "jest": {
     "preset": "jest-expo",
     "moduleNameMapper": {
+      "^@/widgets/MoneyWidgets$": "<rootDir>/src/widgets/MoneyWidgets.ts",
       "^expo-iap$": "<rootDir>/test-support/expo-iap-mock.js",
       "^.+\\.css$": "<rootDir>/test-support/empty.js",
       "^@/assets/(.*)$": "<rootDir>/assets/$1",

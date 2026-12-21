@@ -1,4 +1,4 @@
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Alert, View } from 'react-native';
 
@@ -33,6 +33,9 @@ function greeting(hour: number): string {
 
 function DashboardBody({ input }: { input: PlanInput }) {
   const router = useRouter();
+  // The home-screen widget's "Add a cost" opens moneyplanner:///?quickAdd=1: open quick add, then forget it.
+  const { quickAdd } = useLocalSearchParams<{ quickAdd?: string }>();
+  const clearQuickAdd = useCallback(() => router.setParams({ quickAdd: undefined }), [router]);
   const { active } = useProfiles();
   const model = useDashboardModel(input);
   const { todayStr, empty } = model;
@@ -123,7 +126,7 @@ function DashboardBody({ input }: { input: PlanInput }) {
         <QuickAddSpacer />
       </Screen>
       {undo ? <UndoBar message={undo.message} onUndo={onUndo} onDismiss={dismissUndo} /> : null}
-      <QuickAddButton testID="quick-add" />
+      <QuickAddButton testID="quick-add" autoOpen={quickAdd === '1'} onAutoOpen={clearQuickAdd} />
       <BalanceSheet visible={sheet === 'balance'} onClose={closeSheet} />
       <PaydaySheet visible={sheet === 'payday'} onClose={closeSheet} />
       <RemindersSheet visible={sheet === 'reminders'} onClose={closeSheet} />

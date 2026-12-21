@@ -32,7 +32,18 @@ export function QuickAddSpacer() {
  * Render it as a sibling of the screen inside a `flex: 1` wrapper: it is positioned
  * absolutely 16pt from the bottom-right corner of the screen content (above the tab bar).
  */
-export function QuickAddButton({ testID = 'quick-add', defaultDate }: { testID?: string; defaultDate?: string }) {
+export function QuickAddButton({
+  testID = 'quick-add',
+  defaultDate,
+  autoOpen = false,
+  onAutoOpen,
+}: {
+  testID?: string;
+  defaultDate?: string;
+  /** Open the sheet now (the home-screen widget's "Add a cost" link); `onAutoOpen` clears the request. */
+  autoOpen?: boolean;
+  onAutoOpen?: () => void;
+}) {
   const c = useTheme();
   const router = useRouter();
   const { isPro } = usePro();
@@ -41,6 +52,15 @@ export function QuickAddButton({ testID = 'quick-add', defaultDate }: { testID?:
   const today = useToday();
   const [undo, setUndo] = useState<{ id: string; message: string } | null>(null);
   const dismissUndo = useCallback(() => setUndo(null), []);
+
+  useEffect(() => {
+    if (!autoOpen) return;
+    // After this render, not inside the effect (react-hooks/set-state-in-effect).
+    Promise.resolve().then(() => {
+      setOpen(true);
+      onAutoOpen?.();
+    });
+  }, [autoOpen, onAutoOpen]);
 
   const [last, setLast] = useState(QUICK_ADD_DEFAULT);
   useEffect(() => {

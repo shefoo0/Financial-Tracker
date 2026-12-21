@@ -8,6 +8,7 @@ import { ScreenTitle } from '@/features/settings/ScreenTitle';
 import { usePro } from '@/lib/pro';
 
 export const PRO_FEATURES = [
+  { title: 'Home-screen widgets', text: 'Safe to spend, your budget and what is coming up, on the home screen and the iPhone Lock Screen.' },
   { title: 'Budget extras', text: 'Fill your budget from the last 3 months, carry over what is left, your own groups, and as many savings goals as you like.' },
   { title: 'Charts and reports', text: 'Every chart on Home, including budget history, and quarterly and yearly reports with budget vs actual and a PDF you can share.' },
   { title: 'Statement import', text: 'CSV, Excel, OFX, PDF, photos and shared text, read on your phone. Files never leave it. Your first import is free.' },

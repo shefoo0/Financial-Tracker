@@ -131,7 +131,107 @@
       "./plugins/with-mlkit-ocr-dependency",
       "./plugins/with-proguard-rules",
       "expo-iap",
-      "expo-widgets",
+      [
+        "expo-widgets",
+        {
+          "enableAndroid": true,
+          "groupIdentifier": "group.com.shefoo.moneyplanner",
+          "widgets": [
+            {
+              "name": "SafeToSpend",
+              "displayName": "Safe to spend",
+              "description": "What you can spend until payday, with Add a cost.",
+              "supportedFamilies": [
+                "systemSmall",
+                "accessoryRectangular"
+              ],
+              "ios": {
+                "supportedFamilies": [
+                  "systemSmall",
+                  "accessoryRectangular"
+                ],
+                "initialLayout": "./src/widgets/MoneyWidgets.ios.tsx"
+              },
+              "android": {
+                "minWidth": 110,
+                "minHeight": 110,
+                "targetCellWidth": 2,
+                "targetCellHeight": 2,
+                "resizeMode": "both",
+                "initialLayout": "./src/widgets/MoneyWidgets.android.tsx"
+              }
+            },
+            {
+              "name": "BudgetRing",
+              "displayName": "Budget",
+              "description": "How much of your budget is left this period.",
+              "supportedFamilies": [
+                "systemSmall",
+                "accessoryCircular"
+              ],
+              "ios": {
+                "supportedFamilies": [
+                  "systemSmall",
+                  "accessoryCircular"
+                ],
+                "initialLayout": "./src/widgets/MoneyWidgets.ios.tsx"
+              },
+              "android": {
+                "minWidth": 110,
+                "minHeight": 110,
+                "targetCellWidth": 2,
+                "targetCellHeight": 2,
+                "resizeMode": "both",
+                "initialLayout": "./src/widgets/MoneyWidgets.android.tsx"
+              }
+            },
+            {
+              "name": "BudgetCard",
+              "displayName": "Budget categories",
+              "description": "What is left, and the three categories closest to their limit.",
+              "supportedFamilies": [
+                "systemMedium"
+              ],
+              "ios": {
+                "supportedFamilies": [
+                  "systemMedium"
+                ],
+                "initialLayout": "./src/widgets/MoneyWidgets.ios.tsx"
+              },
+              "android": {
+                "minWidth": 250,
+                "minHeight": 110,
+                "targetCellWidth": 4,
+                "targetCellHeight": 2,
+                "resizeMode": "both",
+                "initialLayout": "./src/widgets/MoneyWidgets.android.tsx"
+              }
+            },
+            {
+              "name": "ComingUp",
+              "displayName": "Coming up",
+              "description": "Bills, instalments and cheques due in the next 7 days.",
+              "supportedFamilies": [
+                "systemMedium"
+              ],
+              "ios": {
+                "supportedFamilies": [
+                  "systemMedium"
+                ],
+                "initialLayout": "./src/widgets/MoneyWidgets.ios.tsx"
+              },
+              "android": {
+                "minWidth": 250,
+                "minHeight": 110,
+                "targetCellWidth": 4,
+                "targetCellHeight": 2,
+                "resizeMode": "both",
+                "initialLayout": "./src/widgets/MoneyWidgets.android.tsx"
+              }
+            }
+          ]
+        }
+      ],
       "expo-image",
       "expo-status-bar"
     ],

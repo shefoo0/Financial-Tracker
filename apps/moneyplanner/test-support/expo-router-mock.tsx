@@ -7,6 +7,7 @@ export const router = {
   replace: jest.fn(),
   back: jest.fn(),
   navigate: jest.fn(),
+  setParams: jest.fn(),
 };
 export const params: { current: Record<string, string | undefined> } = { current: {} };
 
@@ -43,6 +44,7 @@ export function resetRouterMock() {
   router.replace.mockClear();
   router.back.mockClear();
   router.navigate.mockClear();
+  router.setParams.mockClear();
   params.current = {};
   preventRemove.current = false;
   preventRemove.callback = null;
