@@ -9,11 +9,11 @@ import { Radius, Spacing } from '@/constants/theme';
 import { useData } from '@/data/DataProvider';
 import { useTheme } from '@/hooks/use-theme';
 import type { ImportInput } from '@/import/read';
-import { usePro } from '@/lib/pro';
 
 import { deleteInputFile, discardShared } from './cleanup';
 import { startReading, type ReadStep } from './flow';
 import { ImportIntro } from './ImportIntro';
+import { useImportAccess } from './access';
 import { ImportProLocked } from './ProLocked';
 import { getSession, setSession, useSession } from './session';
 import { choosePhoto, pickFile, takePhoto, type Picked } from './sources';
@@ -53,7 +53,8 @@ function PasswordPrompt({ wrong, onSubmit, onCancel }: { wrong: boolean; onSubmi
 }
 
 export default function ImportScreen() {
-  const { isPro, loading: proLoading } = usePro();
+  // Pro, or the one free import (research: import must be free to try).
+  const { allowed: isPro, trial, loading: proLoading } = useImportAccess();
   const { repo } = useData();
   const session = useSession();
   const [busy, setBusy] = useState<string | null>(null);
@@ -152,6 +153,14 @@ export default function ImportScreen() {
     <Screen testID="import-screen">
       <ScreenHeader title="Import" />
       <ImportIntro pro />
+      {trial ? (
+        <Card testID="import-trial">
+          <T variant="label">Your first import is free</T>
+          <T variant="caption" tone="secondary">
+            Try it with one statement. More imports, and everything else in Pro, come with a one-time unlock.
+          </T>
+        </Card>
+      ) : null}
       {busy ? (
         <Card testID="import-reading">
           <View style={styles.reading}>

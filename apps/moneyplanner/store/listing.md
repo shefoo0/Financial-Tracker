@@ -83,9 +83,10 @@ PRIVATE BY DESIGN
 PRO: ONE-TIME PURCHASE
 Planning, forecast, budgets, 2 savings goals, debts, cheques, alerts, profiles, lock and backups are free. Pro is a single purchase, not a subscription:
 - Charts on Home, and quarterly and yearly reports: income, spending, saved, savings rate, cash flow, debts and key figures compared with earlier periods, with a PDF you can share
-- Statement import from CSV, Excel, OFX, PDF, photos and shared text. Reading happens on your phone and the files never leave it
+- Statement import from CSV, Excel, OFX, PDF, photos and shared text (your first import is free). Reading happens on your phone and the files never leave it
 - Several bank and cash accounts, the account of each item and a default account, and statements imported straight into an account or onto a card
 - Budget extras: suggestions from your last 3 months, carry-over, your own groups, unlimited goals, budget vs actual in reports and a budget history chart
+- Four more balance card styles
 
 Made with the UAE in mind: AED by default, cheques, card instalments and monthly salary. Money Planner is a tracking tool and does not give financial advice. It is not a bank, does not lend money and does not hold your money.
 
@@ -156,9 +157,10 @@ PRIVATE BY DESIGN
 PRO: ONE-TIME PURCHASE
 The planner is free to use: forecast, budgets, 2 savings goals, debts, cheques, alerts, profiles, lock and backups. Pro is paid once. It is not a subscription.
 • Charts on Home, and quarterly and yearly reports: income, spending, saved, savings rate, cash flow, debts and key figures compared with earlier periods, with a shareable PDF
-• Statement import from CSV, Excel, OFX, PDF, photos and shared text, read on your phone. The files never leave it
+• Statement import from CSV, Excel, OFX, PDF, photos and shared text, read on your phone (first import free). The files never leave it
 • Several bank and cash accounts, the account of each item and a default account, and statements imported straight into an account or onto a card
 • Budget extras: suggestions from your last 3 months, carry-over, your own groups, unlimited goals, budget vs actual in reports and a budget history chart
+• Four more balance card styles
 
 Built with the UAE in mind: AED by default, post-dated cheques, card instalments and a monthly salary.
 
@@ -221,7 +223,7 @@ Claim only what works across common tasks (verify on a device during the closed 
 
 ## App review notes (both stores)
 
-No login or account: everything works offline on the device. Pro is a one-time, non-consumable in-app purchase (product com.shefoo.moneyplanner.pro), not a subscription. Open it from any "Unlock Pro" button (for example Home → a chart's Unlock Pro, or Plan → Import statements); the Pro screen has the buy button and "Restore purchase". Pro unlocks charts and reports, statement import, more bank accounts and budget extras (suggestions, carry-over, own groups, more than 2 goals, budget vs actual, budget history chart); budgets and everything else are free. The app is a personal tracking tool: it does not lend money, move money, connect to banks or give financial advice.
+No login or account: everything works offline on the device. Pro is a one-time, non-consumable in-app purchase (product com.shefoo.moneyplanner.pro), not a subscription. Open it from any "Unlock Pro" button (for example Home → a chart's Unlock Pro, or Plan → Import statements); the Pro screen has the buy button and "Restore purchase". Pro unlocks charts and reports, statement import, more bank accounts and budget extras (suggestions, carry-over, own groups, more than 2 goals, budget vs actual, budget history chart) and four card styles; the first statement import, budgets and everything else are free. The app is a personal tracking tool: it does not lend money, move money, connect to banks or give financial advice.
 - Captions, audio descriptions: not applicable (no video or audio).
 
 ## Release notes

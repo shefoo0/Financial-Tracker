@@ -1,6 +1,6 @@
 // /import/review: every row the reader found, grouped by day, before anything is saved.
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Pressable, SectionList, StyleSheet, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -12,9 +12,10 @@ import { learnRule, type CategoryRule } from '@/import/parse';
 import { formatDate } from '@/lib/dates';
 import { newId } from '@/lib/id';
 import { formatMoney, formatMoneyTrim } from '@/lib/money';
-import { usePro } from '@/lib/pro';
 import { MAIN_ACCOUNT_ID, type Account, type Category, type Debt, type DebtPayment, type ImportRecord, type ImportTemplate, type Transaction } from '@/types';
 
+import { usePro } from '@/lib/pro';
+import { announceFreeImportSpent, spendFreeImport, useImportAccess } from './access';
 import { ImportProLocked } from './ProLocked';
 import {
   applyCategoryToSimilar,
@@ -202,6 +203,9 @@ function RowView({
 
 function ReviewBody({ session, data }: { session: ImportSession; data: ReviewData }) {
   const c = useTheme();
+  const { isPro: isProNow } = usePro();
+  // Leaving the summary of a free import locks the import screens that are still open.
+  useEffect(() => () => announceFreeImportSpent(), []);
   // The bottom bar sits above the phone's navigation buttons or gesture bar (the app draws edge to edge).
   const bottomInset = useSafeAreaInsets().bottom;
   const { categories, settings } = data;
@@ -310,6 +314,8 @@ function ReviewBody({ session, data }: { session: ImportSession; data: ReviewDat
       const template: ImportTemplate | null =
         session.sourceName === 'Shared text' ? null : { sourceName: session.sourceName, mapping: mapping ? { ...mapping } : {}, lastUsed: now, ...link };
       await saveImport([...txns, ...paired], paid, { id: importId, sourceName: session.sourceName, fileKind: session.fileKind, importedAt: now, rowCount: txns.length, ...link }, template);
+      // A free user's one free import is now used (Pro users are not affected).
+      if (!isProNow) await spendFreeImport();
       const dates = [...txns, ...paid].map((t) => t.date).sort();
       setDone({ count: txns.length + paid.length, spending: summary.spending, income: summary.income, cardPayments: summary.cardPayments, from: dates[0], to: dates[dates.length - 1] });
     } catch {
@@ -560,7 +566,7 @@ export interface ReviewData {
 }
 
 export default function ReviewScreen() {
-  const { isPro } = usePro();
+  const { allowed } = useImportAccess();
   const session = useSession();
   const { data, error, reload } = useRepoQuery(async (r) => ({
     transactions: await r.listTransactions(),
@@ -573,7 +579,7 @@ export default function ReviewScreen() {
     settings: await r.getSettings(),
   }));
 
-  if (!isPro) return <ImportProLocked />;
+  if (!allowed) return <ImportProLocked />;
   if (!session.result) {
     return (
       <Screen testID="review-screen">

@@ -1,6 +1,7 @@
 import { ChartStyles, chartStyleOf, type ChartLineColors } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useTheme } from '@/hooks/use-theme';
+import { usePro } from '@/lib/pro';
 
 export interface CardTone {
   /** True for the solid 'plain' card (normal theme colours); false for a gradient card (white ink). */
@@ -19,7 +20,8 @@ export interface CardTone {
 export function useCardTone(chartStyle: unknown = 'plain'): CardTone {
   const c = useTheme();
   const scheme = useColorScheme() === 'dark' ? 'dark' : 'light';
-  const def = ChartStyles[chartStyleOf(chartStyle)];
+  const { isPro } = usePro();
+  const def = ChartStyles[chartStyleOf(chartStyle, isPro)];
   const plain = def.gradient === null;
   return {
     plain,

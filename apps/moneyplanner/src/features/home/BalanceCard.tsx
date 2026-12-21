@@ -7,12 +7,14 @@ import type { Range } from '@/components/charts/chartMath';
 import { HeroCard } from '@/components/ui';
 import { chartStyleOf } from '@/constants/theme';
 import { useSettingSetter } from '@/data/useSettingSetter';
+import { usePro } from '@/lib/pro';
 import type { HomeCtx } from './ctx';
 
 const RANGE_KEYS: readonly Range[] = ['1M', '2M', '6M', '1Y'];
 const rangeOf = (v: unknown): Range => (RANGE_KEYS.includes(v as Range) ? (v as Range) : '2M');
 
 export function BalanceCard({ ctx }: { ctx: HomeCtx }) {
+  const { isPro } = usePro();
   const { input, model } = ctx;
   const { currency, buffer } = input.settings;
   const { set } = useSettingSetter();
@@ -24,7 +26,7 @@ export function BalanceCard({ ctx }: { ctx: HomeCtx }) {
     setSeen(stored);
     setRange(stored);
   }
-  const style = chartStyleOf(input.settings.chartStyle);
+  const style = chartStyleOf(input.settings.chartStyle, isPro);
   return (
     <HeroCard testID="dashboard-forecast" chartStyle={style}>
       <ForecastHero

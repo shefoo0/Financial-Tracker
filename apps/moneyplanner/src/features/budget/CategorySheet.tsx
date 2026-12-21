@@ -91,25 +91,29 @@ function SheetBody({ category, period, input, today, onClose }: { category: Cate
 
       {suggestions.length > 0 && (
         <View style={styles.chips} testID="budget-sheet-suggestions">
-          {suggestions.map((s) => (
-            <Pressable
-              key={s.label}
-              onPress={() => {
-                if (!isPro) return showPro();
-                setAmount(s.value);
-                setFieldKey((k) => k + 1);
-              }}
-              accessibilityRole="button"
-              accessibilityLabel={isPro ? `Use ${s.label.toLowerCase()}: ${formatMoney(s.value, currency)}` : `${s.label}, a Pro feature. Opens Pro.`}
-              testID={`budget-sheet-suggest-${s.label === 'Last period' ? 'last' : 'average'}`}
-              style={({ pressed }) => [styles.sugg, { borderColor: c.border, backgroundColor: pressed ? c.backgroundSelected : 'transparent' }]}>
-              <T variant="caption" tone="secondary">
-                {s.label}
-              </T>
-              <T variant="label">{isPro ? formatMoneyTrim(s.value, currency) : '•••'}</T>
-              {!isPro && <ProBadge />}
-            </Pressable>
-          ))}
+          {suggestions.map((s) => {
+            // "Last period" is free (the 6-period chart shows it anyway); the 3-month average is Pro.
+            const locked = !isPro && s.label !== 'Last period';
+            return (
+              <Pressable
+                key={s.label}
+                onPress={() => {
+                  if (locked) return showPro();
+                  setAmount(s.value);
+                  setFieldKey((k) => k + 1);
+                }}
+                accessibilityRole="button"
+                accessibilityLabel={locked ? `${s.label}, a Pro feature. Opens Pro.` : `Use ${s.label.toLowerCase()}: ${formatMoney(s.value, currency)}`}
+                testID={`budget-sheet-suggest-${s.label === 'Last period' ? 'last' : 'average'}`}
+                style={({ pressed }) => [styles.sugg, { borderColor: c.border, backgroundColor: pressed ? c.backgroundSelected : 'transparent' }]}>
+                <T variant="caption" tone="secondary">
+                  {s.label}
+                </T>
+                <T variant="label">{locked ? '•••' : formatMoneyTrim(s.value, currency)}</T>
+                {locked && <ProBadge />}
+              </Pressable>
+            );
+          })}
         </View>
       )}
 

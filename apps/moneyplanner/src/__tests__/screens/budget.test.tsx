@@ -4,7 +4,7 @@ import BudgetScreen from '@/app/(tabs)/budget';
 import BudgetSetup from '@/app/budget-setup';
 import { DEFAULT_CATEGORIES, defaultSettings } from '@/data/defaults';
 import { budgetPeriodFor } from '@/engine';
-import { today } from '@/lib/dates';
+import { addMonthKey, monthKey, today } from '@/lib/dates';
 
 import { params, resetRouterMock, router } from '../../../test-support/expo-router-mock';
 import { recurring, renderWithRepo, transaction } from '../../../test-support/render';
@@ -62,6 +62,23 @@ describe('Budget tab', () => {
     await fireEvent.press(screen.getByTestId('budget-sheet-save'));
     await waitFor(async () => expect(await repo.listBudgets()).toEqual([{ categoryId: 'groceries', periodStart: periodStart(), amount: 90000 }]));
     expect(label('budget-cat-groceries')).toMatch(/AED 900\.00 left of AED 900\.00/);
+  });
+
+  it('lets free users use last period as the amount; the 3-month average is Pro', async () => {
+    // Spending in each of the last 3 months.
+    const back = (n: number) => `${addMonthKey(monthKey(today()), -n)}-10`;
+    await renderWithRepo(<BudgetScreen />, {
+      settings,
+      categories: withLimit,
+      transactions: [1, 2, 3].map((n) => transaction({ id: `t${n}`, description: 'Carrefour', kind: 'cost', categoryId: 'groceries', amount: 100000 + n * 1000, date: back(n) })),
+    });
+    await fireEvent.press(await screen.findByTestId('budget-cat-groceries'));
+    expect(label('budget-sheet-suggest-last')).toBe('Use last period: AED 1,010.00');
+    await fireEvent.press(screen.getByTestId('budget-sheet-suggest-last'));
+    expect(screen.getByTestId('budget-sheet-amount').props.value).toBe('1010.00');
+    expect(label('budget-sheet-suggest-average')).toMatch(/a Pro feature/);
+    await fireEvent.press(screen.getByTestId('budget-sheet-suggest-average'));
+    expect(router.push).toHaveBeenCalledWith('/pro');
   });
 
   it('lets Pro carry over what is left, from this period on', async () => {

@@ -8,6 +8,7 @@ import { Button, Card, EmptyState, Screen, ScreenHeader, T } from '@/components/
 import { ChartStyles, chartStyleOf } from '@/constants/theme';
 import { useRepoQuery } from '@/data/DataProvider';
 import { useProfiles } from '@/data/profiles/ProfileProvider';
+import { usePro } from '@/lib/pro';
 import { formatBackupTime } from '@/data/backup/auto';
 import { AppearanceSheet, AlertsSheet, MoneySheet } from '@/features/edit';
 import { useBackupInfo } from '@/features/backup/useBackupInfo';
@@ -24,6 +25,7 @@ type Sheet = 'appearance' | 'notifications' | 'money' | null;
 export default function SettingsScreen() {
   const router = useRouter();
   const { active, appearance } = useProfiles();
+  const { isPro } = usePro();
   const { data: settings, error, reload } = useRepoQuery((r) => r.getSettings());
   const { data: categories } = useRepoQuery((r) => r.listCategories());
   const { meta: backupMeta } = useBackupInfo();
@@ -54,7 +56,7 @@ export default function SettingsScreen() {
         <SettingsRow title="Profile" value={active.name} onPress={() => router.push('/profiles')} hint="Rename, recolour or delete profiles" testID="settings-profile" />
         <SettingsRow
           title="Appearance"
-          value={`${MODE_LABEL[appearance]} · ${ChartStyles[chartStyleOf(settings.chartStyle)].label}`}
+          value={`${MODE_LABEL[appearance]} · ${ChartStyles[chartStyleOf(settings.chartStyle, isPro)].label}`}
           onPress={() => setSheet('appearance')}
           testID="settings-appearance-row"
         />

@@ -132,15 +132,27 @@ export const ChartStyles = {
   emerald: { label: 'Emerald', gradient: ['#0E7A4F', '#0A7F62', '#0A7E86'], lines: onGradientBoth },
   sunset: { label: 'Sunset', gradient: ['#B45309', '#C2410C', '#B91C1C'], lines: onGradientBoth },
   graphite: { label: 'Graphite', gradient: ['#1F2937', '#374151'], lines: onGradientBoth },
-} satisfies Record<string, { label: string; gradient: readonly string[] | null; lines: { light: ChartLineColors; dark: ChartLineColors } }>;
+  // Pro styles (a one-time unlock; free users see them with a lock).
+  midnight: { label: 'Midnight', gradient: ['#1E1B4B', '#312E81', '#1E3A8A'], lines: onGradientBoth, pro: true },
+  rose: { label: 'Rose', gradient: ['#9D174D', '#BE185D', '#86198F'], lines: onGradientBoth, pro: true },
+  desert: { label: 'Desert', gradient: ['#92400E', '#A16207', '#854D0E'], lines: onGradientBoth, pro: true },
+  lagoon: { label: 'Lagoon', gradient: ['#0E7490', '#0F766E', '#1D4ED8'], lines: onGradientBoth, pro: true },
+} satisfies Record<string, { label: string; gradient: readonly string[] | null; lines: { light: ChartLineColors; dark: ChartLineColors }; pro?: boolean }>;
 
 /** The card styles, derived from ChartStyles (the one list). */
 export type ChartStyleName = keyof typeof ChartStyles;
 export const CHART_STYLE_NAMES = Object.keys(ChartStyles) as ChartStyleName[];
 
-/** A stored or restored value that is no longer a card style (e.g. the removed 'violet') becomes 'plain'. */
-export function chartStyleOf(v: unknown): ChartStyleName {
-  return typeof v === 'string' && (CHART_STYLE_NAMES as readonly string[]).includes(v) ? (v as ChartStyleName) : 'plain';
+/** Whether a card style needs Pro. */
+export const isProChartStyle = (name: ChartStyleName): boolean => 'pro' in ChartStyles[name] && ChartStyles[name].pro === true;
+
+/**
+ * A stored or restored value that is no longer a card style (e.g. the removed 'violet') becomes 'plain'. With
+ * `isPro` false, a Pro style shows as 'plain' (the setting is kept, so a restored purchase brings it back).
+ */
+export function chartStyleOf(v: unknown, isPro = true): ChartStyleName {
+  const name = typeof v === 'string' && (CHART_STYLE_NAMES as readonly string[]).includes(v) ? (v as ChartStyleName) : 'plain';
+  return !isPro && isProChartStyle(name) ? 'plain' : name;
 }
 
 /** Solid card colours for the 'plain' style. */

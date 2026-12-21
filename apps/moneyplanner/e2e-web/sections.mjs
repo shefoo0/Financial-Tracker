@@ -525,28 +525,42 @@ add('8 Quick add', async (d, step) => {
   });
 });
 
-add('8b Import: a free user sees the Pro screen', async (d, step) => {
-  // The web build has no EXPO_PUBLIC_PRO_PREVIEW, so this is a free user: the screen explains import and offers Pro, and reads nothing.
+add('8b Import: a free user gets one free import, then the Pro screen', async (d, step) => {
+  // The web build has no EXPO_PUBLIC_PRO_PREVIEW, so this is a free user: one free import (research: import must be free
+  // to try), then the screen explains import and offers Pro, and reads nothing. A Pro-preview build skips this section.
   let free = true;
-  await step('Plan has the Import statements card; it opens the Pro screen with no import actions', async () => {
+  // Two years back, so the row changes no figure that later sections check.
+  const SMS = `Purchase of AED 45.00 at CAREEM on 15-01-${new Date().getFullYear() - 2} 12:30 using card ending 1234. Avl Bal AED 2,345.10.`;
+  await step('Plan > Import statements: a free user sees "Your first import is free" and the import actions', async () => {
     await d.tab('Plan'); await d.see('#plan-open-import'); await d.tap('#plan-open-import');
     await d.see('#import-screen');
-    // A Pro-preview build (EXPO_PUBLIC_PRO_PREVIEW=1) has no free user: section 13 covers it, this one is skipped.
-    if (await d.has('#import-choose-file')) { free = false; console.log('  (Pro-preview build: the free-user checks are skipped)'); await d.back(); return; }
-    await d.see('#import-pro-badge'); await d.see('#import-unlock'); await d.see('PDF statements'); await d.see('Excel and CSV');
+    if (!(await d.has('#import-trial'))) { free = false; console.log('  (Pro-preview build: the free-user checks are skipped)'); await d.back(); return; }
+    await d.see('#import-paste-sms'); if (await d.has('#import-unlock')) throw new Error('the free import must not show Unlock Pro');
+    await d.shot('import-free-trial');
+  });
+  await step('the free import: paste a bank SMS, review it, import it', async () => {
+    if (!free) return;
+    await d.tap('#import-paste-sms'); await d.type('#import-sms-input', SMS); await d.tap('#import-read');
+    await d.see('#review-screen'); await d.see('#review-row-0');
+    await d.tap('#review-import'); await d.see('#import-done'); await d.tap('#review-done'); await d.see('#month-screen');
+  });
+  await step('after the free import: the Pro screen with no import actions', async () => {
+    if (!free) return;
+    await d.tab('Plan'); await d.tap('#plan-open-import'); await d.see('#import-screen');
+    await d.see('#import-pro-badge'); await d.see('#import-unlock'); await d.see('#import-free-used'); await d.see('PDF statements');
     for (const id of ['import-choose-file', 'import-take-photo', 'import-choose-photo', 'import-paste-sms', 'import-sms-input', 'import-read']) {
-      if (await d.has('#' + id)) throw new Error(`${id} must not show for a free user`);
+      if (await d.has('#' + id)) throw new Error(`${id} must not show after the free import`);
     }
     await d.shot('import-pro-screen');
   });
   await step('Unlock Pro opens the Pro screen: what Pro adds; the web build has no store, so no buy button', async () => {
     if (!free) return;
-    await d.tap('#import-unlock'); await d.see('#pro-screen'); await d.see('Statement import');
+    await d.tap('#import-unlock'); await d.see('#pro-screen'); await d.see('Statement import'); await d.see('Budget extras'); await d.see('Card styles');
     await d.see('#pro-unavailable'); if (await d.has('#pro-buy')) throw new Error('a buy button without a store');
     await d.shot('pro-screen');
     await d.back(); await d.see('#import-screen');
   });
-  await step('the review and column screens are the Pro screen for a free user (never parse)', async () => {
+  await step('quick add > Import is the Pro screen too (never parses)', async () => {
     if (!free) return;
     await d.back(); await d.see('#plan-screen');
     await d.tab('Home'); await d.tap('#quick-add'); await d.see('#quick-add-import'); await d.tap('#quick-add-import');

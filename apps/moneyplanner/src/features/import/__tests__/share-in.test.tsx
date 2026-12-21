@@ -10,6 +10,10 @@ import { renderWithRepo } from '../../../../test-support/render';
 import { IncomingShareHandler, resetSeenShare, shareToInput } from '../IncomingShareHandler';
 import ImportScreen from '../ImportScreen';
 import { getSession, resetSession } from '../session';
+import { primeFreeImport } from '@/features/import/access';
+
+// These tests are about Pro users and free users who already used their one free import (import-trial covers it).
+beforeEach(() => primeFreeImport(true));
 
 jest.mock('expo-router', () => ({
   // eslint-disable-next-line @typescript-eslint/no-require-imports

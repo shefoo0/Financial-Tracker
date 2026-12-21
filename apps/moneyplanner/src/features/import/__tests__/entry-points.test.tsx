@@ -7,6 +7,10 @@ import { QuickAddButton } from '@/features/quickadd/QuickAddButton';
 import type { PlanInput } from '@/types';
 
 import { resetRouterMock, router } from '../../../../test-support/expo-router-mock';
+import { primeFreeImport } from '@/features/import/access';
+
+// These tests are about Pro users and free users who already used their one free import (import-trial covers it).
+beforeEach(() => primeFreeImport(true));
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 jest.mock('expo-router', () => require('../../../../test-support/expo-router-mock'));

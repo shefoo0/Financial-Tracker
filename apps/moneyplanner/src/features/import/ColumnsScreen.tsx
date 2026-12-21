@@ -7,9 +7,9 @@ import { Button, Card, EmptyState, Screen, ScreenHeader, Segmented, SelectField,
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { parseTable, type CsvMapping, type DateOrder } from '@/import/parse';
-import { usePro } from '@/lib/pro';
 
 import { usable } from './mapping';
+import { useImportAccess } from './access';
 import { ImportProLocked } from './ProLocked';
 import { setResult, useSession } from './session';
 
@@ -24,9 +24,9 @@ function columnLabel(rows: string[][], headerRow: number, col: number): string {
 }
 
 export default function ColumnsScreen() {
-  const { isPro } = usePro();
+  const { allowed } = useImportAccess();
   const session = useSession();
-  if (!isPro) return <ImportProLocked />;
+  if (!allowed) return <ImportProLocked />;
   if (!session.table || !session.mapping) {
     return (
       <Screen testID="columns-screen">

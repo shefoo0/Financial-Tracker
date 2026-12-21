@@ -8,9 +8,11 @@ import { ScreenTitle } from '@/features/settings/ScreenTitle';
 import { usePro } from '@/lib/pro';
 
 export const PRO_FEATURES = [
-  { title: 'Charts and reports', text: 'Every chart on Home, and quarterly and yearly reports with a PDF you can share.' },
-  { title: 'Statement import', text: 'CSV, Excel, OFX, PDF, photos and shared text, read on your phone. Files never leave it.' },
+  { title: 'Budget extras', text: 'Fill your budget from the last 3 months, carry over what is left, your own groups, and as many savings goals as you like.' },
+  { title: 'Charts and reports', text: 'Every chart on Home, including budget history, and quarterly and yearly reports with budget vs actual and a PDF you can share.' },
+  { title: 'Statement import', text: 'CSV, Excel, OFX, PDF, photos and shared text, read on your phone. Files never leave it. Your first import is free.' },
   { title: 'Several accounts', text: 'More bank and cash accounts, moving money between them, the account of each item and a default account.' },
+  { title: 'Card styles', text: 'Four more colours for the balance card: Midnight, Rose, Desert and Lagoon.' },
 ] as const;
 
 export default function ProScreen() {
@@ -22,7 +24,7 @@ export default function ProScreen() {
       <T tone="secondary">
         {pro.isPro
           ? 'Thank you for supporting Money Planner. Everything below is yours on this phone.'
-          : 'Pay once and keep it. Not a subscription, no ads, no account. Planning, the forecast, debts, cheques, alerts, profiles, the lock and backups stay free.'}
+          : 'Pay once and keep it. Not a subscription, no ads, no account. Planning, the forecast, your budget, 2 savings goals, debts, cheques, alerts, profiles, the lock and backups stay free.'}
       </T>
       <Card style={{ gap: Spacing.three }}>
         {PRO_FEATURES.map((f) => (

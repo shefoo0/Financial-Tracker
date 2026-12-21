@@ -5,11 +5,8 @@ import { Alert, Pressable, StyleSheet, View } from 'react-native';
 import { Button, DateField, MoneyField, SelectField, Sheet, T, TextField, ToggleRow } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { emergencyTarget, goalProgress } from '@/engine';
-import { ProBadge } from '@/features/budget/CategorySheet';
-import { showPro } from '@/features/pro/showPro';
 import { newId } from '@/lib/id';
 import { formatMoney } from '@/lib/money';
-import { usePro } from '@/lib/pro';
 import { MAIN_ACCOUNT_ID, type Fils, type Goal, type GoalKind, type GoalMove, type ISODate, type PlanInput } from '@/types';
 
 import { buildGoal, buildMove, READY_GOALS, suggestedDue, suggestedTarget, validateGoal, validateMove } from './goals';
@@ -61,7 +58,6 @@ function GoalForm({
   onSave: (goal: Goal) => Promise<void>;
   onDelete: (goal: Goal) => Promise<void>;
 }) {
-  const { isPro } = usePro();
   const { currency } = input.settings;
   const existing = editing.mode === 'edit' ? editing.goal : undefined;
   const kind = existing?.kind ?? (editing.mode === 'add' ? editing.kind : 'custom');
@@ -97,7 +93,7 @@ function GoalForm({
           name,
           target: target!,
           dueDate: hasDate ? due : null,
-          accountId: isPro ? (accountId === 'none' ? null : accountId) : (existing?.accountId ?? null),
+          accountId: accountId === 'none' ? null : accountId,
           sort,
           today,
           existing,
@@ -138,25 +134,8 @@ function GoalForm({
       )}
       <ToggleRow label="Needed by a date" description="Works out how much to put aside each month." value={hasDate} onChange={setHasDate} testID="goal-has-date" />
       {hasDate && <DateField label="Needed by" value={due} onChange={setDue} testID="goal-due" />}
-      {isPro ? (
-        <SelectField
-          label="Where the money sits"
-          value={accountId}
-          options={accountOptions}
-          onChange={setAccountId}
-          testID="goal-account"
-        />
-      ) : (
-        <Pressable onPress={showPro} accessibilityRole="button" accessibilityLabel="Link to an account, a Pro feature. Opens Pro." testID="goal-account-pro" style={styles.proRow}>
-          <View style={{ flex: 1 }}>
-            <T>Link to an account</T>
-            <T variant="caption" tone="secondary">
-              Note where the money for this goal sits.
-            </T>
-          </View>
-          <ProBadge />
-        </Pressable>
-      )}
+      {/* Free (it only notes where the money sits); free users have the main account, Pro users all their accounts. */}
+      <SelectField label="Where the money sits" value={accountId} options={accountOptions} onChange={setAccountId} testID="goal-account" />
       {error && (
         <T variant="caption" tone="negative" accessibilityRole="alert" testID="goal-error">
           {error}
@@ -231,5 +210,4 @@ function MoveForm({ goal, use, input, today, onSave }: { goal: Goal; use: boolea
 const styles = StyleSheet.create({
   body: { gap: Spacing.three },
   link: { minHeight: 44, justifyContent: 'center' },
-  proRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, minHeight: 56 },
 });

@@ -67,14 +67,14 @@ describe('Goals', () => {
     await waitFor(async () => expect(await repo.listGoalMoves('g1')).toEqual([]));
   });
 
-  it('keeps free users to 2 goals and links accounts only in Pro', async () => {
+  it('keeps free users to 2 goals; linking a goal to an account is free', async () => {
     await renderWithRepo(<GoalsScreen />, { settings, goals: [goal(), goal({ id: 'g2', name: 'Rent', kind: 'rent' })] });
     expect(await screen.findByTestId('goals-limit')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('goals-start-car'));
     expect(router.push).toHaveBeenCalledWith('/pro');
     await fireEvent.press(screen.getByTestId('goal-open-g1'));
-    await fireEvent.press(screen.getByTestId('goal-account-pro'));
-    expect(router.push).toHaveBeenCalledWith('/pro');
+    expect(screen.getByTestId('goal-account')).toBeTruthy();
+    expect(screen.queryByTestId('goal-account-pro')).toBeNull();
   });
 
   it('lets Pro unlink a goal from its account', async () => {
