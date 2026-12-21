@@ -1,4 +1,4 @@
-# Budget tab (B2, B3): set up a budget in 3 steps, change a category in its sheet, then quick add a cost with Undo and see the Home card.
+# Budget tab (B2, B3): set up a budget in 3 steps, change a category in its sheet, then quick add a cost with Undo (the Home card needs a plan; the web walkthrough checks it).
 appId: com.shefoo.moneyplanner
 name: Budget
 ---
@@ -30,6 +30,12 @@ name: Budget
     id: budget-setup-next
 - assertVisible:
     id: budget-setup-fill
+# On a small phone the amount sits under the category name, below the fold.
+- scrollUntilVisible:
+    element:
+      id: budget-setup-amount-groceries
+    direction: DOWN
+    visibilityPercentage: 50
 - tapOn:
     id: budget-setup-amount-groceries
 - inputText: "1200"
@@ -96,11 +102,3 @@ name: Budget
     id: undo-button
 - assertNotVisible:
     id: quick-cost-undo
-# The Home Budget card.
-- tapOn: "Home"
-- scrollUntilVisible:
-    element:
-      id: home-budget-card
-    direction: DOWN
-- assertVisible:
-    id: home-budget-open
