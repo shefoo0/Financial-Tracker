@@ -1015,7 +1015,7 @@ add('17 Goals, set-aside and Pro budget items (B4)', async (d, step) => {
   await step('a second goal; a third needs Pro in the free app', async () => {
     await d.tap('#goals-start-rent'); await d.type('#goal-target', '20000'); await d.tap('#goal-save'); await d.notSee('#goal-sheet');
     await d.tap('#goals-start-car');
-    if (proBuild) { await d.see('#goal-sheet'); await d.see('#goal-account'); await closeSheet(d); await d.notSee('#goal-sheet'); }
+    if (proBuild) { await d.see('#goal-sheet'); await d.see('#goal-account'); await d.settle(600); await closeSheet(d); await d.notSee('#goal-sheet'); }
     else { await d.see('#pro-screen'); await d.back(); await d.see('#goals-screen'); }
     await d.page.evaluate(() => window.scrollTo(0, 0)); await d.shot('goals');
   });
