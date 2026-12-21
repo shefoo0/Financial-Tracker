@@ -3,7 +3,7 @@
 // tap), 3 done. "Plan it" on the Budget tab opens step 2 (?step=amounts).
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { AccessibilityInfo, Pressable, StyleSheet, View } from 'react-native';
+import { AccessibilityInfo, Alert, Pressable, StyleSheet, View } from 'react-native';
 
 import { Button, Card, EmptyState, Screen, Segmented, T } from '@/components/ui';
 import { withAlpha } from '@/components/ui/internal';
@@ -62,6 +62,8 @@ function SetupBody({ input, start }: { input: PlanInput; start: Step }) {
   const [drafts, setDrafts] = useState<Record<string, Fils | null>>(() =>
     Object.fromEntries(cats.map((x) => [x.id, budgetAmount(x, period.start, input.budgets)])),
   );
+  // The period the drafts were read for: choosing the other period kind in step 1 reads them again.
+  const [draftsStart, setDraftsStart] = useState(period.start);
   const [fillKey, setFillKey] = useState(0);
   const suggestions = useMemo(() => Object.fromEntries(cats.map((x) => [x.id, suggestBudget(x.id, period, withKind, today)])), [cats, period, withKind, today]);
 
@@ -83,6 +85,11 @@ function SetupBody({ input, start }: { input: PlanInput; start: Step }) {
     try {
       if (step === 1) {
         if (kind !== input.settings.budgetPeriod) await saveSettings(kind);
+        if (period.start !== draftsStart) {
+          setDrafts(Object.fromEntries(cats.map((x) => [x.id, budgetAmount(x, period.start, input.budgets)])));
+          setDraftsStart(period.start);
+          setFillKey((k) => k + 1);
+        }
       } else if (step === 2) {
         const rows = cats.flatMap((x) => {
           const now = budgetAmount(x, period.start, withKind.budgets);
@@ -94,6 +101,8 @@ function SetupBody({ input, start }: { input: PlanInput; start: Step }) {
       const to = (step + 1) as Step;
       setStep(to);
       AccessibilityInfo.announceForAccessibility(`Step ${to} of 3: ${TITLES[to]}`);
+    } catch {
+      Alert.alert('Could not save', 'Please try again.');
     } finally {
       setSaving(false);
     }
@@ -174,7 +183,7 @@ function SetupBody({ input, start }: { input: PlanInput; start: Step }) {
               )}
             </Card>
             <T variant="caption" tone="secondary">
-              Most people in the UAE are paid near the end of the month, so a budget from payday to payday matches the money you really have. You can change this later in Settings → Money.
+              A budget from payday to payday follows the money you really have between salaries. You can change this later in Settings → Money.
             </T>
           </>
         )}

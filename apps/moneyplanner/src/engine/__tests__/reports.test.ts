@@ -287,6 +287,8 @@ describe('budget vs actual', () => {
     const b = budgetReport(i, '2026-07-01', '2026-09-30', '2026-12-21')!;
     expect(b.periods).toBe(3);
     expect(b.periodsWithin).toBe(2);
+    expect(b.includesCurrent).toBe(false);
+    expect(budgetReport(i, '2026-10-01', '2026-12-31', '2026-12-21')!.includesCurrent).toBe(true);
     expect(b.budgeted).toBe(300000);
     expect(b.spent).toBe(300000);
     // Dining has no budget, so it is not in the budget table.

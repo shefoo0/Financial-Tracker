@@ -3,7 +3,7 @@
 // start with one tap. Free: 2 goals; Pro: unlimited.
 import { Stack } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, View } from 'react-native';
 
 import { Button, Card, EmptyState, Screen, ScreenHeader, T } from '@/components/ui';
 import { withAlpha } from '@/components/ui/internal';
@@ -163,7 +163,7 @@ function GoalsBody({ input }: { input: PlanInput }) {
         <UndoBar
           message={undo.message}
           onUndo={() => {
-            void deleteMove(undo.id);
+            void deleteMove(undo.id).catch(() => Alert.alert('Could not undo', 'Please try again.'));
             setUndo(null);
           }}
           onDismiss={dismissUndo}

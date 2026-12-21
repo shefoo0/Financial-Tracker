@@ -97,12 +97,14 @@ function GoalForm({
           name,
           target: target!,
           dueDate: hasDate ? due : null,
-          accountId: isPro && accountId !== 'none' ? accountId : (existing?.accountId ?? null),
+          accountId: isPro ? (accountId === 'none' ? null : accountId) : (existing?.accountId ?? null),
           sort,
           today,
           existing,
         }),
       );
+    } catch {
+      setError('Could not save the goal. Please try again.');
     } finally {
       setSaving(false);
     }
@@ -112,7 +114,7 @@ function GoalForm({
     if (!existing) return;
     Alert.alert('Delete this goal?', 'Its saved amounts are removed too. Your balance does not change.', [
       { text: 'Cancel', style: 'cancel' },
-      { text: 'Delete', style: 'destructive', onPress: () => void onDelete(existing) },
+      { text: 'Delete', style: 'destructive', onPress: () => void onDelete(existing).catch(() => Alert.alert('Could not delete the goal', 'Please try again.')) },
     ]);
   };
 
@@ -205,6 +207,8 @@ function MoveForm({ goal, use, input, today, onSave }: { goal: Goal; use: boolea
     setSaving(true);
     try {
       await onSave(buildMove({ id: newId(), goalId: goal.id, amount: amount!, use, date }));
+    } catch {
+      setError('Could not save. Please try again.');
     } finally {
       setSaving(false);
     }

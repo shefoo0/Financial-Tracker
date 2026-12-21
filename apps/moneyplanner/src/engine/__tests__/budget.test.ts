@@ -297,6 +297,14 @@ describe('rollover', () => {
     expect(carriedInto(over.categories[0], current(over), over, today)).toBe(0);
   });
 
+  it('keeps carried money out of Left to plan (it is not new income)', () => {
+    const i = withRollover('leftover', [{ date: '2026-10-01', amount: 70000 }, { date: '2026-11-01', amount: 120000 }]);
+    const pb = periodBudget({ ...i, recurring: [salary(25)] }, today);
+    expect(pb.available).toBe(110000);
+    expect(pb.budgeted).toBe(100000);
+    expect(pb.leftToPlan).toBe(pb.income - pb.bills - 100000 - pb.goals);
+  });
+
   it('carries the overspend too with "all"', () => {
     const i = withRollover('all', [{ date: '2026-11-01', amount: 150000 }]);
     // Sep-Oct: 100 left; Oct-Nov: 100 + 100 - 150 = 50.
@@ -379,6 +387,9 @@ describe('goals', () => {
     expect(goalSetAside(i, '2026-12-20')).toEqual({ saved: 150000, toAdd: 80000 });
     // A new period asks again.
     expect(goalSetAside(i, '2026-12-26').toAdd).toBe(200000);
+    // Money dated later is not saved yet.
+    const later = paydayInput({ goals: [goal()], goalMoves: [move(100000, { date: '2027-01-05' })] });
+    expect(goalSetAside(later, '2026-12-20').saved).toBe(0);
   });
 
   it('suggests an emergency fund of 3 months of bills', () => {

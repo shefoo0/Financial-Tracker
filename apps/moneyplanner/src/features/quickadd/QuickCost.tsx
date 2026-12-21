@@ -81,6 +81,8 @@ export function QuickCost({
       const head = refund ? `${snack(amount)} back in ${category.name}` : `${snack(amount)} added to ${category.name}`;
       const tail = after == null ? '' : after < 0 ? ` · ${snack(-after)} over this period` : ` · ${snack(after)} left this period`;
       await onSave(item, head + tail);
+    } catch {
+      setError('Could not save. Please try again.');
     } finally {
       setSaving(false);
     }
@@ -98,6 +100,7 @@ export function QuickCost({
             accessibilityRole="button"
             accessibilityLabel={`Date: ${yesterday ? 'yesterday' : 'today'}. Tap for ${yesterday ? 'today' : 'yesterday'}.`}
             testID="quick-cost-date"
+            hitSlop={4}
             style={[styles.pill, { backgroundColor: c.backgroundSelected }]}>
             <T variant="label">{yesterday ? 'Yesterday' : 'Today'}</T>
             <LineIcon name="down" size={14} color={c.text} strokeWidth={2.4} />
@@ -143,6 +146,7 @@ export function QuickCost({
               accessibilityState={{ checked: p.value === place.value }}
               accessibilityLabel={`${refund ? 'Received into' : 'Paid from'} ${p.label}`}
               testID={`quick-cost-where-${p.value}`}
+              hitSlop={4}
               style={[styles.pill, { backgroundColor: p.value === place.value ? withAlpha(c.accent, 0.16) : 'transparent', borderColor: p.value === place.value ? c.accent : c.border, borderWidth: 1 }]}>
               <T variant="caption" style={{ fontWeight: '700' }}>
                 {p.label}

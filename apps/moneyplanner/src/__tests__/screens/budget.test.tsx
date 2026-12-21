@@ -87,6 +87,13 @@ describe('Budget tab', () => {
     expect(screen.getByTestId('budget-sheet-alerts').props.accessibilityState).toMatchObject({ checked: false });
   });
 
+  it('saves a typed note when the period changes before the field loses focus', async () => {
+    const { repo } = await renderWithRepo(<BudgetScreen />, { settings, categories: withLimit });
+    await fireEvent.changeText(await screen.findByTestId('budget-note-input'), 'Car service');
+    await fireEvent.press(screen.getByTestId('budget-next'));
+    await waitFor(async () => expect(await repo.listPeriodNotes()).toEqual([{ periodStart: periodStart(), text: 'Car service' }]));
+  });
+
   it('keeps a note for each period', async () => {
     const { repo } = await renderWithRepo(<BudgetScreen />, { settings, categories: withLimit });
     const field = await screen.findByTestId('budget-note-input');

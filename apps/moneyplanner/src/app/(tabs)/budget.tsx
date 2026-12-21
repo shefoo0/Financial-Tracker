@@ -258,12 +258,12 @@ function LeftToPlan({ pb, currency, onPlan }: { pb: PeriodBudget; currency: stri
   const free = Math.max(0, pb.leftToPlan);
   const parts = [
     { key: 'bills', label: 'Bills', value: pb.bills, color: col.bills },
-    { key: 'budgets', label: 'Budgets', value: pb.available, color: col.budgets },
+    { key: 'budgets', label: 'Budgets', value: pb.budgeted, color: col.budgets },
     { key: 'goals', label: 'Goals', value: pb.goals, color: col.goals },
     { key: 'free', label: pb.leftToPlan < 0 ? 'Over' : 'Free', value: free, color: col.free },
   ];
   const over = pb.leftToPlan < 0;
-  const label = `Left to plan: ${over ? `${formatMoney(-pb.leftToPlan, currency)} more planned than` : formatMoney(pb.leftToPlan, currency) + ' of'} ${formatMoney(pb.income, currency)} income. Bills ${formatMoney(pb.bills, currency)}, budgets ${formatMoney(pb.available, currency)}, goals ${formatMoney(pb.goals, currency)}.`;
+  const label = `Left to plan: ${over ? `${formatMoney(-pb.leftToPlan, currency)} more planned than` : formatMoney(pb.leftToPlan, currency) + ' of'} ${formatMoney(pb.income, currency)} income. Bills ${formatMoney(pb.bills, currency)}, budgets ${formatMoney(pb.budgeted, currency)}, goals ${formatMoney(pb.goals, currency)}.`;
   return (
     <Card testID="budget-left-to-plan" style={styles.group}>
       <View style={styles.rowCenter}>

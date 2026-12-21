@@ -1,7 +1,7 @@
 // The category budget sheet (design/budget/sheet.png): the amount, suggestions from past spending (Pro), the last
 // 6 periods against the budget, the group, the 80%/over alerts, and carrying over what's left (Pro). Saving writes from the shown period.
 import { useMemo, useState } from 'react';
-import { AccessibilityInfo, Pressable, StyleSheet, View } from 'react-native';
+import { AccessibilityInfo, Alert, Pressable, StyleSheet, View } from 'react-native';
 import Svg, { Line } from 'react-native-svg';
 
 import { Button, MoneyField, SelectField, Sheet, T, ToggleRow } from '@/components/ui';
@@ -74,6 +74,8 @@ function SheetBody({ category, period, input, today, onClose }: { category: Cate
       await save(writes, changed ? next : null, mutedNext);
       AccessibilityInfo.announceForAccessibility(value ? `Budget saved: ${formatMoney(value, currency)}` : 'Budget removed');
       onClose();
+    } catch {
+      Alert.alert('Could not save the budget', 'Please try again.');
     } finally {
       setSaving(false);
     }

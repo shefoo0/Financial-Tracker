@@ -1,6 +1,6 @@
 // A free note for one budget period ("Eid gifts", "car service due"), saved when the field loses focus. A blank
 // note is deleted.
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { StyleSheet } from 'react-native';
 
 import { Card, T, TextField } from '@/components/ui';
@@ -20,17 +20,30 @@ function NoteBody({ periodStart, saved }: { periodStart: ISODate; saved: string 
   const [text, setText] = useState(saved);
   const [status, setStatus] = useState<'idle' | 'saved' | 'failed'>('idle');
   const write = useRepoMutation((r, value: string) => r.setPeriodNote({ periodStart, text: value }));
+  // What is typed and what is stored, for the save when the field goes away (another period, another tab): Android
+  // does not always blur a field that unmounts.
+  const typed = useRef(saved);
+  const stored = useRef(saved.trim());
 
   const save = async () => {
     const value = text.trim();
-    if (value === saved.trim()) return;
+    if (value === stored.current) return;
     try {
       await write(value);
+      stored.current = value;
       setStatus('saved');
     } catch {
       setStatus('failed');
     }
   };
+
+  useEffect(
+    () => () => {
+      const value = typed.current.trim();
+      if (value !== stored.current) void write(value).catch(() => undefined);
+    },
+    [write],
+  );
 
   return (
     <Card testID="budget-note" style={styles.card}>
@@ -39,6 +52,7 @@ function NoteBody({ periodStart, saved }: { periodStart: ISODate; saved: string 
         label="Note"
         value={text}
         onChangeText={(v) => {
+          typed.current = v;
           setText(v);
           setStatus('idle');
         }}

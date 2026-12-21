@@ -273,6 +273,7 @@ function BudgetVsActual({ b, currency }: { b: BudgetReport; currency: string }) 
       </T>
       <T variant="caption" tone="secondary" testID="report-budget-summary">
         {money(b.spent)} spent of {money(b.budgeted)} budgeted over {ended} budget {ended === 1 ? 'period' : 'periods'}
+        {b.includesCurrent ? ' (the current one so far)' : ''}
         {b.periodsWithin > 0 ? `; within budget in ${b.periodsWithin}` : ''}.
       </T>
       {b.rows.map((r) => (

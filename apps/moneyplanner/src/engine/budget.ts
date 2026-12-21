@@ -260,7 +260,9 @@ export interface PeriodBudget {
   unbudgetedSpent: Fils;
   /** Money set aside for goals this period (the goals' monthly amounts). */
   goals: Fils;
-  /** income - bills - budgets (available) - goals. Zero means every dirham has a job. */
+  /** This period's budgets, without what was carried over (carried money is not new income). */
+  budgeted: Fils;
+  /** income - bills - budgets (this period's, without carry-overs) - goals. Zero means every dirham has a job. */
   leftToPlan: Fils;
 }
 
@@ -388,7 +390,8 @@ export function periodBudget(input: PlanInput, today: ISODate, period: BudgetPer
     bills,
     unbudgetedSpent,
     goals,
-    leftToPlan: income - bills - available - goals,
+    budgeted: categories.reduce((s, c) => s + c.budget, 0),
+    leftToPlan: income - bills - categories.reduce((s, c) => s + c.budget, 0) - goals,
   };
 }
 
@@ -588,7 +591,9 @@ export function goalSetAside(input: PlanInput, today: ISODate): GoalSetAside {
   let toAdd = 0;
   for (const g of input.goals ?? []) {
     if (g.archived) continue;
-    saved += Math.max(0, goalProgress(g, moves, today).saved);
+    // Money added with a later date is not in the goal yet.
+    const sofar = moves.filter((m) => compareDates(m.date, today) <= 0);
+    saved += Math.max(0, goalProgress(g, sofar, today).saved);
     const added = moves
       .filter((m) => m.goalId === g.id && m.amount > 0 && compareDates(m.date, period.start) >= 0 && compareDates(m.date, today) <= 0)
       .reduce((a, m) => a + m.amount, 0);

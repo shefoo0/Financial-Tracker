@@ -139,6 +139,8 @@ export interface BudgetReport {
   periods: number;
   /** Periods that ended within the budget overall. */
   periodsWithin: number;
+  /** The last period counted has not ended yet (its figures are so far). */
+  includesCurrent: boolean;
   budgeted: Fils;
   spent: Fils;
   rows: BudgetReportRow[];
@@ -439,6 +441,7 @@ export function budgetReport(input: PlanInput, from: ISODate, to: ISODate, today
   const rows = new Map<string, BudgetReportRow>();
   let periods = 0;
   let within = 0;
+  let includesCurrent = false;
   for (let i = 0; i < 40 && compareDates(p.start, last) <= 0; i++, p = shiftPeriod(p, 1, input)) {
     const pb = periodBudget(input, todayStr, p);
     if (pb.categories.length === 0) continue;
@@ -455,13 +458,16 @@ export function budgetReport(input: PlanInput, from: ISODate, to: ISODate, today
       available += cb.available;
       spent += cb.spent;
     }
-    if (compareDates(p.end, todayStr) < 0 && spent <= available) within++;
+    if (compareDates(p.end, todayStr) < 0) {
+      if (spent <= available) within++;
+    } else includesCurrent = true;
   }
   if (periods === 0) return null;
   const list = [...rows.values()].sort((a, b) => b.spent - a.spent || (a.name < b.name ? -1 : 1));
   return {
     periods,
     periodsWithin: within,
+    includesCurrent,
     budgeted: list.reduce((t, r) => t + r.budgeted, 0),
     spent: list.reduce((t, r) => t + r.spent, 0),
     rows: list,

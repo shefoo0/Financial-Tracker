@@ -47,15 +47,19 @@ function GroupsBody({ input }: { input: PlanInput }) {
     const problem = validateGroupName(adding, groups);
     if (problem) return setAddError(problem);
     setAddError(null);
-    await save([newGroup(newId(), adding, groups)]);
-    setAdding('');
+    try {
+      await save([newGroup(newId(), adding, groups)]);
+      setAdding('');
+    } catch {
+      setAddError('Could not add the group. Please try again.');
+    }
   };
 
   const confirmRemove = (g: CategoryGroup) => {
     const n = count(g.id);
     Alert.alert(`Delete "${g.name}"?`, n > 0 ? `Its ${n} ${n === 1 ? 'category goes' : 'categories go'} back to their usual group. Budgets and spending don't change.` : 'Budgets and spending don\'t change.', [
       { text: 'Cancel', style: 'cancel' },
-      { text: 'Delete', style: 'destructive', onPress: () => void remove(g.id) },
+      { text: 'Delete', style: 'destructive', onPress: () => void remove(g.id).catch(() => Alert.alert('Could not delete the group', 'Please try again.')) },
     ]);
   };
 
@@ -82,8 +86,8 @@ function GroupsBody({ input }: { input: PlanInput }) {
             last={i === groups.length - 1}
             locked={!isPro}
             canDelete={groups.length > 1}
-            onRename={(name) => save([{ ...g, name: name.trim() }])}
-            onMove={(dir) => save(moveGroup(groups, g.id, dir))}
+            onRename={(name) => save([{ ...g, name: name.trim() }]).catch(() => Alert.alert('Could not save', 'Please try again.'))}
+            onMove={(dir) => save(moveGroup(groups, g.id, dir)).catch(() => Alert.alert('Could not save', 'Please try again.'))}
             onDelete={() => confirmRemove(g)}
             divider={i > 0}
             borderColor={c.border}

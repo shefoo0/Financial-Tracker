@@ -77,6 +77,16 @@ describe('Goals', () => {
     expect(router.push).toHaveBeenCalledWith('/pro');
   });
 
+  it('lets Pro unlink a goal from its account', async () => {
+    mockPro = true;
+    const { repo } = await renderWithRepo(<GoalsScreen />, { settings, goals: [goal({ accountId: 'main' })] });
+    await fireEvent.press(await screen.findByTestId('goal-open-g1'));
+    await fireEvent.press(screen.getByTestId('goal-account'));
+    await fireEvent.press(await screen.findByTestId('goal-account-option-none'));
+    await fireEvent.press(screen.getByTestId('goal-save'));
+    await waitFor(async () => expect((await repo.listGoals())[0].accountId ?? null).toBeNull());
+  });
+
   it('lets Pro start more goals and deletes a goal after asking', async () => {
     mockPro = true;
     const alert = jest.spyOn(Alert, 'alert').mockImplementation((_t, _m, buttons) => buttons?.find((b) => b.style === 'destructive')?.onPress?.());
