@@ -121,6 +121,13 @@ Legend: `[ ]` to do · `[~]` in progress · `[x]` done
     - Tests: plan picker, plan words and saving, subscriber manage button, no prices yet; verify for Google checkedAt within/past 7 days and in the future, Apple active/expired/no end date
   - Queued: ads for free users removed by Pro (P4, AdMob; developer creates the account)
 
+- [ ] UX polish (developer, 2026-12-21: "looks very good and smooth"; in this order, after P5 and P4)
+  - [ ] U1 Motion and haptics: ring and bar fills that animate in (reanimated, already installed), smooth sheet and list transitions, a light tap on choosing a plan, saving, paying a bill and reaching a goal. Haptics need expo-haptics (free, a native module, so a new build); respect the phone's reduce-motion setting
+  - [ ] U2 Loading skeletons: shimmer placeholders in the shape of the content on Home, Budget, Reports and the Pro prices, instead of spinners or empty space
+  - [ ] U3 Budget finishing touches (left from B5): the goal milestone pulse, safe to spend on Home using the budget (plan 5.4), long-press reorder of categories, and archiving a goal to get under the free 2-goal limit
+  - [ ] U4 Pro screen showcase: real previews in the feature cards (widget, budget ring, report chart, card styles) drawn from sample numbers, so free users see what they get
+  - [ ] U5 UX audit: a design and accessibility review of every screen (light and dark, small phones, large text, screen readers) with the fixes, then device runs
+
 ## Release bar: beat the competition (developer, 2026-11-22)
 Ship only when every row is done. Source: ideas/2026-11-21-similar-modular-finance-forecast.md (competitor complaints).
 - [x] No paywall to try it: free core works fully; Pro is one-time (M4) — never block first use.
