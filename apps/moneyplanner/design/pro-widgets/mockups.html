@@ -1,0 +1,352 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Widgets and Pro mock-ups</title>
+<!--
+  Home-screen widgets (Android and iPhone) and the new Pro screen with three plans. Static mock-ups, not app code.
+  Colours are the app's theme tokens (src/constants/theme.ts), light and dark. Each screen is drawn once and shown
+  in both themes. Render: node design/pro-widgets/render.mjs (writes one PNG per screen next to this file).
+  Open with ?s=<screen id> to show one screen; without it every screen is shown.
+-->
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Inter,system-ui,sans-serif;background:#E7E9F0;color:#12142B;padding:28px 32px 32px}
+.screen{margin-bottom:40px}
+.screen>h2{font:800 22px Inter;margin-bottom:2px}
+.screen>p{font:15px Inter;color:#555A75;margin-bottom:16px;max-width:860px}
+.pair{display:flex;gap:40px}
+.lab{font:700 13px Inter;letter-spacing:1px;color:#555A75;margin-bottom:8px;text-transform:uppercase}
+
+/* ---- theme tokens (src/constants/theme.ts) ---- */
+.light{--bg:#F4F5FB;--fg:#12142B;--mut:#555A75;--el:#FFFFFF;--sel:#DCF2E9;--bd:#DCDDEB;--acc:#0B7A5E;--onacc:#FFFFFF;
+ --pos:#087A48;--neg:#D02A64;--warn:#9A5C00;--glass:rgba(255,255,255,.66);--gb:rgba(255,255,255,.95);--sh:0 8px 24px rgba(14,80,60,.10);
+ --a1:#CDEFE2;--a2:#D7E8FF;--a3:#E3F6D8;--tab:rgba(255,255,255,.86);--track:rgba(18,20,43,.08);
+ --bills:#5E6B85;--budg:#0B7A5E;--goal:#1E4FA8;--free:rgba(18,20,43,.10);--sheet:#FFFFFF}
+.dark{--bg:#070914;--fg:#EEF2FF;--mut:#A9B0CC;--el:#151831;--sel:#17342C;--bd:#2C3152;--acc:#34D399;--onacc:#052E22;
+ --pos:#3EE39A;--neg:#FF6B9A;--warn:#FFC25A;--glass:rgba(255,255,255,.07);--gb:rgba(255,255,255,.14);--sh:none;
+ --a1:#0B4D3E;--a2:#123A66;--a3:#0B5A52;--tab:rgba(10,12,24,.88);--track:rgba(255,255,255,.10);
+ --bills:#8C98B8;--budg:#34D399;--goal:#6EA8FF;--free:rgba(255,255,255,.12);--sheet:#11142A}
+
+.phone{width:390px;height:844px;border-radius:46px;overflow:hidden;position:relative;border:9px solid #0E0F16;
+ box-shadow:0 24px 50px rgba(10,12,30,.22);color:var(--fg);
+ background:radial-gradient(circle at 8% 6%,var(--a1) 0,transparent 45%),radial-gradient(circle at 100% 42%,var(--a2) 0,transparent 42%),
+ radial-gradient(circle at 0% 100%,var(--a3) 0,transparent 45%),var(--bg)}
+.sb{display:flex;justify-content:space-between;padding:14px 30px 0;font:600 15px Inter}
+.in{padding:8px 18px 120px}
+.num{font-variant-numeric:tabular-nums;font-feature-settings:"tnum"}
+.mut{color:var(--mut)}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.glass{background:var(--glass);border:1px solid var(--gb);border-radius:22px;box-shadow:var(--sh);backdrop-filter:blur(18px)}
+.card{padding:16px;margin-top:12px}
+.eyebrow{font-size:14px;color:var(--mut)}
+.title{font-size:30px;font-weight:800;letter-spacing:-.5px}
+.h3{font-size:17px;font-weight:700}
+.btnsq{width:40px;height:40px;border-radius:14px;display:flex;align-items:center;justify-content:center;background:var(--glass);border:1px solid var(--gb);box-shadow:var(--sh)}
+.ic{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tile{width:40px;height:40px;border-radius:13px;display:flex;align-items:center;justify-content:center;flex:none}
+.tile{color:var(--tc)}
+.dark .tile{color:color-mix(in srgb,var(--tc) 50%,#fff)}
+.tile .ic{width:20px;height:20px}
+.chip{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;font-weight:700;padding:4px 10px;border-radius:999px;white-space:nowrap}
+.chip .ic{width:14px;height:14px;stroke-width:2.6}
+.c-ok{color:var(--pos);background:color-mix(in srgb,var(--pos) 14%,transparent)}
+.c-fast{color:var(--warn);background:color-mix(in srgb,var(--warn) 16%,transparent)}
+.c-over{color:var(--neg);background:color-mix(in srgb,var(--neg) 14%,transparent)}
+.pro{font-size:10.5px;font-weight:800;letter-spacing:.6px;padding:2px 7px;border-radius:6px;color:var(--onacc);background:var(--acc)}
+.link{color:var(--acc);font-weight:700;font-size:14.5px}
+.btn{height:52px;border-radius:16px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:16px;color:#fff;
+ background:linear-gradient(135deg,#0A6B53,#0B7A5E 55%,#11866A);box-shadow:0 10px 22px rgba(11,122,94,.28)}
+.btn2{height:46px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:15px;color:var(--acc);
+ background:var(--sel);flex:1}
+
+/* bars */
+.bar{position:relative;height:8px;border-radius:5px;background:var(--track);margin-top:9px}
+.bar>i{position:absolute;left:0;top:0;bottom:0;border-radius:5px;background:var(--acc)}
+.bar>u{position:absolute;top:-4px;bottom:-4px;width:2.5px;border-radius:2px;background:var(--fg);opacity:.55}
+.bar.fast>i{background:var(--warn)}
+.bar.over>i{background:var(--acc);border-radius:5px 0 0 5px}
+.bar.over>s{position:absolute;top:0;bottom:0;right:0;border-radius:0 5px 5px 0;
+ background:repeating-linear-gradient(135deg,var(--neg) 0 4px,color-mix(in srgb,var(--neg) 45%,transparent) 4px 8px)}
+
+/* category row */
+.cat{display:flex;gap:12px;align-items:center;padding:12px 0}
+.cat+.cat{border-top:1px solid color-mix(in srgb,var(--bd) 70%,transparent)}
+.cat .t{flex:1;min-width:0}
+.cat b{font-size:15.5px;font-weight:700}
+.cat .s{font-size:13px;color:var(--mut);margin-top:2px}
+.grp{padding:6px 16px 6px}
+.grph{display:flex;align-items:center;justify-content:space-between;padding:10px 0 4px}
+.grph b{font-size:15px}
+.grph .ic{width:18px;height:18px;color:var(--mut)}
+
+/* tab bar + fab */
+.tabs{position:absolute;bottom:0;left:0;right:0;height:86px;display:flex;justify-content:space-around;padding-top:10px;font-size:11.5px;font-weight:600;
+ color:var(--mut);background:var(--tab);backdrop-filter:blur(20px);border-top:1px solid color-mix(in srgb,var(--bd) 70%,transparent)}
+.tabs div{display:flex;flex-direction:column;align-items:center;gap:4px;width:64px}
+.tabs .on{color:var(--acc)}
+.fab{position:absolute;right:20px;bottom:104px;width:60px;height:60px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;
+ background:linear-gradient(135deg,#0A6B53,#0B7A5E 55%,#11866A);box-shadow:0 12px 26px rgba(11,122,94,.38)}
+.fab .ic{width:28px;height:28px;stroke-width:2.4}
+
+/* sheet */
+.dim{position:absolute;inset:0;background:rgba(3,4,12,.5)}
+.sheet{position:absolute;left:0;right:0;bottom:0;border-radius:30px 30px 0 0;background:var(--sheet);padding:10px 20px 30px;border-top:1px solid var(--gb)}
+.grab{width:40px;height:5px;border-radius:3px;background:var(--bd);margin:0 auto 14px}
+.field{border:1.5px solid var(--acc);border-radius:16px;padding:10px 14px;background:var(--el)}
+.sugg{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.sugg span:not(.pro){font-size:13px;font-weight:600;padding:7px 11px;border-radius:12px;background:var(--sel);color:var(--fg)}
+.sugg span:not(.pro) em{font-style:normal;color:var(--mut);font-weight:500}
+.sw{width:46px;height:28px;border-radius:14px;background:var(--acc);position:relative;flex:none}
+.sw:after{content:"";position:absolute;right:3px;top:3px;width:22px;height:22px;border-radius:50%;background:#fff}
+.sw.off{background:var(--bd)}.sw.off:after{right:auto;left:3px}
+.opt{padding:13px 0;border-top:1px solid color-mix(in srgb,var(--bd) 70%,transparent)}
+.opt b{font-size:15px}.opt .s{font-size:12.5px;color:var(--mut);margin-top:2px}
+
+/* pad */
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.pad span{height:48px;border-radius:14px;background:var(--el);border:1px solid color-mix(in srgb,var(--bd) 70%,transparent);display:flex;align-items:center;justify-content:center;font-size:21px;font-weight:600}
+.cchips{display:flex;gap:8px;margin-top:12px}
+.cc{flex:1;border-radius:14px;padding:8px 4px 7px;text-align:center;border:1.5px solid color-mix(in srgb,var(--bd) 80%,transparent);background:var(--el)}
+.cc .tile{width:32px;height:32px;border-radius:10px;margin:0 auto}
+.cc .tile .ic{width:17px;height:17px}
+.cc b{display:block;font-size:12.5px;margin-top:4px}
+.cc small{display:block;font-size:11px;color:var(--mut);margin-top:1px}
+.cc.on{border-color:var(--acc);background:var(--sel)}
+
+.toast{position:absolute;left:16px;right:16px;bottom:100px;border-radius:16px;background:#1B1E3F;color:#fff;padding:13px 16px;display:flex;align-items:center;gap:12px;box-shadow:0 10px 26px rgba(0,0,0,.3)}
+.toast b{color:#34D399;font-size:15px}
+.dots{display:flex;gap:6px}.dots i{width:8px;height:8px;border-radius:4px;background:var(--bd)}.dots i.on{width:22px;background:var(--acc)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:10px;font-size:12.5px}
+.legend span{display:flex;align-items:center;gap:6px}
+.legend i{width:10px;height:10px;border-radius:3px;display:inline-block}
+.stack{display:flex;height:14px;border-radius:7px;overflow:hidden;margin-top:12px;gap:2px}
+.mini{display:flex;align-items:flex-end;gap:10px;height:84px;margin-top:10px;position:relative;padding:0 2px}
+.mini div{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;height:100%;justify-content:flex-end}
+.mini i{width:100%;border-radius:6px 6px 3px 3px;background:color-mix(in srgb,var(--acc) 55%,transparent)}
+.mini i.now{background:var(--acc)}
+.mini i.ov{background:color-mix(in srgb,var(--neg) 70%,transparent)}
+.mini small{font-size:10.5px;color:var(--mut)}
+.mini .line{position:absolute;display:block;left:0;right:0;border-top:2px dashed var(--mut);opacity:.6}
+.gtile{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.gtile div{border-radius:16px;padding:12px 6px;text-align:center;background:var(--glass);border:1px solid var(--gb);font-size:12.5px;font-weight:600;box-shadow:var(--sh)}
+.gtile .tile{margin:0 auto 6px}
+
+/* ---- home screens and widgets ---- */
+.wall{position:absolute;inset:0}
+.light .wall{background:linear-gradient(160deg,#9CC9E8 0%,#C7DDF0 40%,#E9D7C8 100%)}
+.dark .wall{background:linear-gradient(160deg,#101A3A 0%,#1A1440 45%,#2A1630 100%)}
+.hs{position:relative;padding:18px 20px 0}
+.clock{font:300 64px Inter;letter-spacing:-2px;color:#fff;text-shadow:0 2px 12px rgba(0,0,0,.18)}
+.date{font:600 16px Inter;color:#fff;opacity:.9;margin-top:-4px;text-shadow:0 1px 8px rgba(0,0,0,.18)}
+.wgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:22px}
+.w{border-radius:24px;padding:14px;color:var(--fg);background:var(--wbg);box-shadow:0 8px 24px rgba(10,12,30,.18);overflow:hidden;position:relative}
+.light .w{--wbg:rgba(255,255,255,.92)} .dark .w{--wbg:rgba(21,24,49,.94)}
+.w.s2{grid-column:span 2;aspect-ratio:1/1}
+.w.m4{grid-column:span 4;aspect-ratio:2.15/1}
+.w.l4{grid-column:span 4;aspect-ratio:1.05/1}
+.w .lbl{font-size:12px;font-weight:700;color:var(--mut);display:flex;align-items:center;gap:6px}
+.w .lbl .ic{width:14px;height:14px}
+.w .big{font-size:26px;font-weight:800;letter-spacing:-.6px;margin-top:6px}
+.w .sm{font-size:12px;color:var(--mut);margin-top:3px}
+.app{display:flex;flex-direction:column;align-items:center;gap:6px;font:500 12px Inter;color:#fff;text-shadow:0 1px 6px rgba(0,0,0,.3)}
+.app i{width:58px;height:58px;border-radius:16px;display:block;box-shadow:0 6px 16px rgba(0,0,0,.18)}
+.dock{position:absolute;left:14px;right:14px;bottom:18px;height:86px;border-radius:30px;background:rgba(255,255,255,.28);backdrop-filter:blur(20px);display:flex;justify-content:space-around;align-items:center}
+.dark .dock{background:rgba(255,255,255,.10)}
+.dock i{width:58px;height:58px;border-radius:16px;display:block}
+.addbtn{display:flex;align-items:center;justify-content:center;gap:6px;height:36px;border-radius:12px;color:#fff;font-weight:700;font-size:13px;
+ background:linear-gradient(135deg,#0A6B53,#0B7A5E 55%,#11866A);margin-top:10px}
+.wlock{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;padding:14px;background:var(--wsolid)}
+.light .w{--wsolid:#FFFFFF}.dark .w{--wsolid:#151831}
+/* lock screen */
+.lsw{display:flex;gap:12px;justify-content:center;margin-top:14px}
+.acc{color:#fff;background:rgba(255,255,255,.18);backdrop-filter:blur(14px);border-radius:18px;padding:8px 12px}
+.acc.c{width:68px;height:68px;border-radius:50%;padding:0;display:flex;align-items:center;justify-content:center}
+.acc.r{width:176px;min-height:68px}
+.lockwall .wall{background:linear-gradient(170deg,#2E5E8C 0%,#5B86B0 45%,#B08A73 100%)}
+.dark .lockwall .wall{background:linear-gradient(160deg,#101A3A 0%,#1A1440 45%,#2A1630 100%)}
+.acc .ring-w circle{stroke:#fff}
+.acc small{font-size:11px;opacity:.85;font-weight:600}
+.acc b{display:block;font-size:19px;font-weight:800;margin-top:2px}
+/* ---- Pro screen ---- */
+.hero{border-radius:26px;padding:18px;color:#fff;background:linear-gradient(135deg,#0A5C47 0%,#0B7A5E 45%,#1670C7 100%);position:relative;overflow:hidden}
+.hero:after{content:"";position:absolute;right:-40px;top:-50px;width:180px;height:180px;border-radius:50%;background:rgba(255,255,255,.10)}
+.hero .badge{display:inline-flex;font-size:11px;font-weight:800;letter-spacing:.8px;padding:4px 9px;border-radius:8px;background:rgba(255,255,255,.2)}
+.hero h1{font-size:30px;font-weight:800;letter-spacing:-.6px;margin-top:10px}
+.hero p{font-size:14px;opacity:.92;margin-top:4px}
+.carousel{display:flex;gap:10px;margin-top:14px;overflow:hidden}
+/* slides: widgets, budget extras, reports, no ads */
+.slide{flex:none;width:236px;border-radius:20px;padding:12px;background:var(--glass);border:1px solid var(--gb);box-shadow:var(--sh)}
+.slide b{font-size:14.5px}
+.slide .s{font-size:12px;color:var(--mut);margin-top:2px}
+.shot{height:92px;border-radius:14px;margin-bottom:10px;background:var(--el);border:1px solid color-mix(in srgb,var(--bd) 70%,transparent);position:relative;overflow:hidden}
+.pdots{display:flex;gap:5px;justify-content:center;margin-top:8px}.pdots i{width:6px;height:6px;border-radius:3px;background:var(--bd)}.pdots i.on{width:18px;background:var(--acc)}
+.plan{border-radius:18px;padding:13px 14px;border:1.5px solid color-mix(in srgb,var(--bd) 85%,transparent);background:var(--el);display:flex;align-items:center;gap:12px;margin-top:9px;position:relative}
+.plan.on{border:2px solid var(--acc);background:color-mix(in srgb,var(--acc) 9%,var(--el))}
+.radio{width:22px;height:22px;border-radius:50%;border:2px solid var(--bd);flex:none}
+.plan.on .radio{border:7px solid var(--acc)}
+.plan b{font-size:15.5px}
+.plan .s{font-size:12px;color:var(--mut);margin-top:2px}
+.plan .pr{margin-left:auto;text-align:right}
+.plan .pr b{font-size:16px}
+.save{position:absolute;top:-10px;right:14px;font-size:11px;font-weight:800;padding:3px 8px;border-radius:8px;color:#fff;background:var(--neg)}
+.dark .save{color:#2A0614}
+.checks{display:grid;grid-template-columns:1fr 1fr;gap:7px 10px;margin-top:12px;font-size:12.5px}
+.checks span{display:flex;gap:6px;align-items:center}
+.checks .ic{width:15px;height:15px;color:var(--pos);stroke-width:2.8;flex:none}
+.fine{font-size:11.5px;color:var(--mut);text-align:center;margin-top:8px;line-height:1.45}
+.linkrow{display:flex;justify-content:center;gap:18px;margin-top:8px;font-size:13px;font-weight:700;color:var(--acc)}
+</style></head>
+<body>
+<div id="root"></div>
+<script>
+// ---------- icons (24px line icons, like the tab bar) ----------
+const P = {
+  cart:'M3 4h2l2.2 10.5h10.6L20 7H6.3M9 19.5a1 1 0 1 0 0 .01M17 19.5a1 1 0 1 0 0 .01',
+  dining:'M7 3v18M4.5 3v5a2.5 2.5 0 0 0 5 0V3M17 21V3c-2.5 1.5-3.5 4.5-3.5 8h3.5',
+  fuel:'M4 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M3 21h12M14 10h2a2 2 0 0 1 2 2v4.5a1.5 1.5 0 0 0 3 0V8l-3-3M7 8h4',
+  bag:'M5 8h14l-1.2 13H6.2L5 8zM9 8V6.5a3 3 0 0 1 6 0V8',
+  home:'M3.5 11 12 4l8.5 7M6 9.5V20h12V9.5M10 20v-5h4v5',
+  bolt:'M13 2 4.5 13.5H11L10 22l8.5-11.5H12L13 2z',
+  school:'M2 9.5 12 5l10 4.5-10 4.5L2 9.5zM6 11.5v4.5c3.5 2.5 8.5 2.5 12 0v-4.5M22 9.5V15',
+  car:'M4 16v-3.5L6 7.5h12l2 5V16M4 16h16M4 16v2.5h2.5V16M17.5 16v2.5H20V16M7 12.5h2M15 12.5h2',
+  plane:'M10.5 13.5 3 11l1.5-1.5 8 1L17 6c1-1 2.8-1.3 3.3-.8.5.5.2 2.3-.8 3.3l-4.5 4.5 1 8L14.5 22.5 12 15z',
+  moon:'M20 14.5A8.5 8.5 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z',
+  shield:'M12 3 19.5 6v6c0 4.6-3.2 7.8-7.5 9-4.3-1.2-7.5-4.4-7.5-9V6L12 3zM9 12l2 2 4-4',
+  key:'M15.5 3a5.5 5.5 0 0 0-5.2 7.3L3 17.6V21h3.4v-2h2v-2h2l1.3-1.3A5.5 5.5 0 1 0 15.5 3zM16.5 7.5h.01',
+  phone:'M7 2.5h10v19H7zM11 18.5h2',
+  card:'M3 6h18v12H3zM3 10h18M7 14.5h4',
+  loan:'M4 10h16M5 10l7-6 7 6M6 10v8M10 10v8M14 10v8M18 10v8M4 20h16',
+  check:'M5 12.5 10 17.5 19 7',
+  fast:'M13 3 6 13h5l-1 8 7-10h-5l1-8z',
+  over:'M12 8v5M12 16.5h.01M10.3 3.9 2.4 18a2 2 0 0 0 1.7 3h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z',
+  left:'M15 5l-7 7 7 7', right:'M9 5l7 7-7 7', down:'M6 9l6 6 6-6', up:'M6 15l6-6 6 6',
+  plus:'M12 5v14M5 12h14', lock:'M6 11h12v10H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3',
+  note:'M5 3h10l4 4v14H5zM14 3v5h5M8.5 12h7M8.5 16h5', bell:'M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15L6 16zM10 21h4',
+  pencil:'M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4',
+  t_home:'M4 20V11M10 20V5M16 20v-7M3 21h18', t_month:'M4 6h16v14H4zM4 10.5h16M8.5 3v4M15.5 3v4',
+  t_budget:'M12 3a9 9 0 1 0 9 9h-9V3zM15 2.5v6.5h6.5A7 7 0 0 0 15 2.5z', t_plan:'M4 9h14l-3.5-3.5M20 15H6l3.5 3.5',
+  t_set:'M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-2.7 1.1V21a2 2 0 1 1-4 0v-.1a1.6 1.6 0 0 0-2.7-1.1l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.6 1.6 0 0 0 3.6 15H3a2 2 0 1 1 0-4h.1a1.6 1.6 0 0 0 1.1-2.7l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.6 1.6 0 0 0 9.7 4.4V3a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 2.7 1.1l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0 1.1 2.7H21a2 2 0 1 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1.3z',
+};
+const ic = (n, cls = 'ic') => `<svg class="${cls}" viewBox="0 0 24 24"><path d="${P[n]}"/></svg>`;
+// Category palette (theme.ts Palette); tiles use a 16% tint with the full colour for the icon.
+const C = { orange:'#B85A1E', blue:'#1E4FA8', green:'#14855A', rose:'#C93A4E', teal:'#17739C', amber:'#9A6A00', sea:'#0F766E', slate:'#5E6B85' };
+const tile = (name, col, size = '') => `<div class="tile" style="${size}--tc:${col};background:color-mix(in srgb,${col} 18%,transparent)">${ic(name)}</div>`;
+const chip = (k) => ({ ok:`<span class="chip c-ok">${ic('check')}On track</span>`, fast:`<span class="chip c-fast">${ic('fast')}Spending fast</span>`, over:`<span class="chip c-over">${ic('over')}Over</span>` })[k];
+
+// Ring: spent arc (0..1), today tick (0..1). Arc turns amber when it passes the tick.
+function ring(size, spent, today, stroke, inner, glow) {
+  const r = (size - stroke) / 2 - 4, c = 2 * Math.PI * r, cx = size / 2;
+  const col = today != null && spent > today ? 'var(--warn)' : 'var(--acc)';
+  const a = (today * 360 - 90) * Math.PI / 180;
+  const t1 = [cx + (r - stroke / 2 - 3) * Math.cos(a), cx + (r - stroke / 2 - 3) * Math.sin(a)];
+  const t2 = [cx + (r + stroke / 2 + 3) * Math.cos(a), cx + (r + stroke / 2 + 3) * Math.sin(a)];
+  return `<div style="position:relative;width:${size}px;height:${size}px;flex:none">
+  <svg width="${size}" height="${size}" style="transform:rotate(-90deg)${glow ? ';filter:drop-shadow(0 0 6px var(--acc))' : ''}">
+   <circle cx="${cx}" cy="${cx}" r="${r}" fill="none" stroke="var(--track)" stroke-width="${stroke}"/>
+   <circle cx="${cx}" cy="${cx}" r="${r}" fill="none" stroke="${col}" stroke-width="${stroke}" stroke-linecap="round" stroke-dasharray="${c * spent} ${c}"/></svg>
+  ${today == null ? '' : `<svg width="${size}" height="${size}" style="position:absolute;left:0;top:0"><line x1="${t1[0]}" y1="${t1[1]}" x2="${t2[0]}" y2="${t2[1]}" stroke="var(--fg)" stroke-width="3" stroke-linecap="round"/></svg>`}
+  <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center">${inner}</div></div>`;
+}
+const bar = (pct, today, kind = '', overPct = 0) =>
+  `<div class="bar ${kind}"><i style="width:${pct}%"></i>${overPct ? `<s style="width:${overPct}%"></s>` : ''}${today == null ? '' : `<u style="left:${today}%"></u>`}</div>`;
+const catRow = (t, col, name, sub, pct, today, k = '', over = 0) => `<div class="cat">${tile(t, col)}<div class="t">
+  <div class="row"><b>${name}</b>${k ? chip(k) : ''}</div><div class="s num">${sub}</div>${bar(pct, today, k === 'fast' ? 'fast' : k === 'over' ? 'over' : '', over)}</div></div>`;
+
+const sb = `<div class="sb"><span>9:41</span><span>●●● ▮</span></div>`;
+const tabs = (on) => `<div class="tabs">${[['t_home','Home'],['t_month','Month'],['t_budget','Budget'],['t_plan','Plan'],['t_set','Settings']]
+  .map(([i, l]) => `<div class="${l === on ? 'on' : ''}">${ic(i)}${l}</div>`).join('')}</div>`;
+const fab = `<div class="fab">${ic('plus')}</div>`;
+const TODAY = 70; // 21 of 30 days passed
+
+// ---------- extra icons ----------
+Object.assign(P, {
+  wallet:'M3 7h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7zM3 7l12-4v4M16 13.5h.01',
+  grid:'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',
+  chart:'M4 20V10M10 20V4M16 20v-8M3 21h18',
+  file:'M6 3h9l4 4v14H6zM14 3v5h5M9 13h6M9 17h6',
+  bank:'M4 10h16M5 10l7-6 7 6M6 10v8M10 10v8M14 10v8M18 10v8M4 20h16',
+  palette:'M12 3a9 9 0 1 0 0 18c1.1 0 1.6-.8 1.6-1.6 0-.5-.3-.9-.5-1.2-.3-.4-.5-.8-.5-1.3 0-.9.7-1.6 1.6-1.6H16a5 5 0 0 0 5-5c0-4-4-7.3-9-7.3zM7.5 12h.01M9.5 8h.01M14.5 8h.01',
+  noad:'M4 4l16 16M7 6h11a2 2 0 0 1 2 2v8M18 18H6a2 2 0 0 1-2-2V8',
+  x:'M6 6l12 12M18 6L6 18',
+  logo:'M4 18l5-6 4 3 7-9M15 6h5v5',
+  cal:'M4 6h16v14H4zM4 10.5h16M8.5 3v4M15.5 3v4',
+});
+const logo = `<span style="display:inline-flex;width:18px;height:18px;border-radius:6px;align-items:center;justify-content:center;background:linear-gradient(135deg,#0A6B53,#11866A);color:#fff">${ic('logo','ic" style="width:12px;height:12px;stroke-width:2.6')}</span>`;
+const app = (c1, c2, n) => `<div class="app"><i style="background:linear-gradient(135deg,${c1},${c2})"></i>${n}</div>`;
+const apps = `<div class="wgrid" style="margin-top:18px">${app('#5AA9F6','#2F6FD8','Maps')}${app('#FFB74D','#F57C00','Photos')}${app('#81C784','#2E7D32','Phone')}${app('#BA68C8','#7B1FA2','Music')}</div>`;
+const dock = `<div class="dock"><i style="background:#34C759"></i><i style="background:#0A84FF"></i><i style="background:#FF9F0A"></i><i style="background:linear-gradient(135deg,#0A6B53,#1670C7)"></i></div>`;
+
+const wSafe = (lock) => `<div class="w s2"><div class="lbl">${logo} Safe to spend</div>
+  <div class="big num">AED 1,840</div><div class="sm">until payday, 25 Jan</div><div class="sm num">about AED 59 a day</div>
+  <div class="addbtn">${ic('plus','ic" style="width:16px;height:16px;stroke-width:2.6')} Add a cost</div>
+  ${lock ? `<div class="wlock">${ic('lock','ic" style="width:22px;height:22px;color:var(--mut)')}<b style="font-size:14px">Widgets come with Pro</b><span class="pro">UNLOCK</span></div>` : ''}</div>`;
+const wRing = `<div class="w s2" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px">
+  <div class="lbl" style="align-self:flex-start">${logo} Budget</div>
+  ${ring(104, .46, .70, 10, `<b class="num" style="font-size:17px">1,524</b><small class="mut" style="font-size:10.5px">AED left</small>`)}
+  <div class="sm">4 days to payday</div></div>`;
+const wBudget = `<div class="w m4" style="display:flex;gap:14px;align-items:center">
+  ${ring(112, .46, .70, 11, `<b class="num" style="font-size:20px">46%</b><small class="mut" style="font-size:11px">used</small>`)}
+  <div style="flex:1;min-width:0"><div class="row" style="gap:6px"><b style="font-size:15px;white-space:nowrap" class="num">AED 1,524 left</b>${chip('ok').replace('On track','')}</div>
+   <div class="sm" style="margin-top:4px;font-size:11.5px">Groceries · AED 1,145 left</div>${bar(30, 70)}
+   <div class="sm" style="margin-top:6px;font-size:11.5px">Dining · AED 108 left</div>${bar(84, 70, 'fast')}
+   <div class="sm" style="margin-top:6px;font-size:11.5px;color:var(--neg)">Shopping · AED 100 over</div>${bar(82, 70, 'over', 18)}</div></div>`;
+const bill = (t, col, n, d, a) => `<div class="row" style="padding:7px 0">${tile(t, col, 'width:32px;height:32px;border-radius:10px;')}<div style="flex:1"><b style="font-size:13.5px">${n}</b><div class="sm" style="margin-top:0">${d}</div></div><b class="num" style="font-size:13.5px">${a}</b></div>`;
+const wComing = `<div class="w m4" style="padding:12px 14px;aspect-ratio:auto"><div class="row"><div class="lbl">${logo} Coming up</div><span class="sm" style="margin:0">next 7 days</span></div>
+  ${bill('bolt', C.amber, 'DEWA', 'Tomorrow', 'AED 650')}${bill('car', C.teal, 'Car loan', 'Wed, 23 Dec', 'AED 1,850')}${bill('card', C.rose, 'Visa card', 'Sat, 26 Dec', 'AED 2,100')}</div>`;
+
+const S = {};
+
+S['widgets-android'] = {
+  title: '1. Widgets on Android', note: 'Three widgets, Pro. Safe to spend with an "Add a cost" button that opens quick add straight away; a small budget ring; and a wide budget card with the three categories closest to their limit (same colours, ticks and stripes as the app). They refresh whenever the app saves something, and at least every half hour. A free user who adds one sees a locked card with Unlock (bottom left).',
+  html: () => `<div class="wall"></div><div class="hs">${sb.replace('class="sb"','class="sb" style="color:#fff;padding:0 10px"')}
+   <div class="clock num" style="margin-top:14px">9:41</div><div class="date">Monday, 21 December</div>
+   <div class="wgrid">${wSafe(false)}${wRing}${wBudget}${wSafe(true)}<div style="grid-column:span 2"></div></div>${apps}</div>${dock}`,
+};
+
+S['widgets-iphone'] = {
+  title: '2. Widgets on iPhone', note: 'The same widgets in iPhone sizes, plus "Coming up": the next bills, instalments and cheques with their dates. Tapping a widget opens the matching screen (Safe to spend opens quick add, Budget opens the Budget tab, Coming up opens Month).',
+  html: () => `<div class="wall"></div><div class="hs">${sb.replace('class="sb"','class="sb" style="color:#fff;padding:0 10px"')}
+   <div class="wgrid" style="margin-top:24px">${wSafe(false)}${wRing}${wComing}${wBudget}</div></div>${dock}`,
+};
+
+S['widgets-lock'] = {
+  title: '3. iPhone Lock Screen', note: 'Two Lock Screen widgets, Pro: a ring with how much of the budget is used, and Safe to spend. iOS draws them in its own Lock Screen tint, so they stay readable on any wallpaper.',
+  html: () => `<div class="lockwall" style="position:absolute;inset:0"><div class="wall"></div></div><div class="hs" style="text-align:center">${sb.replace('class="sb"','class="sb" style="color:#fff;padding:0 10px"')}
+   <div class="date" style="margin-top:26px">Monday 21 December</div>
+   <div class="clock num" style="font-size:96px;font-weight:600;margin-top:-6px">9:41</div>
+   <div class="lsw"><div class="acc c" style="--acc:#fff;--track:rgba(255,255,255,.25)">${ring(60, .46, null, 6, `<b class="num" style="font-size:14px;color:#fff">46%</b>`)}</div>
+    <div class="acc r" style="text-align:left"><small>SAFE TO SPEND</small><b class="num">AED 1,840</b><small>until payday · 25 Jan</small></div></div></div>`,
+};
+
+const slide = (title, sub, art) => `<div class="slide"><div class="shot">${art}</div><b>${title}</b><div class="s">${sub}</div></div>`;
+const artWidgets = `<div style="position:absolute;inset:0;display:flex;gap:8px;padding:10px;background:linear-gradient(160deg,#9CC9E8,#E9D7C8)">
+  <div class="w" style="flex:1;padding:8px;border-radius:14px"><div class="lbl" style="font-size:9px">${logo} Safe to spend</div><b class="num" style="font-size:13px;white-space:nowrap">AED 1,840</b></div>
+  <div class="w" style="flex:1;padding:6px;border-radius:14px;display:flex;align-items:center;justify-content:center">${ring(58, .46, .7, 6, '')}</div></div>`;
+const artReport = `<div class="mini" style="height:76px;margin:8px 10px 0">${[52,64,48,70,58,44].map((h,i)=>`<div><i class="${i===5?'now':''}" style="height:${h}%"></i></div>`).join('')}</div>`;
+const artBudget = `<div style="position:absolute;inset:0;display:flex;align-items:center;gap:12px;padding:10px">${ring(70, .46, .7, 8, `<b class="num" style="font-size:12px">46%</b>`)}<div style="flex:1">${bar(30,70)}${bar(84,70,'fast')}${bar(82,70,'over',18)}</div></div>`;
+const plan = (on, name, sub, price, per, save) => `<div class="plan ${on ? 'on' : ''}">${save ? `<span class="save">${save}</span>` : ''}<span class="radio"></span>
+  <div><b>${name}</b><div class="s">${sub}</div></div><div class="pr"><b class="num">${price}</b><div class="s num">${per}</div></div></div>`;
+const check = (t) => `<span>${ic('check')}${t}</span>`;
+
+S['pro-screen'] = {
+  title: '4. Pro screen with three plans', note: 'Opens from any lock or "Unlock Pro". A short carousel shows what Pro looks like (swipe), then the three plans with Yearly chosen (best value, "Save 37%"), Monthly and Lifetime ("pay once"). Prices come from the store in the local currency (here UAE). The button names the price and the period; Restore is always there. The 7-day free trial on Yearly is optional (your call).',
+  html: () => `${sb}<div class="in" style="padding-top:4px">
+  <div class="row"><div class="btnsq" style="width:34px;height:34px;border-radius:12px">${ic('x','ic" style="width:18px;height:18px')}</div><span class="link" style="font-size:13.5px">Restore</span></div>
+  <div class="hero" style="margin-top:8px;padding:16px 18px"><span class="badge">MONEY PLANNER PRO</span><h1 style="font-size:27px">Plan better. No ads.</h1><p>Widgets, budget extras, reports and statement import.</p></div>
+  <div class="carousel">${slide('Widgets', 'Safe to spend and your budget on the home screen', artWidgets)}${slide('Budget extras', 'Fill from 3 months, carry over, your own groups', artBudget)}</div>
+  <div class="pdots"><i class="on"></i><i></i><i></i><i></i></div>
+  ${plan(true, 'Yearly', '7 days free, then yearly', 'AED 109.99', 'AED 9.17 a month', 'SAVE 37%')}
+  ${plan(false, 'Monthly', 'Cancel any time', 'AED 14.99', 'a month', '')}
+  ${plan(false, 'Lifetime', 'Pay once, keep it', 'AED 219.99', 'one time', '')}
+  <div class="btn" style="margin-top:14px">Start free trial</div>
+  <div class="fine">7 days free, then AED 109.99 a year. Renews until you cancel in Google Play. Cancel any time.</div>
+  <div class="linkrow"><span>Terms</span><span>Privacy</span></div>
+  </div>`,
+};
+
+// ---------- page ----------
+const only = new URLSearchParams(location.search).get('s');
+document.getElementById('root').innerHTML = Object.entries(S).filter(([k]) => !only || k === only).map(([k, s]) => `
+ <section class="screen" id="${k}"><h2>${s.title}</h2><p>${s.note}</p>
+  <div class="pair"><div><div class="lab">Light</div><div class="phone light">${s.html(false)}</div></div>
+  <div><div class="lab">Dark</div><div class="phone dark">${s.html(true)}</div></div></div></section>`).join('');
+</script>
+</body></html>
