@@ -21,6 +21,7 @@ import { QuickAddButton, QuickAddSpacer } from '@/features/quickadd/QuickAddButt
 import { useTheme } from '@/hooks/use-theme';
 import { compareDates, diffDays } from '@/lib/dates';
 import { formatCompact, formatMoney, formatMoneyTrim } from '@/lib/money';
+import { haptic } from '@/lib/haptics';
 import { usePro } from '@/lib/pro';
 import type { Category, PlanInput } from '@/types';
 
@@ -44,7 +45,9 @@ function BudgetBody({ input }: { input: PlanInput }) {
   /** Moves a category one place up (-1) or down (+1) among `order`, the ids of its group as shown. */
   const move = (order: string[], id: string, dir: -1 | 1) => {
     const changed = moveCategory(input.categories, order, id, dir);
-    if (changed.length) void saveCategories(changed).catch(() => Alert.alert('Could not move the category', 'Please try again.'));
+    if (!changed.length) return;
+    haptic.tap();
+    void saveCategories(changed).catch(() => Alert.alert('Could not move the category', 'Please try again.'));
   };
   const askMove = (order: string[], id: string, name: string) => {
     const i = order.indexOf(id);

@@ -10,6 +10,7 @@ import { withAlpha } from '@/components/ui/internal';
 import { Radius, Spacing } from '@/constants/theme';
 import { manageSubscriptionUrl, PRIVACY_POLICY_URL, termsUrl } from '@/features/settings/links';
 import { useTheme } from '@/hooks/use-theme';
+import { haptic } from '@/lib/haptics';
 import { usePro } from '@/lib/pro';
 import { PRO_PLAN_IDS, yearlySaving, type PlanOffer, type ProPlan } from '@/lib/purchases';
 
@@ -197,7 +198,10 @@ export default function ProScreen() {
             <View accessibilityRole="radiogroup" style={{ gap: Spacing.two, paddingTop: Spacing.two }} testID="pro-plans">
               {(['yearly', 'monthly', 'lifetime'] as ProPlan[]).map((plan) => {
                 const o = pro.plans.find((p) => p.plan === plan);
-                return o ? <PlanRow key={plan} offer={o} selected={offer?.plan === plan} save={save} onPress={() => setChosen(plan)} /> : null;
+                return o ? <PlanRow key={plan} offer={o} selected={offer?.plan === plan} save={save} onPress={() => {
+                      haptic.select();
+                      setChosen(plan);
+                    }} /> : null;
               })}
             </View>
           ) : (

@@ -2,16 +2,39 @@
 // the pace bar (tick for today, overspend striped so it reads without colour), the pace chip, the Left to plan
 // stacked bar, and line icons for categories. All decorative parts are hidden from screen readers; the caller gives
 // the row one label that says the same in words.
-import { useId } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { useEffect, useId, useState } from 'react';
+import { Animated, Easing, StyleSheet, View } from 'react-native';
 import Svg, { Circle, Defs, Line, Path, Pattern, Rect } from 'react-native-svg';
 
-import { T } from '@/components/ui';
+import { T, useReduceMotion } from '@/components/ui';
 import { hiddenFromA11y, withAlpha } from '@/components/ui/internal';
 import { Palette, Radius, Spacing } from '@/constants/theme';
 import type { PaceStatus } from '@/engine';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useTheme } from '@/hooks/use-theme';
+
+// ---- Motion (UX polish U1) ----
+
+const AnimatedCircle = Animated.createAnimatedComponent(Circle);
+
+/**
+ * 0 → `to` over ~0.6 s when shown and each time `to` changes (from where it was), so rings and bars fill in instead of
+ * jumping. With reduced motion it is simply `to`.
+ */
+export function useGrow(to: number): Animated.Value {
+  const reduce = useReduceMotion();
+  const [v] = useState(() => new Animated.Value(0));
+  useEffect(() => {
+    if (reduce) {
+      v.setValue(to);
+      return;
+    }
+    const anim = Animated.timing(v, { toValue: to, duration: 600, easing: Easing.out(Easing.cubic), useNativeDriver: false });
+    anim.start();
+    return () => anim.stop();
+  }, [to, reduce, v]);
+  return v;
+}
 
 // ---- Icons ----
 
@@ -156,6 +179,7 @@ export function ProgressRing({
   const r = (size - stroke) / 2;
   const circ = 2 * Math.PI * r;
   const share = available > 0 ? Math.max(0, Math.min(1, used / available)) : used > 0 ? 1 : 0;
+  const grow = useGrow(share);
   const col = paceColor(status, c);
   const mid = size / 2;
   // Tick across the ring at the angle of today (0 = top, clockwise).
@@ -168,7 +192,7 @@ export function ProgressRing({
       <Svg width={size} height={size} style={StyleSheet.absoluteFill} {...hiddenFromA11y}>
         <Circle cx={mid} cy={mid} r={r} stroke={c.backgroundSelected} strokeWidth={stroke} fill="none" />
         {share > 0 && (
-          <Circle
+          <AnimatedCircle
             cx={mid}
             cy={mid}
             r={r}
@@ -176,7 +200,8 @@ export function ProgressRing({
             strokeWidth={stroke}
             fill="none"
             strokeLinecap="round"
-            strokeDasharray={`${circ * share} ${circ}`}
+            strokeDasharray={`${circ} ${circ}`}
+            strokeDashoffset={grow.interpolate({ inputRange: [0, 1], outputRange: [circ, 0] })}
             transform={`rotate(-90 ${mid} ${mid})`}
           />
         )}
@@ -218,24 +243,27 @@ export function PaceBar({
   const col = paceColor(status, c);
   const pct = (v: number) => (v / scale) * 100;
   const tickAt = progress == null || available <= 0 ? null : pct(available * progress);
+  const grow = useGrow(1);
   return (
     <View style={{ height: height + 8, justifyContent: 'center' }} {...hiddenFromA11y}>
       <View style={[styles.track, { height, backgroundColor: c.backgroundSelected }]}>
-        <View style={{ width: `${pct(spentIn)}%`, backgroundColor: col }} />
-        <View style={{ width: `${pct(inBudget - spentIn)}%`, backgroundColor: withAlpha(col, 0.4) }} />
-        {over > 0 && (
-          <View style={{ width: `${pct(over)}%` }}>
-            <Svg width="100%" height={height}>
-              <Defs>
-                <Pattern id={id} width={6} height={6} patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-                  <Rect width={6} height={6} fill={withAlpha(c.negative, 0.35)} />
-                  <Rect width={3} height={6} fill={c.negative} />
-                </Pattern>
-              </Defs>
-              <Rect width="100%" height={height} fill={`url(#${id})`} />
-            </Svg>
-          </View>
-        )}
+        <Animated.View style={[styles.fill, { transform: [{ scaleX: grow }] }]}>
+          <View style={{ width: `${pct(spentIn)}%`, backgroundColor: col }} />
+          <View style={{ width: `${pct(inBudget - spentIn)}%`, backgroundColor: withAlpha(col, 0.4) }} />
+          {over > 0 && (
+            <View style={{ width: `${pct(over)}%` }}>
+              <Svg width="100%" height={height}>
+                <Defs>
+                  <Pattern id={id} width={6} height={6} patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+                    <Rect width={6} height={6} fill={withAlpha(c.negative, 0.35)} />
+                    <Rect width={3} height={6} fill={c.negative} />
+                  </Pattern>
+                </Defs>
+                <Rect width="100%" height={height} fill={`url(#${id})`} />
+              </Svg>
+            </View>
+          )}
+        </Animated.View>
       </View>
       {tickAt != null && progress! > 0 && progress! < 1 && (
         <View style={[styles.tick, { left: `${tickAt}%`, height: height + 8, backgroundColor: c.text }]} />
@@ -275,5 +303,7 @@ export function StackBar({ parts, height = 14 }: { parts: StackPart[]; height?: 
 const styles = StyleSheet.create({
   chip: { flexDirection: 'row', alignItems: 'center', gap: Spacing.one, alignSelf: 'flex-start', paddingHorizontal: 10, paddingVertical: 3, borderRadius: Radius.pill },
   track: { flexDirection: 'row', borderRadius: Radius.pill, overflow: 'hidden' },
+  // Grows from the left edge (UX polish U1).
+  fill: { flex: 1, flexDirection: 'row', transformOrigin: 'left' },
   tick: { position: 'absolute', width: 3, marginLeft: -1.5, borderRadius: 2, top: 0 },
 });

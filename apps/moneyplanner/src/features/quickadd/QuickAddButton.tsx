@@ -16,6 +16,7 @@ import { usePro } from '@/lib/pro';
 
 import { loadLastChoice, QUICK_ADD_DEFAULT, saveLastChoice } from './lastChoice';
 import { QuickCost } from './QuickCost';
+import { haptic } from '@/lib/haptics';
 import type { Transaction } from '@/types';
 
 export const QUICK_ADD_SIZE = 60;
@@ -163,6 +164,7 @@ function SavingQuickCost({ onSaved, ...props }: Omit<ComponentProps<typeof Quick
       {...props}
       onSave={async (item, message) => {
         await saveItem(item);
+        haptic.tap();
         onSaved(item.id, message);
       }}
     />

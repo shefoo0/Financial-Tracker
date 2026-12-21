@@ -12,6 +12,7 @@ import { AppState, Platform } from 'react-native';
 
 import { PRO_PLAN_IDS, type BuyOutcome, type PlanOffer, type ProPlan, type ProProof, type ProStore } from './purchases';
 import { store as phoneStore } from './store';
+import { haptic } from './haptics';
 import { proofProduct, verifyProof } from './verify';
 
 export function isProPreviewBuild(): boolean {
@@ -137,8 +138,11 @@ export function ProProvider({
         setBusy(false);
         if (outcome === 'purchased') {
           // A fresh purchase carries its signed proof; "already owned" asks the store for it.
-          const done = (ok: boolean) =>
-            alive.current && setMessage(ok ? 'Pro is unlocked. Thank you!' : 'The store did not confirm the purchase. Tap "Restore purchase" to try again.');
+          const done = (ok: boolean) => {
+            if (!alive.current) return;
+            if (ok) haptic.success();
+            setMessage(ok ? 'Pro is unlocked. Thank you!' : 'The store did not confirm the purchase. Tap "Restore purchase" to try again.');
+          };
           if (proof) done(apply(proof));
           else store.owned().then((p) => done(apply(p)), () => done(false));
         } else if (outcome === 'pending') setMessage('The payment is pending. Pro unlocks when the store confirms it.');

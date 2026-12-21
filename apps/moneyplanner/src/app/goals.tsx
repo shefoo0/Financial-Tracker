@@ -20,6 +20,7 @@ import { showPro } from '@/features/pro/showPro';
 import { useTheme } from '@/hooks/use-theme';
 import { formatDate, MONTHS, parseISODate } from '@/lib/dates';
 import { formatCompact, formatMoney, formatMoneyTrim } from '@/lib/money';
+import { haptic } from '@/lib/haptics';
 import { usePro } from '@/lib/pro';
 import type { Goal, GoalKind, GoalMove, PlanInput } from '@/types';
 
@@ -193,6 +194,7 @@ function GoalsBody({ input }: { input: PlanInput }) {
           const pct = goalProgress(goal, [...moves, m], today).pct;
           const what = m.amount > 0 ? `${formatMoney(m.amount, currency)} added to ${goal.name}` : `${formatMoney(-m.amount, currency)} used from ${goal.name}`;
           if (hit) setCheer((x) => ({ id: goal.id, n: (x?.n ?? 0) + 1 }));
+          (hit ? haptic.success : haptic.tap)();
           setUndo({ id: m.id, message: hit ? `${what} · ${MILESTONE_WORDS[hit]}` : `${what} · ${pct}% saved` });
         }}
       />
