@@ -135,7 +135,11 @@ function SetupBody({ input, start }: { input: PlanInput; start: Step }) {
   const hidden = cats.length - shown.length;
 
   return (
-    <Screen testID="budget-setup-screen">
+    <Screen
+      testID="budget-setup-screen"
+      footer={
+        <Button label={step === 3 ? 'See my budget' : saving ? 'Saving…' : 'Next'} onPress={step === 3 ? () => router.back() : next} disabled={saving} testID="budget-setup-next" />
+      }>
       <Stack.Screen options={{ title: 'Budget setup' }} />
       <View style={styles.body}>
         <View style={styles.head}>
@@ -225,7 +229,7 @@ function SetupBody({ input, start }: { input: PlanInput; start: Step }) {
               {shown.map((x, i) => (
                 <View key={x.id} style={[styles.catRow, i > 0 && { borderTopColor: c.border, borderTopWidth: StyleSheet.hairlineWidth }]}>
                   <CategoryTile categoryId={x.id} index={input.categories.findIndex((y) => y.id === x.id)} />
-                  <View style={styles.flex}>
+                  <View style={styles.catName}>
                     <T variant="label" numberOfLines={2}>
                       {x.name}
                     </T>
@@ -233,6 +237,8 @@ function SetupBody({ input, start }: { input: PlanInput; start: Step }) {
                       {hintOf(x)}
                     </T>
                   </View>
+                  {/* On a narrow phone the amount moves under the name instead of squeezing it. */}
+                  <View style={styles.amountCell}>
                   <AmountInput
                     key={`${x.id}-${fillKey}`}
                     value={drafts[x.id] ?? null}
@@ -241,6 +247,7 @@ function SetupBody({ input, start }: { input: PlanInput; start: Step }) {
                     accessibilityLabel={`${x.name} budget (${currency})`}
                     testID={`budget-setup-amount-${x.id}`}
                   />
+                  </View>
                 </View>
               ))}
               {hidden > 0 && (
@@ -264,8 +271,6 @@ function SetupBody({ input, start }: { input: PlanInput; start: Step }) {
             </T>
           </Card>
         )}
-
-        <Button label={step === 3 ? 'See my budget' : saving ? 'Saving…' : 'Next'} onPress={step === 3 ? () => router.back() : next} disabled={saving} testID="budget-setup-next" />
       </View>
     </Screen>
   );
@@ -298,7 +303,9 @@ const styles = StyleSheet.create({
   fill: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three, padding: Spacing.three, borderRadius: Radius.lg, borderWidth: 1.5 },
   fillBtn: { minHeight: 44, paddingHorizontal: 20, borderRadius: Radius.pill, alignItems: 'center', justifyContent: 'center' },
   list: { paddingVertical: Spacing.one, gap: 0 },
-  catRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three, paddingVertical: Spacing.two },
+  catRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: Spacing.three, rowGap: Spacing.two, paddingVertical: Spacing.two },
+  catName: { flex: 1, minWidth: 110 },
+  amountCell: { marginLeft: 'auto' },
   done: { alignItems: 'center', gap: Spacing.two, paddingVertical: Spacing.four },
   okBig: { width: 64, height: 64, borderRadius: 32, alignItems: 'center', justifyContent: 'center' },
   center: { textAlign: 'center' },

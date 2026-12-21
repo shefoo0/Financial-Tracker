@@ -1,6 +1,7 @@
 // A short confirmation with Undo that floats above the bottom of the screen for 5 seconds.
 import { useEffect } from 'react';
 import { Pressable, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { T } from '@/components/ui';
 import { Radius, Spacing } from '@/constants/theme';
@@ -28,7 +29,9 @@ export function UndoBar({
     return () => clearTimeout(t);
   }, [message, onDismiss]);
   return (
-    <View pointerEvents="box-none" style={{ position: 'absolute', left: Spacing.three, right: wide ? Spacing.three : 92, bottom: wide ? 88 : 16 }}>
+    // The SafeAreaView keeps the bar above the see-through tab bar on iPhone (0 elsewhere).
+    <SafeAreaView edges={['bottom']} pointerEvents="box-none" style={{ position: 'absolute', left: 0, right: 0, bottom: 0 }}>
+    <View pointerEvents="box-none" style={{ marginLeft: Spacing.three, marginRight: wide ? Spacing.three : 92, marginBottom: wide ? 88 : 16 }}>
       <View
         accessibilityRole="alert"
         accessibilityLiveRegion="polite"
@@ -50,5 +53,6 @@ export function UndoBar({
         </Pressable>
       </View>
     </View>
+    </SafeAreaView>
   );
 }

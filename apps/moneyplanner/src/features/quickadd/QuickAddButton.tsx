@@ -3,6 +3,7 @@
 import { useRouter } from 'expo-router';
 import { useCallback, useEffect, useState, type ComponentProps } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { IconBadge, Sheet, T } from '@/components/ui';
 import { GradientFill, hiddenFromA11y, withAlpha } from '@/components/ui/internal';
@@ -67,7 +68,8 @@ export function QuickAddButton({ testID = 'quick-add', defaultDate }: { testID?:
 
   return (
     <>
-      <View style={styles.anchor} pointerEvents="box-none">
+      {/* SafeAreaView: on iPhone the see-through tab bar lies over the screen's bottom; keep the button above it. */}
+      <SafeAreaView edges={['bottom']} style={styles.anchor} pointerEvents="box-none">
         <Pressable
           onPress={() => setOpen(true)}
           accessibilityRole="button"
@@ -85,7 +87,7 @@ export function QuickAddButton({ testID = 'quick-add', defaultDate }: { testID?:
             </Text>
           </View>
         </Pressable>
-      </View>
+      </SafeAreaView>
       <Sheet visible={open} onClose={() => setOpen(false)} testID="quick-add-sheet">
         {input ? (
           <SavingQuickCost
