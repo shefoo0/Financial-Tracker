@@ -4,9 +4,9 @@ import { WhereField } from '@/features/accounts/WhereField';
 import { usePro } from '@/lib/pro';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Alert, KeyboardAvoidingView, Platform, Pressable, StyleSheet } from 'react-native';
+import { Alert, KeyboardAvoidingView, Platform, StyleSheet } from 'react-native';
 
-import { Button, Card, DateField, EmptyState, Screen, SelectField, Segmented, T, TextField, ToggleRow } from '@/components/ui';
+import { Button, Card, DateField, EmptyState, headerSave, Screen, SelectField, Segmented, T, TextField, ToggleRow } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { usePlanInput, useRepoMutation } from '@/data/DataProvider';
 import {
@@ -149,13 +149,7 @@ function TransactionEditor({ input, item, initialKind, initialDate }: { input: P
       <Stack.Screen
         options={{
           title: item ? 'Edit one-time item' : 'New one-time item',
-          headerRight: () => (
-            <Pressable onPress={onSave} accessibilityRole="button" accessibilityLabel="Save" testID="transaction-save" hitSlop={8} style={styles.headerButton}>
-              <T tone="accent" variant="label">
-                Save
-              </T>
-            </Pressable>
-          ),
+          ...headerSave(onSave, 'transaction-save'),
         }}
       />
       <Screen testID="transaction-screen">
@@ -240,11 +234,4 @@ function TransactionEditor({ input, item, initialKind, initialDate }: { input: P
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   group: { gap: Spacing.three },
-  headerButton: {
-    minHeight: 44,
-    minWidth: 44,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: Spacing.one,
-  },
 });

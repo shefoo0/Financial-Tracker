@@ -2,9 +2,9 @@
 // upcoming payments of a saved item.
 import { Stack } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Alert, KeyboardAvoidingView, Platform, Pressable, StyleSheet } from 'react-native';
+import { Alert, KeyboardAvoidingView, Platform, StyleSheet } from 'react-native';
 
-import { Button, Card, Screen, SelectField, Segmented, T, TextField } from '@/components/ui';
+import { Button, Card, headerSave, Screen, SelectField, Segmented, TextField } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { useRepoMutation } from '@/data/DataProvider';
 import { AmountField } from '@/features/items/AmountField';
@@ -130,13 +130,7 @@ export function RecurringEditor({ input, item, initialKind, prefill }: { input: 
       <Stack.Screen
         options={{
           title: item ? 'Edit recurring item' : form.kind === 'income' ? 'New recurring income' : 'New recurring cost',
-          headerRight: () => (
-            <Pressable onPress={onSave} accessibilityRole="button" accessibilityLabel="Save" testID="recurring-save" hitSlop={8} style={styles.headerButton}>
-              <T tone="accent" variant="label">
-                Save
-              </T>
-            </Pressable>
-          ),
+          ...headerSave(onSave, 'recurring-save'),
         }}
       />
       <Screen testID="recurring-screen">
@@ -201,10 +195,4 @@ export function RecurringEditor({ input, item, initialKind, prefill }: { input: 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   group: { gap: Spacing.three },
-  headerButton: {
-    minHeight: 44,
-    minWidth: 44,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
 });

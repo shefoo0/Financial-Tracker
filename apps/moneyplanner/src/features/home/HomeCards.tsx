@@ -27,16 +27,18 @@ function CardFrame({ def, ctx }: { def: HomeCardDef; ctx: HomeCtx }) {
   if (!sheet) return <Body ctx={ctx} />;
   return (
     <View testID={`home-card-${def.id}`}>
-      <Body ctx={ctx} />
-      <View style={{ position: 'absolute', top: Spacing.one, right: Spacing.one }}>
-        <EditButton onPress={() => ctx.openSheet(sheet)} label={EDIT_LABEL[sheet]} testID={`edit-${sheet}`} />
-      </View>
       {sheet === 'balance' && ctx.balanceTip ? (
-        // Above the card, pointing down at the pencil, so it covers no number.
-        <View style={{ position: 'absolute', bottom: '100%', marginBottom: -Spacing.two, right: Spacing.one, zIndex: 2 }}>
+        // In the flow above the card, pointing down at the pencil: laid over the list it covered the last amount.
+        <View style={{ marginRight: Spacing.one, marginBottom: -Spacing.one, zIndex: 2 }}>
           <TipBubble text="Tap the pencil to edit" arrow="bottom" onDismiss={() => ctx.dismissTip('edit-balance')} testID="tip-edit-balance" />
         </View>
       ) : null}
+      <View>
+        <Body ctx={ctx} />
+        <View style={{ position: 'absolute', top: Spacing.one, right: Spacing.one }}>
+          <EditButton onPress={() => ctx.openSheet(sheet)} label={EDIT_LABEL[sheet]} testID={`edit-${sheet}`} />
+        </View>
+      </View>
     </View>
   );
 }

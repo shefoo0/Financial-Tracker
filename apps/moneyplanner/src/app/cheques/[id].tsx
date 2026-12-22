@@ -1,9 +1,9 @@
 // Create or edit one cheque, or (new?series=1) create a series.
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Alert, KeyboardAvoidingView, Platform, Pressable, StyleSheet } from 'react-native';
+import { Alert, KeyboardAvoidingView, Platform, StyleSheet } from 'react-native';
 
-import { Button, Card, DateField, EmptyState, MoneyField, Screen, Segmented, T, TextField, ToggleRow } from '@/components/ui';
+import { Button, Card, DateField, EmptyState, MoneyField, headerSave, Screen, Segmented, T, TextField, ToggleRow } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { useRepoMutation, usePlanInput } from '@/data/DataProvider';
 import { SeriesEditor } from '@/features/cheques/SeriesEditor';
@@ -138,13 +138,7 @@ function ChequeEditor({ item, all, currency, today }: { item: Cheque | null; all
       <Stack.Screen
         options={{
           title: item ? 'Edit cheque' : 'New cheque',
-          headerRight: () => (
-            <Pressable onPress={onSave} accessibilityRole="button" accessibilityLabel="Save" testID="cheque-save" hitSlop={8} style={styles.headerButton}>
-              <T tone="accent" variant="label">
-                Save
-              </T>
-            </Pressable>
-          ),
+          ...headerSave(onSave, 'cheque-save'),
         }}
       />
       <Screen testID="cheque-screen">
@@ -179,5 +173,4 @@ function ChequeEditor({ item, all, currency, today }: { item: Cheque | null; all
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   group: { gap: Spacing.three },
-  headerButton: { minHeight: 44, minWidth: 44, alignItems: 'center', justifyContent: 'center', paddingHorizontal: Spacing.one },
 });

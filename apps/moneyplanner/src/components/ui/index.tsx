@@ -8,6 +8,7 @@ export { T, type Tone } from './text';
 export { Avatar, Card, HeroCard, IconBadge, Pill, StatTile } from './surfaces';
 export { HeroAmount } from './HeroAmount';
 export { Opening, OpeningStill, openingPlayed, skipOpening } from './Opening';
+export { HeaderSave, headerSave } from './HeaderSave';
 export { FieldButton, FieldHeightContext, fieldNow, Screen, ScreenHeader } from './Screen';
 export { Sheet } from './Sheet';
 export { SectionHeader } from './SectionHeader';

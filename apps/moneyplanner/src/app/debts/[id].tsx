@@ -1,9 +1,9 @@
 // Create or edit a loan, credit card or instalment plan; for an existing debt also its next payments and payment log.
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Alert, KeyboardAvoidingView, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Alert, KeyboardAvoidingView, Platform, StyleSheet, View } from 'react-native';
 
-import { Button, Card, DateField, EmptyState, MoneyField, Screen, SectionHeader, Segmented, SelectField, T, TextField } from '@/components/ui';
+import { Button, Card, DateField, EmptyState, MoneyField, headerSave, Screen, SectionHeader, Segmented, SelectField, T, TextField } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { useRepoMutation } from '@/data/DataProvider';
 import { debtStats } from '@/engine';
@@ -136,13 +136,7 @@ function DebtEditor({ data, debt, initialType }: { data: DebtData; debt: Debt | 
       <Stack.Screen
         options={{
           title,
-          headerRight: () => (
-            <Pressable onPress={onSave} accessibilityRole="button" accessibilityLabel="Save" testID="debt-save" hitSlop={8} style={styles.headerButton}>
-              <T tone="accent" variant="label">
-                Save
-              </T>
-            </Pressable>
-          ),
+          ...headerSave(onSave, 'debt-save'),
         }}
       />
       <Screen testID="debt-screen">
@@ -308,6 +302,5 @@ function Summary({ debt, stat, money, now, progress }: { debt: Debt; stat: DebtS
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   group: { gap: Spacing.three },
-  headerButton: { minHeight: 44, minWidth: 44, alignItems: 'center', justifyContent: 'center' },
   sumRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: Spacing.two },
 });
