@@ -165,7 +165,15 @@ jobs:
             exit 0
           fi
           mkdir -p maestro-debug
+          # What keeps the Mac busy, every 2 minutes (written to a file: a background job must not hold the step's output).
+          ( while :; do { date -u +%T; uptime; top -l 2 -s 2 -n 12 -o cpu -stats pid,command,cpu,mem | tail -13; echo; } >> cpu.txt; sleep 120; done ) >/dev/null 2>&1 &
+          sampler=$!
+          trap 'kill $sampler 2>/dev/null || true' EXIT
           scripts/run-maestro.sh "apps/$APP/.maestro" maestro-debug --device "$UDID"
+
+      - name: Busiest processes during the flows
+        if: always() && env.UDID != ''
+        run: sysctl -n hw.ncpu hw.memsize; cat cpu.txt 2>/dev/null || true
 
       - name: Take screenshots of the main screens
         if: always() && env.UDID != ''
