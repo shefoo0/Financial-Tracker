@@ -85,14 +85,17 @@ export const planOf = (proof: ProProof | null): ProPlan | null => {
 
 const ProContext = createContext<ProState | null>(null);
 
+/** One function for every render: a new one each time would make the provider reconnect to the store without end. */
+const verifyWithPlayKey = (proof: ProProof | null) => verifyProof(proof, playLicenseKey());
+
 export function ProProvider({
   children,
   store = phoneStore,
-  verify = (proof) => verifyProof(proof, playLicenseKey()),
+  verify = verifyWithPlayKey,
 }: {
   children: ReactNode;
   store?: ProStore;
-  /** Checks a signed proof (tests pass their own). */
+  /** Checks a signed proof (tests pass their own; it must be the same function on every render). */
   verify?: (proof: ProProof | null) => boolean;
 }) {
   const preview = isProPreviewBuild();

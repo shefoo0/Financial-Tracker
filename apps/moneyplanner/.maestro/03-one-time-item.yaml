@@ -26,21 +26,21 @@ name: Add a one-time item
     id: month-add-item
 - assertVisible:
     id: transaction-screen
-# The form slides up: wait until it stands still, or the tap lands on another field.
 - waitForAnimationToEnd:
     timeout: 3000
-- tapOn:
-    id: transaction-description
-- inputText: "Taxi"
-- runFlow: common/dismiss-text-keyboard.yaml
-- scrollUntilVisible:
-    element:
-      id: transaction-amount
-    direction: DOWN
+# The amount comes first: the form opens on it, and its number pad covers the fields below.
 - tapOn:
     id: transaction-amount
 - inputText: "45"
 - runFlow: common/dismiss-keyboard.yaml
+- scrollUntilVisible:
+    element:
+      id: transaction-description
+    direction: DOWN
+- tapOn:
+    id: transaction-description
+- inputText: "Taxi"
+- runFlow: common/dismiss-text-keyboard.yaml
 - scrollUntilVisible:
     element:
       id: transaction-save-bottom
