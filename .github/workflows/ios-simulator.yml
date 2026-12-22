@@ -178,6 +178,8 @@ jobs:
 
       - name: Take screenshots of the main screens
         if: always() && env.UDID != ''
+        # Also below the job's cap, or a hang here loses the log of the flows.
+        timeout-minutes: 7
         run: |
           mkdir -p shots
           if ls "apps/$APP/.maestro-screens/"*.yaml >/dev/null 2>&1; then
