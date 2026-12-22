@@ -2,7 +2,7 @@
 # or the paid Apple Developer Program:
 #   1. Expo's FREE plan builds a simulator version (no signing needed). A cheap
 #      Linux job waits for it.
-#   2. One of GitHub's free macOS machines installs it on an iPhone simulator,
+#   2. Two of GitHub's free macOS machines each take half of the flows: each installs it on an iPhone simulator,
 #      runs the Maestro flows (apps/<slug>/.maestro/), and takes screenshots of
 #      the main screens (apps/<slug>/.maestro-screens/) as an artifact.
 #
@@ -118,8 +118,16 @@ jobs:
     # Free macOS minutes (free on public repositories). The cap catches hangs.
     runs-on: macos-latest
     timeout-minutes: 60
+    # Two Macs, each with half of the flows, so a slow one still ends well inside the cap (a job time-out loses the log).
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2]
     env:
       APP: ${{ inputs.app }}
+      PART: ${{ matrix.part }}
+      # Slow machines need longer than Maestro's default to start its helper app.
+      MAESTRO_DRIVER_STARTUP_TIMEOUT: "240000"
       BUNDLE_ID: ${{ needs.build.outputs.bundle_id }}
     steps:
       - uses: actions/checkout@v4
@@ -151,6 +159,19 @@ jobs:
           echo "UDID=$udid" >> "$GITHUB_ENV"
           xcrun simctl list devices | grep "$udid"
 
+      - name: Open the app on its own
+        # Without Maestro: does the app start, and is it quiet once it is open? Tells an app problem from a slow machine.
+        timeout-minutes: 4
+        continue-on-error: true
+        run: |
+          mkdir -p shots
+          xcrun simctl launch "$UDID" "$BUNDLE_ID"
+          sleep 25
+          xcrun simctl io "$UDID" screenshot shots/opened.png
+          uptime
+          top -l 3 -s 4 -n 12 -o cpu -stats pid,command,cpu,mem | tail -13
+          xcrun simctl terminate "$UDID" "$BUNDLE_ID" || true
+
       - name: Install Maestro
         run: |
           curl -fsSL "https://get.maestro.mobile.dev" | bash
@@ -159,13 +180,19 @@ jobs:
       - name: Run the Maestro flows
         id: flows
         # Below the job's cap: a hang then fails this step, and the log and artifacts are kept (a job time-out loses both).
-        timeout-minutes: 45
+        timeout-minutes: 38
         run: |
           if ! ls "apps/$APP/.maestro/"*.yaml >/dev/null 2>&1; then
             echo "::notice::No Maestro flows in apps/$APP/.maestro."
             exit 0
           fi
           mkdir -p maestro-debug
+          # This machine's half: every other flow (the checkout is thrown away afterwards).
+          n=0
+          for f in "apps/$APP/.maestro/"*.yaml; do
+            n=$((n + 1))
+            [ $((n % 2 + 1)) = "$PART" ] || rm "$f"
+          done
           # What keeps the Mac busy, every 2 minutes (written to a file: a background job must not hold the step's output).
           ( while :; do { date -u +%T; uptime; top -l 2 -s 2 -n 12 -o cpu -stats pid,command,cpu,mem | tail -13; echo; } >> cpu.txt; sleep 120; done ) >/dev/null 2>&1 &
           sampler=$!
@@ -177,7 +204,7 @@ jobs:
         run: sysctl -n hw.ncpu hw.memsize; cat cpu.txt 2>/dev/null || true
 
       - name: Take screenshots of the main screens
-        if: always() && env.UDID != ''
+        if: always() && env.UDID != '' && matrix.part == 2
         # Also below the job's cap, or a hang here loses the log of the flows.
         timeout-minutes: 7
         run: |
@@ -201,7 +228,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ${{ inputs.app }}-ios-simulator
+          name: ${{ inputs.app }}-ios-simulator-${{ matrix.part }}
           path: |
             shots/
             maestro-debug/

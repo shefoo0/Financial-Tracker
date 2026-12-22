@@ -128,6 +128,7 @@ Legend: `[ ]` to do · `[~]` in progress · `[x]` done
   - App colour (setting `look`, was `chartStyle`): green is free; Calm, Ocean, Sunset, Graphite, Midnight, Rose, Desert and Lagoon are Pro. Ocean, Sunset and Graphite were free card styles before.
   - Fixed on the way: Unlock Pro inside a sheet (budget category, app colour) opened the Pro screen behind the sheet.
   - Android run 51019251896 on 9de57c3: the app built and 8 of 11 flows passed. 02: the emulator dropped out 3 times; 03: the flow looked for the old empty-month words (fixed); 05: a real flaw, the setup's Next was below the edge of a 320x640 screen for a second profile. Setup now has the green top and its buttons pinned to the bottom.
+  - Android run 51031849794 on d5820bc: 10 of 11 passed; 03 typed into the wrong field because the form was still sliding up (the flows now wait). iPhone runs 51002742810 and 51024231644 (app from 9de57c3, Expo build f45851d9) were stuck without a result and hit the 60-minute cap, so there is no log. ios-simulator.yml now opens the app on its own first, limits each flow and splits them over two Macs.
   - [ ] Developer looks at it on the phone; iPhone simulator run needs a new Expo iOS build
 
 - [ ] UX polish (developer, 2026-12-21: "looks very good and smooth"; in this order, after P5 and P4)

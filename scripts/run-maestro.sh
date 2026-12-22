@@ -15,8 +15,14 @@ failed=()
 # wait for one forever (this hung the iPhone run after its first flow).
 android=0
 if command -v adb >/dev/null 2>&1 && [ "$(adb get-state 2>/dev/null)" = "device" ]; then android=1; fi
-# Never wait without a limit (macOS has no `timeout`: run without one there).
-limit() { if command -v timeout >/dev/null 2>&1; then timeout "$@"; else shift; "$@"; fi; }
+# Never wait without a limit (macOS has no `timeout`: perl's alarm does the same there).
+limit() {
+  if command -v timeout >/dev/null 2>&1; then timeout "$@"
+  elif command -v perl >/dev/null 2>&1; then perl -e 'alarm shift; exec @ARGV or exit 127' "$@"
+  else shift; "$@"; fi
+}
+# The longest one flow may take (seconds): a stuck flow must not use up the time of the others.
+flow_limit="${MAESTRO_FLOW_LIMIT:-600}"
 # After a drop-out, wait until the device answers 3 checks in a row (it can flicker back offline right after the first);
 # at most about 2 minutes. MAESTRO_SETTLE_SLEEP (seconds between checks) is 0 in the tests.
 wait_for_steady_device() {
@@ -44,7 +50,7 @@ for flow in "$flows_dir"/*.yaml; do
   close_system_dialogs
   # Each attempt starts with an empty debug folder, so an earlier drop-out's log can't make a later app failure look
   # like another drop-out.
-  run_flow() { rm -rf "${debug_dir:?}/$name"; maestro "$@" test "$flow" --format junit --output "$debug_dir/$name.xml" --debug-output "$debug_dir/$name" 2>&1 | tee "$debug_dir/$name.out"; }
+  run_flow() { rm -rf "${debug_dir:?}/$name"; limit "$flow_limit" maestro "$@" test "$flow" --format junit --output "$debug_dir/$name.xml" --debug-output "$debug_dir/$name" 2>&1 | tee "$debug_dir/$name.out"; }
   ok=0
   run_flow "$@" && ok=1
   # The emulator sometimes drops offline ("device offline", "Device server died"), sometimes twice in a row: that is
@@ -55,7 +61,7 @@ for flow in "$flows_dir"/*.yaml; do
     # Maestro's console says only "[Failed]"; the reason is in maestro.log inside its debug output folder.
     grep -rqE "device offline|DeviceServerDiedException|device .* not found" "$debug_dir/$name.out" "$debug_dir/$name" 2>/dev/null && infra=1
     # Only the system's own apps freezing counts; Money Planner crashing is a real failure.
-    maestro "$@" hierarchy 2>/dev/null | grep -qE "(Pixel Launcher|System UI|Launcher3|Google Play services) isn.t responding" && infra=1
+    limit 90 maestro "$@" hierarchy 2>/dev/null | grep -qE "(Pixel Launcher|System UI|Launcher3|Google Play services) isn.t responding" && infra=1
     [ "$infra" = 1 ] || break
     retries=$((retries + 1))
     close_system_dialogs hard
@@ -68,8 +74,10 @@ for flow in "$flows_dir"/*.yaml; do
   else
     echo "::endgroup::"
     failed+=("$name")
+    # No result line at all: it was stopped at the time limit.
+    grep -qE '\[(Passed|Failed)\]' "$debug_dir/$name.out" 2>/dev/null || echo "::error::Maestro flow $name gave no result within $flow_limit seconds: it was stuck."
     echo "::error::Maestro flow $name failed. On screen at the time:"
-    maestro "$@" hierarchy 2>/dev/null \
+    limit 90 maestro "$@" hierarchy 2>/dev/null \
       | grep -oE '"(text|accessibilityText|resource-id|identifier|hintText)" *: *"[^"]+"' \
       | sed -E 's/"([^"]+)" *: *"([^"]+)"/  \1: \2/' | awk '!seen[$0]++' | head -80 || true
     # Maestro's own reason (a missing element, a bad step) from its debug log.

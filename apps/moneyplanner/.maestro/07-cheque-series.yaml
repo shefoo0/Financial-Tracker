@@ -33,6 +33,9 @@ name: Add a cheque series
     id: cheques-add-series
 - assertVisible:
     id: cheque-series-screen
+# The form slides up: wait until it stands still, or the tap lands on another field.
+- waitForAnimationToEnd:
+    timeout: 3000
 - tapOn:
     id: series-payee
 - inputText: "Landlord"

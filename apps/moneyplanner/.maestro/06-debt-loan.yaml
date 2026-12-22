@@ -58,6 +58,9 @@ name: Add a loan
     id: debts-add-loan
 - assertVisible:
     id: debt-screen
+# The form slides up: wait until it stands still, or the tap lands on another field.
+- waitForAnimationToEnd:
+    timeout: 3000
 - tapOn:
     id: debt-name
 - inputText: "Car loan"

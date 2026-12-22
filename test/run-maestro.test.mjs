@@ -118,3 +118,14 @@ test("Android runner: never retries a real app failure", () => {
   assert.doesNotMatch(r.stdout, /retrying/);
   assert.match(r.stdout, /Failed flows: 01-a/);
 });
+
+test("a stuck flow is stopped at its time limit, said to be stuck, and the next flow still runs", () => {
+  const { dir, env } = setup("exit 1");
+  writeFileSync(join(dir, "bin", "maestro"), '#!/usr/bin/env bash\ncase "$*" in *01-a.yaml*) exec sleep 60;; esac\necho "[Passed] $*"\n');
+  const r = spawnSync("bash", [SCRIPT, join(dir, "flows"), join(dir, "debug")], { env: { ...env, MAESTRO_FLOW_LIMIT: "1" }, encoding: "utf8", timeout: 30000 });
+  assert.equal(r.error, undefined, "the script hung on a stuck flow");
+  assert.equal(r.status, 1);
+  assert.match(r.stdout, /::error::Maestro flow 01-a gave no result within 1 seconds/);
+  assert.match(r.stdout, /\[Passed\].*02-b\.yaml/);
+  assert.match(r.stdout, /Failed flows: 01-a\n/);
+});
