@@ -1,0 +1,22 @@
+# Goes through the setup wizard without filling anything in, up to and including Start.
+# Next and Start sit in the same place, and on a slow machine Maestro can still see "Next" after the last step has
+# opened: its tap then presses Start. So the taps are optional, and each flow checks the screen it needs afterwards.
+# This file lives in a subfolder so the flow runner does not run it as a flow.
+appId: com.shefoo.moneyplanner
+---
+- assertVisible:
+    id: onboarding-screen
+- repeat:
+    times: 6
+    while:
+      visible:
+        id: onboarding-next
+    commands:
+      - tapOn:
+          id: onboarding-next
+          optional: true
+      - waitForAnimationToEnd:
+          timeout: 2000
+- tapOn:
+    id: onboarding-start
+    optional: true

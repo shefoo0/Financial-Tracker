@@ -4,15 +4,7 @@ name: Profiles
 ---
 - launchApp:
     clearState: true
-- repeat:
-    while:
-      notVisible:
-        id: onboarding-start
-    commands:
-      - tapOn:
-          id: onboarding-next
-- tapOn:
-    id: onboarding-start
+- runFlow: common/skip-setup.yaml
 - assertVisible:
     id: dashboard-screen
 # Add a profile: the picture on Home opens Settings, which has the profile switcher.
@@ -32,15 +24,7 @@ name: Profiles
 - assertVisible:
     id: onboarding-profile-name
 - assertVisible: "Setting up Layla"
-- repeat:
-    while:
-      notVisible:
-        id: onboarding-start
-    commands:
-      - tapOn:
-          id: onboarding-next
-- tapOn:
-    id: onboarding-start
+- runFlow: common/skip-setup.yaml
 - assertVisible:
     id: dashboard-screen
 - assertVisible: "Good .*, Layla"

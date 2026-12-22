@@ -4,17 +4,7 @@ name: Lock with a PIN
 ---
 - launchApp:
     clearState: true
-- tapOn:
-    id: onboarding-next
-- repeat:
-    while:
-      notVisible:
-        id: onboarding-start
-    commands:
-      - tapOn:
-          id: onboarding-next
-- tapOn:
-    id: onboarding-start
+- runFlow: common/skip-setup.yaml
 - tapOn:
     id: home-settings
 - tapOn:

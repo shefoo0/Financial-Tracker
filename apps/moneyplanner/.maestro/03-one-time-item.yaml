@@ -4,18 +4,7 @@ name: Add a one-time item
 ---
 - launchApp:
     clearState: true
-- tapOn:
-    id: onboarding-next
-# The number of wizard steps can vary, so go on until Start is shown.
-- repeat:
-    while:
-      notVisible:
-        id: onboarding-start
-    commands:
-      - tapOn:
-          id: onboarding-next
-- tapOn:
-    id: onboarding-start
+- runFlow: common/skip-setup.yaml
 - tapOn:
     id: tab-month
 # The empty message sits under the month summary: scroll to it.
