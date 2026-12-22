@@ -1,27 +1,28 @@
-// The Pro screen (milestone 4; three plans in P5, design/pro-widgets/pro-screen.png): a hero, a swipeable strip of what
-// Pro adds, the monthly, yearly (chosen first, 3 days free) and lifetime plans with prices from the store, the buy
+// The Pro screen (milestone 4; three plans in P5, design/pro-widgets/pro-screen.png): the promise on the coloured top, a
+// swipeable strip of what Pro adds with a small picture of each, the monthly, yearly (chosen first, 3 days free) and lifetime plans with prices from the store, the buy
 // button, the renewal terms, Restore, Terms and Privacy. With Pro on: thanks, the plan, and a way to manage it.
 import { Stack } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, Alert, Linking, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 
-import { Button, Card, HeroCard, IconBadge, Pill, Screen, T } from '@/components/ui';
+import { Button, Card, Screen, ScreenHeader, T } from '@/components/ui';
 import { withAlpha } from '@/components/ui/internal';
 import { Radius, Spacing } from '@/constants/theme';
 import { manageSubscriptionUrl, PRIVACY_POLICY_URL, termsUrl } from '@/features/settings/links';
+import { ProPreview, type PreviewName } from '@/features/pro/ProPreviews';
 import { useTheme } from '@/hooks/use-theme';
 import { haptic } from '@/lib/haptics';
 import { usePro } from '@/lib/pro';
 import { PRO_PLAN_IDS, yearlySaving, type PlanOffer, type ProPlan } from '@/lib/purchases';
 
 export const PRO_FEATURES = [
-  { glyph: '▦', title: 'Home-screen widgets', text: 'Safe to spend, your budget and what is coming up, on the home screen and the iPhone Lock Screen.' },
-  { glyph: '◔', title: 'Budget extras', text: 'Fill your budget from the last 3 months, carry over what is left, your own groups, and as many savings goals as you like.' },
-  { glyph: '↗', title: 'Charts and reports', text: 'Every chart on Home, including budget history, and quarterly and yearly reports with budget vs actual and a PDF you can share.' },
-  { glyph: '⇣', title: 'Statement import', text: 'CSV, Excel, OFX, PDF, photos and shared text, read on your phone. Files never leave it. Your first import is free.' },
-  { glyph: '⇄', title: 'Several accounts', text: 'More bank and cash accounts, moving money between them, the account of each item and a default account.' },
-  { glyph: '◐', title: 'Your colours', text: 'Change the whole app: the calm white look, or Ocean, Sunset, Graphite, Midnight, Rose, Desert and Lagoon.' },
-] as const;
+  { preview: 'widgets', title: 'Home-screen widgets', text: 'Safe to spend, your budget and what is coming up, on the home screen and the iPhone Lock Screen.' },
+  { preview: 'budget', title: 'Budget extras', text: 'Fill your budget from the last 3 months, carry over what is left, your own groups, and as many savings goals as you like.' },
+  { preview: 'reports', title: 'Charts and reports', text: 'Every chart on Home, including budget history, and quarterly and yearly reports with budget vs actual and a PDF you can share.' },
+  { preview: 'colours', title: 'Your colours', text: 'Change the whole app: the calm white look, or Ocean, Sunset, Graphite, Midnight, Rose, Desert and Lagoon.' },
+  { preview: 'import', title: 'Statement import', text: 'CSV, Excel, OFX, PDF, photos and shared text, read on your phone. Files never leave it. Your first import is free.' },
+  { preview: 'accounts', title: 'Several accounts', text: 'More bank and cash accounts, moving money between them, the account of each item and a default account.' },
+] as const satisfies readonly { preview: PreviewName; title: string; text: string }[];
 
 const FREE_NOTE =
   'Planning, the forecast, your budget, 2 savings goals, debts, cheques, alerts, profiles, the lock and backups stay free.';
@@ -64,25 +65,27 @@ async function open(url: string, what: string) {
 function FeatureStrip() {
   const c = useTheme();
   const { width } = useWindowDimensions();
-  const cardW = Math.min(300, Math.round((width - Spacing.three * 2) * 0.78));
+  const cardW = Math.min(320, Math.round((width - Spacing.gutter * 2) * 0.88));
   const step = cardW + Spacing.two;
   const [page, setPage] = useState(0);
   return (
     <View style={{ gap: Spacing.two }}>
       <ScrollView
         horizontal
+        // To the edges of the screen, so cards slide off it and are not cut at the margin.
+        style={{ marginHorizontal: -Spacing.gutter }}
         showsHorizontalScrollIndicator={false}
         snapToInterval={step}
         decelerationRate="fast"
-        contentContainerStyle={{ gap: Spacing.two, paddingRight: Spacing.two }}
+        contentContainerStyle={{ gap: Spacing.two, paddingHorizontal: Spacing.gutter }}
         onScroll={(e) => setPage(Math.max(0, Math.min(PRO_FEATURES.length - 1, Math.round(e.nativeEvent.contentOffset.x / step))))}
         scrollEventThrottle={32}
         testID="pro-features">
         {PRO_FEATURES.map((f) => (
           <Card key={f.title} style={{ width: cardW }}>
             <View accessible accessibilityLabel={`${f.title}. ${f.text}`} style={{ gap: Spacing.one }}>
-              <IconBadge glyph={f.glyph} color={c.accent} />
-              <T variant="heading">{f.title}</T>
+              <ProPreview name={f.preview} />
+              <T variant="heading" style={{ marginTop: Spacing.two }}>{f.title}</T>
               <T variant="caption" tone="secondary">
                 {f.text}
               </T>
@@ -95,6 +98,9 @@ function FeatureStrip() {
           <View key={f.title} style={[styles.dot, { backgroundColor: i === page ? c.accent : c.border }, i === page && styles.dotOn]} />
         ))}
       </View>
+      <T variant="caption" tone="secondary" style={styles.center}>
+        The pictures show example numbers.
+      </T>
     </View>
   );
 }
@@ -146,6 +152,7 @@ function PlanRow({ offer, selected, save, onPress }: { offer: PlanOffer; selecte
 }
 
 export default function ProScreen() {
+  const c = useTheme();
   const pro = usePro();
   const [chosen, setChosen] = useState<ProPlan>('yearly');
   const offer = pro.plans.find((p) => p.plan === chosen) ?? pro.plans.find((p) => p.plan === 'yearly') ?? pro.plans[0] ?? null;
@@ -153,21 +160,21 @@ export default function ProScreen() {
   const sub = pro.plan === 'monthly' || pro.plan === 'yearly';
 
   return (
-    <Screen testID="pro-screen">
+    <Screen
+      testID="pro-screen"
+      hero={
+        <View style={{ gap: Spacing.one }} testID="pro-hero">
+          <ScreenHeader onField title={pro.isPro ? 'Pro is unlocked' : 'Plan better. No ads.'} />
+          <T style={{ color: c.fieldSub }}>
+            {pro.isPro
+              ? pro.plan === 'lifetime'
+                ? 'Lifetime Pro: paid once, yours to keep. Thank you for supporting Money Planner.'
+                : 'Thank you for supporting Money Planner. Everything below is yours on this phone.'
+              : 'Widgets, budget extras, reports, statement import and your own app colour.'}
+          </T>
+        </View>
+      }>
       <Stack.Screen options={{ title: 'Money Planner Pro' }} />
-      <HeroCard testID="pro-hero">
-        <Pill label="MONEY PLANNER PRO" tone="onHero" />
-        <T variant="title" tone="onHero" accessibilityRole="header">
-          {pro.isPro ? 'Pro is unlocked' : 'Plan better. No ads.'}
-        </T>
-        <T tone="onHero">
-          {pro.isPro
-            ? pro.plan === 'lifetime'
-              ? 'Lifetime Pro: paid once, yours to keep. Thank you for supporting Money Planner.'
-              : 'Thank you for supporting Money Planner. Everything below is yours on this phone.'
-            : 'Widgets, budget extras, reports and statement import.'}
-        </T>
-      </HeroCard>
 
       <FeatureStrip />
 

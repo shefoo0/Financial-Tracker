@@ -1,7 +1,7 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import * as SecureStore from 'expo-secure-store';
 
-import ProScreen, { buyLabel, finePrint } from '@/app/pro';
+import ProScreen, { buyLabel, finePrint, PRO_FEATURES } from '@/app/pro';
 import { PRO_CACHE_KEY, ProProvider } from '@/lib/pro';
 import { renderWithRepo } from '../../../../test-support/render';
 import { ownsPro, PRO_MONTHLY_ID, PRO_PRODUCT_ID, storeErrorMessage, yearlySaving, type BuyOutcome, type PlanOffer, type ProProof, type ProStore } from '@/lib/purchases';
@@ -99,6 +99,16 @@ describe('Pro screen', () => {
     expect(screen.queryByTestId('pro-buy')).toBeNull();
     // The phone keeps the store's signed purchase, not a yes/no flag.
     await waitFor(() => expect(saved()).toEqual(GOOD));
+  });
+
+  it('shows a picture for every feature, hidden from screen readers because the words say the same', async () => {
+    await show(fakeStore());
+    await screen.findByTestId('pro-features');
+    for (const f of PRO_FEATURES) {
+      const picture = screen.getByTestId(`pro-preview-${f.preview}`, { includeHiddenElements: true });
+      expect(picture.props.accessibilityElementsHidden).toBe(true);
+      expect(screen.getByLabelText(`${f.title}. ${f.text}`)).toBeTruthy();
+    }
   });
 
   it('a cancelled purchase says nothing; a failed one explains and stays free; a pending one waits', async () => {
