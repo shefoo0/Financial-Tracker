@@ -7,6 +7,11 @@ name: First launch and setup wizard
 - assertVisible:
     id: onboarding-screen
 - assertVisible: "Welcome"
+- scrollUntilVisible:
+    element:
+      id: onboarding-salary
+    direction: DOWN
+    visibilityPercentage: 90
 - tapOn:
     id: onboarding-salary
 - inputText: "18000"

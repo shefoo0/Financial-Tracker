@@ -20,7 +20,7 @@ name: Add a one-time item
     id: tab-month
 # The empty message sits under the month summary: scroll to it.
 - scrollUntilVisible:
-    element: "Nothing in this month"
+    element: "Nothing in this month yet."
     direction: DOWN
 - tapOn:
     id: month-add-item
@@ -49,8 +49,11 @@ name: Add a one-time item
     id: transaction-screen
 - assertVisible:
     id: month-screen
-- assertVisible:
-    id: month-item-0
+# It is listed under the calendar, which fills a short screen.
+- scrollUntilVisible:
+    element:
+      id: month-item-0
+    direction: DOWN
 # On iPhone a row reads as one label ("Taxi, cost AED 45.00, ..."), so match the start.
 - assertVisible: "Taxi.*"
-- assertNotVisible: "Nothing in this month"
+- assertNotVisible: "Nothing in this month yet."

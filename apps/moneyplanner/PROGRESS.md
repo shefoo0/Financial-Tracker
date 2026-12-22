@@ -127,6 +127,7 @@ Legend: `[ ]` to do · `[~]` in progress · `[x]` done
   - Built: green field with the payday line on Home, calendar on Month, budget bar with gold for today, flat lists, Goals with thick bars, Settings behind the picture on Home, Add in the tab bar, sliding tabs, opening animation, Readex Pro, new centred icon and splash. Safe to spend is now the top of Home (no longer a card); the tiles and This month start hidden (Edit Home shows them).
   - App colour (setting `look`, was `chartStyle`): green is free; Calm, Ocean, Sunset, Graphite, Midnight, Rose, Desert and Lagoon are Pro. Ocean, Sunset and Graphite were free card styles before.
   - Fixed on the way: Unlock Pro inside a sheet (budget category, app colour) opened the Pro screen behind the sheet.
+  - Android run 51019251896 on 9de57c3: the app built and 8 of 11 flows passed. 02: the emulator dropped out 3 times; 03: the flow looked for the old empty-month words (fixed); 05: a real flaw, the setup's Next was below the edge of a 320x640 screen for a second profile. Setup now has the green top and its buttons pinned to the bottom.
   - [ ] Developer looks at it on the phone; iPhone simulator run needs a new Expo iOS build
 
 - [ ] UX polish (developer, 2026-12-21: "looks very good and smooth"; in this order, after P5 and P4)

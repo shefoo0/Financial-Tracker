@@ -3,7 +3,7 @@ import { useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Alert, BackHandler, View } from 'react-native';
 
-import { Button, Card, HeroCard, MoneyField, Screen, SelectField, T, ToggleRow } from '@/components/ui';
+import { Button, Card, MoneyField, Screen, SelectField, T, ToggleRow } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useData } from '@/data/DataProvider';
@@ -25,6 +25,8 @@ import { formatMoney } from '@/lib/money';
 import type { Fils } from '@/types';
 
 const initial = defaultSettings();
+
+const TITLES = { salary: 'Welcome', payday: 'Your payday', balance: 'Your balance today', done: 'All set' } as const;
 
 export default function Onboarding() {
   const router = useRouter();
@@ -121,35 +123,60 @@ export default function Onboarding() {
   };
 
   return (
-    <Screen testID="onboarding-screen">
-      {step !== 'done' && (
-        <T variant="caption" tone="secondary" accessibilityLabel={`Step ${index + 1} of ${STEPS}`} testID="onboarding-step">
-          {`Step ${index + 1} of ${STEPS}`}
-        </T>
-      )}
-      <View style={{ flexDirection: 'row', gap: Spacing.one }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-        {steps.slice(0, STEPS).map((s, i) => (
-          <View key={s} style={{ flex: 1, height: 4, borderRadius: 2, backgroundColor: i <= index ? c.accent : c.border }} />
-        ))}
-      </View>
-
-      {step === 'salary' && (
-        <View style={{ gap: Spacing.three }}>
-          <HeroCard testID="onboarding-hero">
-            <View accessible accessibilityRole="header">
-              <T variant="title" tone="onHero">
-                Welcome
-              </T>
-            </View>
-            {!isFirstProfile && (
-              <T variant="label" tone="onHero" testID="onboarding-profile-name">
+    <Screen
+      testID="onboarding-screen"
+      hero={
+        <View style={{ gap: Spacing.three, paddingTop: Spacing.two }}>
+          {step !== 'done' && (
+            <T variant="caption" style={{ color: c.fieldSub }} accessibilityLabel={`Step ${index + 1} of ${STEPS}`} testID="onboarding-step">
+              {`Step ${index + 1} of ${STEPS}`}
+            </T>
+          )}
+          <View style={{ flexDirection: 'row', gap: Spacing.one }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+            {steps.slice(0, STEPS).map((s, i) => (
+              <View key={s} style={{ flex: 1, height: 4, borderRadius: 2, backgroundColor: i <= index ? c.fieldLine : c.fieldFill }} />
+            ))}
+          </View>
+          <View style={{ gap: Spacing.one }} testID={step === 'salary' ? 'onboarding-hero' : undefined}>
+            <T variant="title" accessibilityRole="header" style={{ color: c.fieldInk }}>
+              {TITLES[step]}
+            </T>
+            {step === 'salary' && !isFirstProfile && (
+              <T variant="label" style={{ color: c.fieldLine }} testID="onboarding-profile-name">
                 {`Setting up ${active.name}`}
               </T>
             )}
-            <T tone="onHero">See where your money goes and what is left each month. Your data stays on this phone: no account, no bank login. Tracking only, not financial advice.</T>
-          </HeroCard>
+            {step === 'salary' && (
+              <T style={{ color: c.fieldSub }}>See what is left each month. Your data stays on this phone: no account, no bank login. Tracking only, not financial advice.</T>
+            )}
+          </View>
+        </View>
+      }
+      footer={
+        <View style={{ gap: Spacing.two }}>
+          {step !== 'done' ? (
+            <Button label="Next" onPress={next} testID="onboarding-next" />
+          ) : (
+            <Button label="Start" onPress={start} disabled={saving} testID="onboarding-start" />
+          )}
+          <View style={{ flexDirection: 'row', gap: Spacing.two }}>
+            {index > 0 && (
+              <View style={{ flex: 1 }}>
+                <Button label="Back" variant="secondary" onPress={back} disabled={saving} testID="onboarding-back" />
+              </View>
+            )}
+            {step !== 'done' && (
+              <View style={{ flex: 1 }}>
+                <Button label="Skip" variant="plain" onPress={skip} accessibilityHint="Skips this step" testID="onboarding-skip" />
+              </View>
+            )}
+          </View>
+        </View>
+      }>
+      {step === 'salary' && (
+        <View style={{ gap: Spacing.three }}>
           <ScreenTitle>Your salary</ScreenTitle>
-          <T tone="secondary">We will add it as a monthly income so your plan starts with it. You can skip this and add it later.</T>
+          <T tone="secondary">We add it as a monthly income. You can also do this later.</T>
           <Card>
             <MoneyField label="Monthly salary" value={salary} onChange={setSalary} currency={currency} testID="onboarding-salary" />
           </Card>
@@ -158,7 +185,6 @@ export default function Onboarding() {
 
       {step === 'payday' && (
         <View style={{ gap: Spacing.three }}>
-          <ScreenTitle>Your payday</ScreenTitle>
           <T tone="secondary">The day you usually get paid. The app counts your month from it.</T>
           <Card>
             <SelectField
@@ -175,7 +201,6 @@ export default function Onboarding() {
 
       {step === 'balance' && (
         <View style={{ gap: Spacing.three }}>
-          <ScreenTitle>Your balance today</ScreenTitle>
           <T tone="secondary">The forecast starts from what is in your bank account now.</T>
           <Card>
             <MoneyField label="Bank balance today" value={balance} onChange={setBalance} currency={currency} testID="onboarding-balance" />
@@ -186,7 +211,6 @@ export default function Onboarding() {
 
       {step === 'done' && (
         <View style={{ gap: Spacing.three }}>
-          <ScreenTitle>All set</ScreenTitle>
           <Card testID="onboarding-summary">
             <T>{hasSalary && payday != null ? `Salary: ${formatMoney(salary as Fils, currency)} every month, ${describePayday(payday)}` : 'Salary: not added yet'}</T>
             <T>{`Balance today: ${formatMoney(finalBalance, currency)}`}</T>
@@ -200,26 +224,6 @@ export default function Onboarding() {
           </T>
         </View>
       )}
-
-      <View style={{ gap: Spacing.two, marginTop: Spacing.two }}>
-        {step !== 'done' ? (
-          <Button label="Next" onPress={next} testID="onboarding-next" />
-        ) : (
-          <Button label="Start" onPress={start} disabled={saving} testID="onboarding-start" />
-        )}
-        <View style={{ flexDirection: 'row', gap: Spacing.two }}>
-          {index > 0 && (
-            <View style={{ flex: 1 }}>
-              <Button label="Back" variant="secondary" onPress={back} disabled={saving} testID="onboarding-back" />
-            </View>
-          )}
-          {step !== 'done' && (
-            <View style={{ flex: 1 }}>
-              <Button label="Skip" variant="plain" onPress={skip} accessibilityHint="Skips this step" testID="onboarding-skip" />
-            </View>
-          )}
-        </View>
-      </View>
     </Screen>
   );
 }
