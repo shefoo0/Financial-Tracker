@@ -83,6 +83,16 @@ for flow in "$flows_dir"/*.yaml; do
     # Maestro's own reason (a missing element, a bad step) from its debug log.
     echo "Maestro log for $name:"
     find "$debug_dir/$name" -name 'maestro.log' -exec grep -hiE 'exception|error|failed|not found|timeout' {} + 2>/dev/null | tail -15 || true
+    # Where the last taps landed: a tap can hit something that covers the element.
+    echo "Last taps in $name:"
+    find "$debug_dir/$name" -name 'maestro.log' -exec grep -hE 'Tapping (on|at)' {} + 2>/dev/null | tail -4 | cut -c1-1500 || true
+    # A small picture of the screen as text (the artifact can't be opened everywhere): base64 -d turns it back.
+    if [ "$android" != 1 ] && command -v xcrun >/dev/null 2>&1 && command -v sips >/dev/null 2>&1; then
+      if limit 60 xcrun simctl io booted screenshot "$debug_dir/$name-end.png" >/dev/null 2>&1 \
+        && limit 60 sips -Z 900 -s format jpeg -s formatOptions 35 "$debug_dir/$name-end.png" --out "$debug_dir/$name-end.jpg" >/dev/null 2>&1; then
+        echo "PICTURE $name $(base64 < "$debug_dir/$name-end.jpg" | tr -d '\n')"
+      fi
+    fi
     # On Android, a crash of the app shows up in logcat.
     if [ "$android" = 1 ]; then
       echo "App crashes and JavaScript errors (logcat):"

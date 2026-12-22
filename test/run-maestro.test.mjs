@@ -129,3 +129,16 @@ test("a stuck flow is stopped at its time limit, said to be stuck, and the next 
   assert.match(r.stdout, /\[Passed\].*02-b\.yaml/);
   assert.match(r.stdout, /Failed flows: 01-a\n/);
 });
+
+test("a failed flow's last taps are printed, so a tap that hit something else can be seen", () => {
+  const { dir, env } = setup("exit 1");
+  writeFileSync(join(dir, "bin", "maestro"), `#!/usr/bin/env bash
+[ "$3" = "hierarchy" ] || [ "$1" = "hierarchy" ] && exit 0
+out=""; prev=""; for a in "$@"; do [ "$prev" = "--debug-output" ] && out="$a"; prev="$a"; done
+case "$*" in *01-a.yaml*) mkdir -p "$out/run"; echo "Tapping at (10, 20)" > "$out/run/maestro.log"; echo "[Failed] A"; exit 1;; esac
+echo "[Passed] B"
+`);
+  const r = spawnSync("bash", [SCRIPT, join(dir, "flows"), join(dir, "debug")], { env, encoding: "utf8", timeout: 30000 });
+  assert.equal(r.status, 1);
+  assert.match(r.stdout, /Last taps in 01-a:\nTapping at \(10, 20\)/);
+});

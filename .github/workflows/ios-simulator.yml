@@ -26,6 +26,11 @@ on:
         description: App folder in apps/ (its slug)
         required: true
         type: string
+      flow:
+        description: "Run only this Maestro flow (file name without .yaml), to look into one failure"
+        required: false
+        type: string
+        default: ""
       build_id:
         description: Optional - reuse a finished Expo simulator build (its ID from expo.dev) instead of building again
         required: false
@@ -126,6 +131,7 @@ jobs:
     env:
       APP: ${{ inputs.app }}
       PART: ${{ matrix.part }}
+      FLOW: ${{ inputs.flow }}
       # Slow machines need longer than Maestro's default to start its helper app.
       MAESTRO_DRIVER_STARTUP_TIMEOUT: "240000"
       BUNDLE_ID: ${{ needs.build.outputs.bundle_id }}
@@ -187,11 +193,16 @@ jobs:
             exit 0
           fi
           mkdir -p maestro-debug
-          # This machine's half: every other flow (the checkout is thrown away afterwards).
+          # Only the flow asked for, on both machines; else this machine's half: every other flow (the checkout is thrown
+          # away afterwards).
+          if [ -n "$FLOW" ]; then
+            [[ "$FLOW" =~ ^[a-z0-9-]+$ ]] && [ -f "apps/$APP/.maestro/$FLOW.yaml" ] || { echo "::error::No flow apps/$APP/.maestro/$FLOW.yaml."; exit 1; }
+            find "apps/$APP/.maestro" -maxdepth 1 -name '*.yaml' ! -name "$FLOW.yaml" -delete
+          fi
           n=0
           for f in "apps/$APP/.maestro/"*.yaml; do
             n=$((n + 1))
-            [ $((n % 2 + 1)) = "$PART" ] || rm "$f"
+            [ -n "$FLOW" ] || [ $((n % 2 + 1)) = "$PART" ] || rm "$f"
           done
           # What keeps the Mac busy, every 2 minutes (written to a file: a background job must not hold the step's output).
           ( while :; do { date -u +%T; uptime; top -l 2 -s 2 -n 12 -o cpu -stats pid,command,cpu,mem | tail -13; echo; } >> cpu.txt; sleep 120; done ) >/dev/null 2>&1 &
@@ -204,7 +215,7 @@ jobs:
         run: sysctl -n hw.ncpu hw.memsize; cat cpu.txt 2>/dev/null || true
 
       - name: Take screenshots of the main screens
-        if: always() && env.UDID != '' && matrix.part == 2
+        if: always() && env.UDID != '' && matrix.part == 2 && inputs.flow == ''
         # Also below the job's cap, or a hang here loses the log of the flows.
         timeout-minutes: 7
         run: |
