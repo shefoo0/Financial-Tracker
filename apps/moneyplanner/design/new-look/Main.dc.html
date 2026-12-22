@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Money Planner prototype</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@300;400;500;600&display=swap">
+<style>
+body{margin:0}
+.mp{--field:#0C4A3B;--fi:#FFFFFF;--fm:#C4E3D7;--line:#8CEBC6;--gold:#FFB945;--paper:#FFFFFF;--ink:#10241D;--mut:#52645C;--rule:#E3EAE6;--soft:#EEF4F1;--act:#0B6B53;--over:#B3263F;--warn:#8A5200}
+.mp.dark{--field:#0F5444;--paper:#0D1F1A;--ink:#EDF6F2;--mut:#A3B8AF;--rule:#223A32;--soft:#17302A;--act:#7CE3B8;--over:#FF8C9B;--warn:#FFC76B}
+.mp button{font:inherit;color:inherit;background:none;border:0;padding:0;text-align:start;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.mp button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.mp .scr{position:absolute;inset:0;overflow-y:auto;scrollbar-width:none}
+.mp .hero{position:sticky;top:0;box-sizing:border-box;color:var(--fi);padding:56px 24px 0}
+.mp .sheet{position:relative;box-sizing:border-box;background:var(--paper);border-radius:28px 28px 0 0;padding:26px 24px 120px}
+.mp .row{display:flex;align-items:center;gap:14px;width:100%;min-height:62px}
+.mp h1,.mp h2,.mp p{margin:0}
+.mp h2{font-size:19px;font-weight:600;letter-spacing:-.01em}
+.mp .m{color:var(--mut);font-size:14px}
+.mp .n{font-variant-numeric:tabular-nums}
+.mp .press:active{transform:scale(.97)}
+</style>
+</helmet>
+<div class="mp {{theme}}" style="position: relative; width: 390px; height: 844px; overflow: hidden; background: var(--paper); color: var(--ink); font: 400 16px/1.35 'Readex Pro', system-ui, sans-serif">
+<div style="{{baseStyle}}">
+<div aria-hidden="true" style="{{fieldStyle}}"></div>
+
+<sc-if value="{{home.on}}" hint-placeholder-val="{{ true }}">
+<section class="scr" style="{{home.style}}" aria-label="Home">
+<div class="hero" style="height: 424px; padding-inline: 0">
+<div style="{{fade}}">
+<div style="display: flex; justify-content: space-between; align-items: center; padding: 0 24px; height: 44px">
+<p style="font-size: 17px; font-weight: 500">Good morning</p>
+<button class="press" onClick="{{openSettings}}" aria-label="Profile and settings" style="width: 44px; height: 44px; border-radius: 50%; background: rgba(255,255,255,.14); text-align: center; font-weight: 500">S</button>
+</div>
+<div style="padding: 20px 24px 0">
+<p style="color: var(--fm); font-size: 15px">Safe to spend until payday</p>
+<h1 class="n" style="font-size: 58px; line-height: 1.12; font-weight: 500; letter-spacing: -.035em"><span style="font-size: 22px; letter-spacing: 0; font-weight: 400; margin-right: 8px">AED</span>{{safe}}</h1>
+<div style="display: flex; justify-content: space-between; align-items: center">
+<p style="font-size: 15px">{{perDay}} a day for 16 days</p>
+<button onClick="{{openHow}}" style="min-height: 44px; font-size: 14px; color: var(--fm); text-decoration: underline; text-underline-offset: 4px">How it adds up</button>
+</div>
+</div>
+</div>
+<div style="{{chartStyle}}">
+<svg width="390" height="170" viewBox="0 0 390 170" role="img" aria-label="Your balance falls from 12,400 to 6,901 after bills, then your salary arrives on 25 December">
+<path d="M0 74 H84 L92 77 H146 L166 111 H212 L220 116 H324 L344 28 H390 V170 H0 Z" fill="#FFFFFF" style="{{areaStyle}}"></path>
+<path d="M0 74 H84 L92 77 H146 L166 111 H212 L220 116 H324 L344 28" fill="none" stroke="#8CEBC6" stroke-width="5" stroke-linejoin="round" stroke-linecap="round" style="{{lineStyle}}"></path>
+<circle cx="344" cy="28" r="10" fill="#FFB945" style="{{dotStyle}}"></circle>
+<g style="{{fade}}" fill="#FFFFFF" font-size="13" font-family="'Readex Pro', sans-serif"><text x="24" y="60">12,400 today</text><text x="172" y="98">Rent cheque</text><text x="222" y="136" fill="#C4E3D7">Lowest 6,901</text><text x="326" y="26" text-anchor="end">Payday, 25 Dec</text></g>
+</svg>
+</div>
+</div>
+<div class="sheet" style="{{homeSheet}}">
+<h2 style="margin-bottom: 6px">Coming up</h2>
+<sc-for list="{{bills}}" as="b" hint-placeholder-count="3">
+<div class="row">
+<button class="press" onClick="{{b.toggle}}" aria-label="{{b.aria}}" style="display: grid; place-items: center; width: 44px; height: 44px; margin-left: -8px"><span style="{{b.ring}}"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M2 7.5 5.5 11 12 3.5" fill="none" stroke="{{b.tick}}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"></path></svg></span></button>
+<div style="flex: 1; margin-left: -8px"><p style="font-weight: 500">{{b.name}}</p><p class="m">{{b.when}}</p></div>
+<span class="n" style="font-weight: 500">{{b.amt}}</span>
+</div>
+</sc-for>
+<button onClick="{{goBudget}}" class="press" style="width: 100%; margin-top: 22px; padding: 20px; border-radius: 20px; background: var(--soft); box-sizing: border-box">
+<span style="display: flex; justify-content: space-between; align-items: baseline"><span style="font-size: 19px; font-weight: 600">Budget</span><span class="n" style="font-weight: 500">{{left}} left</span></span>
+<span style="display: block; position: relative; height: 12px; margin: 16px 0 12px; border-radius: 6px; background: var(--rule)"><span style="{{usedBar}}"></span><span style="position: absolute; left: 50%; top: -5px; width: 4px; height: 22px; border-radius: 2px; background: var(--gold)"></span></span>
+<span class="m" style="display: block">{{budgetNote}}</span>
+</button>
+</div>
+</section>
+</sc-if>
+
+<sc-if value="{{month.on}}" hint-placeholder-val="{{ false }}">
+<section class="scr" style="{{month.style}}" aria-label="Month">
+<div class="hero" style="height: 392px">
+<div style="display: flex; justify-content: space-between; align-items: center; height: 44px"><h1 style="font-size: 30px; font-weight: 500; letter-spacing: -.02em">December</h1><p style="color: var(--fm); font-size: 15px">2026</p></div>
+<div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); margin: 14px -8px 0; text-align: center">
+<sc-for list="{{week}}" as="w" hint-placeholder-count="7"><span style="font-size: 13px; color: var(--fm); padding-bottom: 6px">{{w}}</span></sc-for>
+<sc-for list="{{days}}" as="d" hint-placeholder-count="32"><button onClick="{{d.pick}}" class="n" aria-label="{{d.aria}}" style="{{d.style}}">{{d.n}}<span style="{{d.dot}}"></span></button></sc-for>
+</div>
+</div>
+<div class="sheet" style="min-height: 470px">
+<div style="display: flex; justify-content: space-between; align-items: baseline; gap: 12px"><h2>{{dayTitle}}</h2><button onClick="{{clearDay}}" style="{{clearStyle}}">Show all</button></div>
+<sc-for list="{{dayItems}}" as="b" hint-placeholder-count="4"><div class="row"><div style="flex: 1"><p style="font-weight: 500">{{b.name}}</p><p class="m">{{b.when}}</p></div><span class="n" style="{{b.color}}">{{b.amt}}</span></div></sc-for>
+<p style="{{noneStyle}}">Nothing planned on this day.</p>
+<div style="margin-top: 22px; padding: 20px; border-radius: 20px; background: var(--soft)">
+<div style="display: flex; justify-content: space-between; font-size: 19px; font-weight: 600"><span>Free this month</span><span class="n">4,651</span></div>
+<div style="display: flex; gap: 3px; height: 12px; margin: 16px 0 12px"><span style="flex: 6949; background: var(--act); border-radius: 6px 0 0 6px"></span><span style="flex: 4800; background: var(--act); opacity: .6"></span><span style="flex: 1600; background: var(--act); opacity: .32"></span><span style="flex: 4651; background: var(--gold); border-radius: 0 6px 6px 0"></span></div>
+<p class="m">18,000 in. 6,949 for bills, 4,800 for budgets and 1,600 for goals.</p>
+</div>
+</div>
+</section>
+</sc-if>
+
+<sc-if value="{{budget.on}}" hint-placeholder-val="{{ false }}">
+<section class="scr" style="{{budget.style}}" aria-label="Budget">
+<div class="hero" style="height: 286px">
+<div style="display: flex; align-items: center; justify-content: space-between; height: 44px"><h1 style="font-size: 30px; font-weight: 500; letter-spacing: -.02em">Budget</h1><p style="font-size: 14px; color: var(--fm)">25 Nov to 24 Dec</p></div>
+<p class="n" style="font-size: 46px; line-height: 1.15; font-weight: 500; letter-spacing: -.03em; margin-top: 14px"><span style="font-size: 20px; letter-spacing: 0; font-weight: 400; margin-right: 7px">AED</span>{{left}}</p>
+<p style="font-size: 15px; color: var(--fm)">left of 4,800</p>
+<div style="position: relative; height: 14px; margin-top: 20px; border-radius: 7px; background: rgba(255,255,255,.18)"><span style="{{usedHero}}"></span><span style="position: absolute; left: 50%; top: -5px; width: 4px; height: 24px; border-radius: 2px; background: var(--gold)"></span></div>
+<p style="margin-top: 10px; font-size: 14px; color: var(--fm)">Gold marks today, halfway to payday</p>
+</div>
+<div class="sheet" style="min-height: 580px">
+<h2 style="margin-bottom: 4px">Everyday</h2>
+<sc-for list="{{cats}}" as="c" hint-placeholder-count="5">
+<div style="padding: 13px 0">
+<div style="display: flex; align-items: center; gap: 12px"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{c.d}}"></path></svg><span style="flex: 1; font-weight: 500">{{c.name}}</span><span class="n" style="{{c.color}}">{{c.text}}</span></div>
+<div style="position: relative; height: 8px; margin: 10px 0 0 36px; border-radius: 4px; background: var(--rule)"><span style="{{c.bar}}"></span><span style="position: absolute; left: 50%; top: -3px; width: 3px; height: 14px; border-radius: 2px; background: var(--gold)"></span></div>
+</div>
+</sc-for>
+<button class="press" onClick="{{openGoals}}" style="display: flex; align-items: center; width: 100%; margin-top: 16px; padding: 18px 20px; border-radius: 20px; background: var(--soft); box-sizing: border-box"><span style="flex: 1"><span style="display: block; font-weight: 600; font-size: 17px">Goals</span><span class="m">16,700 saved, 1,600 a month</span></span><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="m7 4 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg></button>
+</div>
+</section>
+</sc-if>
+
+<sc-if value="{{plan.on}}" hint-placeholder-val="{{ false }}">
+<section class="scr" style="{{plan.style}}" aria-label="Plan">
+<div class="hero" style="height: 236px">
+<div style="display: flex; align-items: center; height: 44px"><h1 style="font-size: 30px; font-weight: 500; letter-spacing: -.02em">Plan</h1></div>
+<div style="display: flex; gap: 40px; margin-top: 22px"><div><p style="font-size: 15px; color: var(--fm)">In every month</p><p class="n" style="font-size: 32px; font-weight: 500; letter-spacing: -.02em">18,000</p></div><div><p style="font-size: 15px; color: var(--fm)">Bills every month</p><p class="n" style="font-size: 32px; font-weight: 500; letter-spacing: -.02em">6,949</p></div></div>
+</div>
+<div class="sheet" style="min-height: 620px">
+<h2>Income</h2>
+<div class="row"><div style="flex: 1"><p style="font-weight: 500">Salary</p><p class="m">Every month on the 25th</p></div><span class="n" style="font-weight: 500; color: var(--act)">+18,000</span></div>
+<h2 style="margin-top: 22px">Bills</h2>
+<sc-for list="{{recurring}}" as="b" hint-placeholder-count="4"><div class="row"><div style="flex: 1"><p style="font-weight: 500">{{b.name}}</p><p class="m">{{b.every}}</p></div><span class="n" style="font-weight: 500">{{b.amt}}</span></div></sc-for>
+</div>
+</section>
+</sc-if>
+
+<nav aria-label="Main" style="{{navStyle}}">
+<sc-for list="{{tabs}}" as="t" hint-placeholder-count="5">
+<button class="press" onClick="{{t.go}}" aria-label="{{t.aria}}" style="{{t.style}}"><span style="{{t.pill}}"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{t.d}}"></path></svg></span><span style="font-size: 13px">{{t.label}}</span></button>
+</sc-for>
+</nav>
+</div>
+
+<sc-if value="{{goalsOn}}" hint-placeholder-val="{{ false }}">
+<section style="{{goalsStyle}}" aria-label="Goals">
+<div style="background: var(--field); color: var(--fi); height: 262px; padding: 56px 24px 0; box-sizing: border-box">
+<button onClick="{{back}}" aria-label="Back to Budget" style="display: flex; align-items: center; gap: 6px; height: 44px; margin-left: -6px; font-size: 16px"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><path d="m13 4-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"></path></svg>Budget</button>
+<h1 style="font-size: 30px; font-weight: 500; margin-top: 12px; letter-spacing: -.02em">Goals</h1>
+<p class="n" style="font-size: 32px; font-weight: 500; margin-top: 10px; letter-spacing: -.02em">AED 16,700 saved</p>
+</div>
+<div class="sheet" style="margin-top: -28px; height: 610px">
+<sc-for list="{{goals}}" as="g" hint-placeholder-count="3">
+<div style="padding: 14px 0 20px"><div style="display: flex; justify-content: space-between; font-weight: 500; font-size: 18px"><span>{{g.name}}</span><span class="n">{{g.pct}}</span></div>
+<div style="height: 22px; border-radius: 11px; background: var(--rule); margin: 12px 0 10px; overflow: hidden"><div style="{{g.bar}}"></div></div>
+<div class="m n" style="display: flex; justify-content: space-between"><span>{{g.of}}</span><span>{{g.by}}</span></div></div>
+</sc-for>
+<button class="press" style="width: 100%; min-height: 54px; margin-top: 8px; border-radius: 27px; background: var(--soft); text-align: center; font-weight: 500">Start a goal</button>
+</div>
+</section>
+</sc-if>
+
+<sc-if value="{{settingsOn}}" hint-placeholder-val="{{ false }}">
+<section style="{{settingsStyle}}" aria-label="Settings">
+<div style="background: var(--field); color: var(--fi); height: 190px; padding: 56px 24px 0; box-sizing: border-box">
+<button onClick="{{back}}" aria-label="Back to Home" style="display: flex; align-items: center; gap: 6px; height: 44px; margin-left: -6px; font-size: 16px"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><path d="m13 4-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"></path></svg>Back</button>
+<h1 style="font-size: 30px; font-weight: 500; margin-top: 8px; letter-spacing: -.02em">Settings</h1>
+</div>
+<div class="sheet" style="margin-top: -28px; height: 682px"><sc-for list="{{settings}}" as="s" hint-placeholder-count="8"><div class="row"><span style="flex: 1; font-weight: 500">{{s.name}}</span><span class="m">{{s.val}}</span></div></sc-for></div>
+</section>
+</sc-if>
+
+<sc-if value="{{sheetsOn}}" hint-placeholder-val="{{ false }}">
+<button onClick="{{closeSheet}}" aria-label="Close" style="{{scrim}}"></button>
+<div role="dialog" aria-label="Add a cost" style="{{addStyle}}">
+<div style="width: 40px; height: 5px; border-radius: 3px; background: var(--rule); margin: 0 auto 14px"></div>
+<div style="display: flex; justify-content: space-between; align-items: center"><h2>Add a cost</h2><span class="m">Today</span></div>
+<p class="n" style="font-size: 54px; font-weight: 500; letter-spacing: -.03em; line-height: 1.2; margin: 6px 0 12px"><span style="font-size: 22px; letter-spacing: 0; font-weight: 400; margin-right: 8px">AED</span>{{amt}}</p>
+<div style="display: flex; gap: 8px; margin: 0 -24px 14px; padding: 0 24px; overflow-x: auto; scrollbar-width: none">
+<sc-for list="{{chips}}" as="c" hint-placeholder-count="5"><button class="press" onClick="{{c.pick}}" style="{{c.style}}">{{c.name}}</button></sc-for>
+</div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px">
+<sc-for list="{{keys}}" as="k" hint-placeholder-count="12"><button class="press" onClick="{{k.tap}}" aria-label="{{k.aria}}" style="height: 56px; text-align: center; font-size: 26px; border-radius: 18px">{{k.k}}</button></sc-for>
+</div>
+<button class="press" onClick="{{save}}" style="width: 100%; min-height: 56px; margin-top: 12px; border-radius: 28px; background: #0B6B53; color: #FFFFFF; text-align: center; font-weight: 500; font-size: 17px">{{saveLabel}}</button>
+</div>
+<div role="dialog" aria-label="How it adds up" style="{{howStyle}}">
+<div style="width: 40px; height: 5px; border-radius: 3px; background: var(--rule); margin: 0 auto 14px"></div>
+<h2 style="margin-bottom: 8px">How it adds up</h2>
+<sc-for list="{{how}}" as="h" hint-placeholder-count="5"><div class="row" style="min-height: 52px"><span style="flex: 1; {{h.w}}">{{h.name}}</span><span class="n" style="{{h.w}}">{{h.v}}</span></div></sc-for>
+<button class="press" onClick="{{closeSheet}}" style="width: 100%; min-height: 56px; margin-top: 16px; border-radius: 28px; background: var(--soft); text-align: center; font-weight: 500">Done</button>
+</div>
+<div role="status" style="{{toast}}"><span style="flex: 1">{{toastText}}</span><button onClick="{{undo}}" style="min-height: 44px; color: #8CEBC6; font-weight: 500">Undo</button></div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false},"start":{"editor":null,"default":"home"},"still":{"editor":null,"default":false},"loop":{"editor":null,"default":false},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p) {
+    super(p);
+    const s = p.start || 'home';
+    this.state = { tab: ['month', 'budget', 'plan'].includes(s) ? s : s === 'goals' ? 'budget' : 'home', push: s === 'goals' ? s : null, sheet: s === 'add' ? 'add' : null, phase: 2, amt: s === 'add' ? '45.50' : '0', cat: 'Groceries', added: [], paid: {}, day: null, toast: false };
+    this.t = [];
+  }
+  componentDidMount() {
+    this.calm = matchMedia('(prefers-reduced-motion: reduce)');
+    if (this.props.still || this.calm.matches) return;
+    this.play();
+    if (this.props.loop) this.iv = setInterval(() => !this.calm.matches && this.play(), 4600);
+  }
+  componentWillUnmount() { this.t.forEach(clearTimeout); clearInterval(this.iv); }
+  later(f, ms) { this.t.push(setTimeout(f, ms)); }
+  play() { this.setState({ phase: 0 }); this.later(() => this.setState({ phase: 1 }), 120); this.later(() => this.setState({ phase: 2 }), 1000); }
+  renderVals() {
+    const p = this.props, s = this.state, set = (o) => () => this.setState(o);
+    const calm = p.still || (this.calm && this.calm.matches), T = (x) => (calm ? '' : `transition:${x};`);
+    const E = 'cubic-bezier(.22,.8,.2,1)', f = (n) => Math.floor(n).toLocaleString('en-US'), f2 = (n) => n.toLocaleString('en-US', { minimumFractionDigits: 2 });
+    const open = s.phase === 2, spent = s.added.reduce((a, x) => a + x.v, 0), order = ['home', 'month', 'budget', 'plan'], at = order.indexOf(s.tab);
+    const layer = (k) => { const i = order.indexOf(k), on = i === at; return { on: !p.still || on, style: `transform:translateX(${on ? 0 : i > at ? 44 : -44}px);opacity:${on ? 1 : 0};visibility:${on ? 'visible' : 'hidden'};${T(`transform .34s ${E},opacity .2s ease,visibility 0s ${on ? 0 : '.2s'}`)}` }; };
+    const H = { home: 452, month: 420, budget: 314, plan: 264 };
+    const C = [['Groceries', 1600, 720, 'M3 4h2l2.5 11h10L20 7H6M9 20h.01M16 20h.01'], ['Dining and coffee', 900, 610, 'M7 3v18M4 3v5a3 3 0 0 0 6 0V3M17 21v-7h-2V7c0-2 1-4 2-4z'], ['Transport', 700, 310, 'M5 12l2-6h10l2 6v6H5zM5 12h14M8 15h.01M16 15h.01'], ['Shopping', 800, 880, 'M5 8h14l-1 13H6zM9 8V6a3 3 0 0 1 6 0v2'], ['Fun', 800, 260, 'M4 8h16v3a2 2 0 0 0 0 4v3H4v-3a2 2 0 0 0 0-4z']];
+    const left = 2020 - spent, used = Math.min(100, (4800 - left) / 48);
+    const B = [['Home internet', 389, 12, 'Sat'], ['Rent cheque', 4500, 15, 'Tue'], ['Electricity and water', 610, 18, 'Fri']];
+    const M = [{ name: 'Car loan', when: 'Paid on 2 Dec', amt: '1,450', day: 2 }, ...B.map((b) => ({ name: b[0], when: `${b[3]} ${b[2]} Dec`, amt: f(b[1]), day: b[2] })), { name: 'Salary', when: 'Fri 25 Dec', amt: '+18,000', day: 25 }];
+    const list = s.day ? M.filter((m) => m.day === s.day) : M;
+    const sheetBox = (k) => `position:absolute;left:0;right:0;bottom:0;box-sizing:border-box;padding:12px 24px 28px;background:var(--paper);border-radius:28px 28px 0 0;transform:translateY(${s.sheet === k ? 0 : 102}%);visibility:${s.sheet === k ? 'visible' : 'hidden'};${T(`transform .38s ${E},visibility 0s ${s.sheet === k ? 0 : '.38s'}`)}`;
+    const pushed = (k) => `position:absolute;inset:0;overflow:hidden;background:var(--paper);transform:translateX(${s.push === k ? 0 : 102}%);visibility:${s.push === k ? 'visible' : 'hidden'};${T(`transform .38s ${E},visibility 0s ${s.push === k ? 0 : '.38s'}`)}`;
+    const amt = parseFloat(s.amt) || 0;
+    const tap = (k) => () => this.setState((q) => { let a = q.amt; if (k === '⌫') a = a.slice(0, -1) || '0'; else if (k === '.') a = a.includes('.') ? a : a + '.'; else a = a === '0' ? k : a; if (/\d/.test(k) && q.amt !== '0') a = /\.\d\d$/.test(q.amt) || q.amt.length > 7 ? q.amt : q.amt + k; return { amt: a }; });
+    const tabs = [['home', 'Home', 'M4 11l8-7 8 7v9h-5v-6H9v6H4z'], ['month', 'Month', 'M4 6h16v14H4zM4 11h16M8 3v4M16 3v4'], ['add', 'Add', 'M12 5v14M5 12h14'], ['budget', 'Budget', 'M4 7h16M4 12h10M4 17h13'], ['plan', 'Plan', 'M17 3l3 3-3 3M20 6H8a4 4 0 0 0-4 4M7 21l-3-3 3-3M4 18h12a4 4 0 0 0 4-4']];
+    return {
+      theme: p.dark ? 'dark' : '',
+      baseStyle: `position:absolute;inset:0;background:var(--paper);transform:translateX(${s.push ? -90 : 0}px);${T(`transform .38s ${E}`)}`,
+      fieldStyle: `position:absolute;top:0;left:0;right:0;background:var(--field);height:${open ? H[s.tab] : 844}px;${s.phase ? T(`height ${s.tab === 'home' ? '.5s' : '.36s'} ${E}`) : ''}`,
+      home: layer('home'), month: layer('month'), budget: layer('budget'), plan: layer('plan'),
+      fade: `opacity:${open ? 1 : 0};${s.phase ? T('opacity .35s ease .15s') : ''}`,
+      chartStyle: `margin-top:0;height:170px;transform:translateY(${open ? 0 : 110}px);${s.phase ? T(`transform .5s ${E}`) : ''}`,
+      lineStyle: `stroke-dasharray:640;stroke-dashoffset:${s.phase ? 0 : 640};${s.phase === 1 ? T('stroke-dashoffset 1s cubic-bezier(.5,0,.3,1)') : s.phase ? T('stroke-dashoffset .3s') : ''}`,
+      areaStyle: `opacity:${open ? 0.08 : 0};${T('opacity .4s')}`,
+      dotStyle: `transform-origin:344px 28px;transform:scale(${s.phase ? 1 : 0});${s.phase === 1 ? T('transform .32s cubic-bezier(.3,1.7,.5,1) .55s') : ''}`,
+      homeSheet: `min-height:440px;transform:translateY(${open ? 0 : 440}px);${s.phase ? T(`transform .5s ${E}`) : ''}`,
+      navStyle: `position:absolute;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:8px 10px 18px;background:var(--paper);border-top:1px solid var(--rule);transform:translateY(${open ? 0 : 100}%);${s.phase ? T(`transform .5s ${E}`) : ''}`,
+      safe: f(4301 - spent), perDay: `AED ${f((4301 - spent) / 16)}`, left: f(left),
+      usedBar: `position:absolute;left:0;top:0;bottom:0;width:${used}%;border-radius:6px;background:var(--act);${T(`width .5s ${E}`)}`,
+      usedHero: `position:absolute;left:0;top:0;bottom:0;width:${used}%;border-radius:7px;background:var(--line);${T(`width .5s ${E}`)}`,
+      budgetNote: `AED ${f(left / 16)} a day keeps you on budget`,
+      bills: B.map((b) => { const on = s.paid[b[0]]; return { name: b[0], when: on ? 'Marked as paid' : `${b[3]} ${b[2]} Dec`, amt: f(b[1]), aria: `Mark ${b[0]} as ${on ? 'not paid' : 'paid'}`, tick: on ? '#FFFFFF' : 'transparent', ring: `display:grid;place-items:center;width:26px;height:26px;box-sizing:border-box;border-radius:50%;border:2px solid ${on ? '#0B6B53' : 'var(--mut)'};background:${on ? '#0B6B53' : 'transparent'};${T('background .2s')}`, toggle: () => this.setState((q) => ({ paid: { ...q.paid, [b[0]]: !on } })) }; }),
+      week: ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'],
+      days: Array.from({ length: 32 }, (_, i) => { const has = M.some((m) => m.day === i), pay = i === 25, sel = s.day === i; return { n: i || '', aria: i ? `${i} December` : 'Empty', pick: set({ day: i && !sel ? i : null }), dot: `position:absolute;left:50%;bottom:3px;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:${has && !pay ? '#8CEBC6' : 'transparent'}`, style: `position:relative;height:44px;width:44px;justify-self:center;text-align:center;font-size:16px;border-radius:50%;box-sizing:border-box;${i ? '' : 'visibility:hidden;'}${pay ? 'background:#FFB945;color:#10241D;font-weight:600;' : ''}${i === 9 ? 'border:2px solid #FFFFFF;' : ''}${sel && !pay ? 'background:rgba(255,255,255,.2);' : ''}${i < 9 ? 'color:#C4E3D7;' : ''}` }; }),
+      dayTitle: s.day ? `${s.day} December` : 'This month', clearDay: set({ day: null }), clearStyle: `min-height:32px;font-size:15px;color:var(--act);visibility:${s.day ? 'visible' : 'hidden'}`,
+      dayItems: list.map((m) => ({ ...m, color: `font-weight:500;color:${m.amt[0] === '+' ? 'var(--act)' : 'inherit'}` })), noneStyle: `display:${list.length ? 'none' : 'block'};padding:18px 0;color:var(--mut)`,
+      cats: C.map(([name, max, sp, d]) => { const v = sp + s.added.filter((a) => a.c === name).reduce((a, x) => a + x.v, 0), l = max - v, over = l < 0, fast = !over && v / max > 0.6, c = over ? 'var(--over)' : fast ? 'var(--warn)' : 'var(--ink)'; return { name, d, text: over ? `${f(-l)} over` : `${f(l)} left`, color: `font-weight:500;color:${c}`, bar: `position:absolute;left:0;top:0;bottom:0;width:${Math.min(100, (v / max) * 100)}%;border-radius:4px;background:${over || fast ? c : 'var(--act)'};${T(`width .5s ${E}`)}` }; }),
+      recurring: [['Rent cheque', '4,500', 'Every month on the 15th'], ['Car loan', '1,450', 'Every month on the 2nd'], ['Electricity and water', '610', 'Every month on the 18th'], ['Home internet', '389', 'Every month on the 12th']].map(([name, a, every]) => ({ name, amt: a, every })),
+      goals: [['Emergency fund', 12600, 18000, 'June 2027'], ['Japan trip', 3200, 8000, 'December 2027'], ['Car renewal', 900, 2700, 'June 2027']].map(([name, a, b, by]) => ({ name, pct: `${Math.floor((a / b) * 100)}%`, of: `${f(a)} of ${f(b)}`, by, bar: `height:22px;border-radius:11px;width:${(a / b) * 100}%;background:var(--act)` })),
+      settings: [['Profile', 'Main'], ['Accounts', '2'], ['Categories', '12'], ['Notifications', 'On'], ['Appearance', 'Automatic'], ['Lock', 'Off'], ['Backups and export', ''], ['Money Planner Pro', '']].map(([name, val]) => ({ name, val })),
+      tabs: tabs.map(([k, label, d]) => { const on = k === s.tab, add = k === 'add'; return { label, d, aria: add ? 'Add a cost' : label, go: add ? () => this.setState({ sheet: 'add', amt: '0', toast: false }) : set({ tab: k, day: null }), style: `display:flex;flex-direction:column;align-items:center;gap:3px;min-height:56px;color:${on ? 'var(--act)' : 'var(--mut)'};font-weight:${on ? 500 : 400};${T('color .2s')}`, pill: `display:grid;place-items:center;width:58px;height:34px;border-radius:17px;${add ? 'background:#0B6B53;color:#FFFFFF;' : `background:${on ? 'var(--soft)' : 'transparent'};`}${T('background .25s')}` }; }),
+      goBudget: set({ tab: 'budget' }), openGoals: set({ push: 'goals' }), openSettings: set({ push: 'settings' }), back: set({ push: null }), openHow: set({ sheet: 'how' }), closeSheet: set({ sheet: null }),
+      goalsOn: !p.still || s.push === 'goals', settingsOn: !p.still, sheetsOn: !p.still || !!s.sheet, goalsStyle: pushed('goals'), settingsStyle: pushed('settings'),
+      scrim: `position:absolute;inset:0;width:100%;background:rgba(6,28,22,.55);opacity:${s.sheet ? 1 : 0};visibility:${s.sheet ? 'visible' : 'hidden'};${T(`opacity .25s,visibility 0s ${s.sheet ? 0 : '.25s'}`)}`,
+      addStyle: sheetBox('add'), howStyle: sheetBox('how'), amt: s.amt,
+      chips: C.map((c) => ({ name: c[0], pick: set({ cat: c[0] }), style: `flex:none;min-height:44px;padding:0 18px;border-radius:22px;font-size:15px;font-weight:500;${c[0] === s.cat ? 'background:#0B6B53;color:#FFFFFF' : 'background:var(--soft)'}` })),
+      keys: ['1', '2', '3', '4', '5', '6', '7', '8', '9', '.', '0', '⌫'].map((k) => ({ k, aria: k === '⌫' ? 'Delete' : k, tap: tap(k) })),
+      saveLabel: amt ? `Add to ${s.cat}` : 'Enter an amount',
+      save: () => { if (!amt) return; this.setState((q) => ({ sheet: null, added: [...q.added, { c: s.cat, v: amt }], toast: true, last: `AED ${f2(amt)} added to ${s.cat}` })); this.later(() => this.setState({ toast: false }), 4000); },
+      undo: () => this.setState((q) => ({ added: q.added.slice(0, -1), toast: false })), toastText: s.last || '',
+      toast: `position:absolute;left:16px;right:16px;bottom:104px;display:flex;align-items:center;gap:12px;padding:6px 18px;border-radius:18px;background:#10241D;color:#FFFFFF;font-size:15px;transform:translateY(${s.toast ? 0 : 20}px);opacity:${s.toast ? 1 : 0};visibility:${s.toast ? 'visible' : 'hidden'};${T('transform .3s,opacity .2s,visibility 0s')}`,
+      how: [['Balance today', f2(12400 - spent)], ['Bills before payday', '− 5,499.00'], ['Your buffer', '− 1,000.00'], ['Goals this month', '− 1,600.00'], ['Safe to spend', f2(4301 - spent)]].map(([name, v], i) => ({ name, v, w: i === 4 ? 'font-weight:600' : '' })),
+    };
+  }
+}
+</script>
+</body>
+</html>

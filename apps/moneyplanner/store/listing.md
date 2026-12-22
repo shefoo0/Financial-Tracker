@@ -42,12 +42,12 @@ HOME
 PLAN YOUR MONEY
 - Recurring income and costs: monthly (a day or the last day), weekly, every 2 weeks, every N weeks or months, yearly
 - Skip one payment, move it, change its amount or mark it paid, without touching the rest
-- One-time items in a month view you can swipe through
+- A month calendar with your bills and payday
 - Categories you can rename
 
 BUDGET FROM PAYDAY TO PAYDAY
 - A budget for each category, payday to payday or by calendar month
-- A ring and bars show what is left and if you are on track for today
+- Bars show what is left and if you are on track for today
 - Left to plan: income minus bills, budgets and goals
 - Add a cost in two taps and see what is left in its budget, with Undo
 - Alerts at 80% and when a category goes over, and a note for each period
@@ -88,7 +88,7 @@ Planning, forecast, budgets, 2 savings goals, debts, cheques, alerts, profiles, 
 - Several bank and cash accounts, the account of each item and a default account, and statements imported straight into an account or onto a card
 - Budget extras: suggestions from 3 months, carry-over, your own groups, unlimited goals, budget vs actual and a budget history chart
 - Home-screen widgets: safe to spend, budget and coming up
-- Four more balance card styles
+- Eight more app colours
 
 Made with the UAE in mind: AED by default, cheques, card instalments and monthly salary. Money Planner is a tracking tool and does not give financial advice. It is not a bank, does not lend money and does not hold your money.
 
@@ -115,12 +115,12 @@ HOME
 PLAN YOUR MONEY
 • Recurring income and costs: monthly (a chosen day or the last day), weekly, every 2 weeks, every N weeks or months, yearly
 • Skip one payment, move it, change its amount or mark it paid, without changing the rest
-• One-time items in a month view you can swipe through
+• A month calendar with your bills and payday
 • Categories you can rename
 
 BUDGET FROM PAYDAY TO PAYDAY
 • A budget for each category, payday to payday or by calendar month
-• A ring and bars show what is left and if you are on track for today
+• Bars show what is left and if you are on track for today
 • Left to plan: income minus bills, budgets and goals
 • Add a cost in two taps and see what is left in its budget, with Undo
 • Alerts at 80% and when a category goes over, and a note for each period
@@ -162,7 +162,7 @@ The planner is free to use: forecast, budgets, 2 savings goals, debts, cheques, 
 • Several bank and cash accounts, the account of each item and a default account, and statements imported straight into an account or onto a card
 • Budget extras: suggestions from 3 months, carry-over, your own groups, unlimited goals, budget vs actual and a budget history chart
 • Home-screen widgets: safe to spend, budget and coming up
-• Four more balance card styles
+• Eight more app colours
 
 Built with the UAE in mind: AED by default, post-dated cheques, card instalments and a monthly salary.
 
@@ -221,11 +221,11 @@ Claim only what works across common tasks (verify on a device during the closed 
 - Sufficient contrast: yes for text and key numbers in light and dark (a test checks every text and status colour is at least 4.5:1); verify on device.
 - Differentiate without colour: yes, income and spending also carry plus and minus signs and words; alerts have icons and text.
 - Voice Control: not claimed until tested on a device.
-- Reduced motion: the app has almost no motion; the one shake (wrong PIN) is skipped when Reduce Motion is on. Claim after a device check.
+- Reduced motion: the opening animation, the slide between tabs, filling bars and the shake on a wrong PIN are all skipped when Reduce Motion is on. Claim after a device check.
 
 ## App review notes (both stores)
 
-No login or account: everything works offline on the device. Pro is sold three ways: auto-renewing subscriptions com.shefoo.moneyplanner.pro.monthly and com.shefoo.moneyplanner.pro.yearly (one subscription group; yearly has a 3-day free trial), and the non-consumable lifetime purchase com.shefoo.moneyplanner.pro. The Pro screen shows each plan's price and renewal terms, with Restore, Terms of Use and Privacy links. Open it from any "Unlock Pro" button (for example Home → a chart's Unlock Pro, or Plan → Import statements); the Pro screen has the buy button and "Restore purchase". Pro unlocks charts and reports, statement import, more bank accounts and budget extras (suggestions, carry-over, own groups, more than 2 goals, budget vs actual, budget history chart) and four card styles; the first statement import, budgets and everything else are free. The app is a personal tracking tool: it does not lend money, move money, connect to banks or give financial advice.
+No login or account: everything works offline on the device. Pro is sold three ways: auto-renewing subscriptions com.shefoo.moneyplanner.pro.monthly and com.shefoo.moneyplanner.pro.yearly (one subscription group; yearly has a 3-day free trial), and the non-consumable lifetime purchase com.shefoo.moneyplanner.pro. The Pro screen shows each plan's price and renewal terms, with Restore, Terms of Use and Privacy links. Open it from any "Unlock Pro" button (for example Home → a chart's Unlock Pro, or Plan → Import statements); the Pro screen has the buy button and "Restore purchase". Pro unlocks charts and reports, statement import, more bank accounts and budget extras (suggestions, carry-over, own groups, more than 2 goals, budget vs actual, budget history chart) and the eight other app colours; the first statement import, budgets and everything else are free. The app is a personal tracking tool: it does not lend money, move money, connect to banks or give financial advice.
 - Captions, audio descriptions: not applicable (no video or audio).
 
 ## Release notes

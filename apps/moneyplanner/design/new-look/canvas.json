@@ -1,0 +1,148 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-22T08:09:04Z"
+ },
+ "title": "Money Planner new look",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Try it: tap around",
+   "is_interactive": true,
+   "radius": 40
+  },
+  "Opening.dc.html": {
+   "x": 470,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Opening the app",
+   "radius": 40
+  },
+  "Icon.dc.html": {
+   "x": 940,
+   "y": 0,
+   "w": 880,
+   "h": 844,
+   "title": "App icon"
+  },
+  "Home.dc.html": {
+   "x": 0,
+   "y": 1244,
+   "w": 390,
+   "h": 844,
+   "title": "Home",
+   "radius": 40
+  },
+  "Month.dc.html": {
+   "x": 470,
+   "y": 1244,
+   "w": 390,
+   "h": 844,
+   "title": "Month",
+   "radius": 40
+  },
+  "Budget.dc.html": {
+   "x": 940,
+   "y": 1244,
+   "w": 390,
+   "h": 844,
+   "title": "Budget",
+   "radius": 40
+  },
+  "Plan.dc.html": {
+   "x": 1410,
+   "y": 1244,
+   "w": 390,
+   "h": 844,
+   "title": "Plan",
+   "radius": 40
+  },
+  "Goals.dc.html": {
+   "x": 1880,
+   "y": 1244,
+   "w": 390,
+   "h": 844,
+   "title": "Goals",
+   "radius": 40
+  },
+  "QuickAdd.dc.html": {
+   "x": 2350,
+   "y": 1244,
+   "w": 390,
+   "h": 844,
+   "title": "Add a cost",
+   "radius": 40
+  },
+  "HomeDark.dc.html": {
+   "x": 2820,
+   "y": 1244,
+   "w": 390,
+   "h": 844,
+   "title": "Home, dark",
+   "radius": 40
+  },
+  "BudgetDark.dc.html": {
+   "x": 3290,
+   "y": 1244,
+   "w": 390,
+   "h": 844,
+   "title": "Budget, dark",
+   "radius": 40
+  },
+  "CalmHome.dc.html": {
+   "x": 0,
+   "y": 2488,
+   "w": 390,
+   "h": 844,
+   "title": "Home, calm version",
+   "radius": 40
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "Opening.dc.html",
+  "Icon.dc.html",
+  "Home.dc.html",
+  "Month.dc.html",
+  "Budget.dc.html",
+  "Plan.dc.html",
+  "Goals.dc.html",
+  "QuickAdd.dc.html",
+  "HomeDark.dc.html",
+  "BudgetDark.dc.html",
+  "CalmHome.dc.html"
+ ],
+ "notes": {
+  "t1": {
+   "x": 0,
+   "y": -240,
+   "text": "Try the new look",
+   "kind": "title1",
+   "maxW": 1840
+  },
+  "t2": {
+   "x": 0,
+   "y": 1004,
+   "text": "Every screen",
+   "kind": "title1",
+   "maxW": 3680
+  },
+  "t3": {
+   "x": 0,
+   "y": 2248,
+   "text": "A calmer alternative",
+   "kind": "title1",
+   "maxW": 1840
+  }
+ },
+ "designSystems": []
+}
