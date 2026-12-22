@@ -169,6 +169,7 @@ jobs:
           {
             echo "### $APP $version (versionCode $code)"
             echo
+            if [ "$BUILD" = "test" ]; then echo "On a phone, download **$name.apk** below this run's summary (no unzipping)."; fi
             echo "Download **$name-android** below this run's summary:"
             echo "- \`$name.apk\`: install on an Android phone to test (allow installs from your browser or files app once)."
             if [ "$BUILD" = "release" ]; then echo "- \`$name.aab\`: upload to Google Play Console."; fi
@@ -179,6 +180,15 @@ jobs:
         with:
           name: ${{ steps.collect.outputs.artifact }}
           path: out/
+          retention-days: 14
+          if-no-files-found: error
+
+      # The APK on its own, not zipped: a phone's browser downloads it ready to install.
+      - uses: actions/upload-artifact@v7
+        if: inputs.build == 'test'
+        with:
+          path: out/*.apk
+          archive: false
           retention-days: 14
           if-no-files-found: error
 
