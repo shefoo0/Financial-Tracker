@@ -40,7 +40,8 @@ defaults:
     shell: bash
 
 concurrency:
-  group: ios-simulator-${{ inputs.app }}
+  # Runs that test different finished builds may go side by side.
+  group: ios-simulator-${{ inputs.app }}-${{ inputs.build_id }}
   cancel-in-progress: false
 
 jobs:
