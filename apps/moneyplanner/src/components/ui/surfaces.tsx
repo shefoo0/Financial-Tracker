@@ -82,7 +82,7 @@ export function StatTile({
       accessible
       accessibilityLabel={accessibilityLabel ?? `${label}: ${value}`}>
       {icon ? <IconBadge glyph={icon} color={color} /> : null}
-      <T variant="caption" tone="secondary" numberOfLines={1}>
+      <T variant="caption" tone="secondary" numberOfLines={2}>
         {label}
       </T>
       <T variant="number" tone={tone === 'default' ? 'default' : tone} style={styles.tileValue} numberOfLines={1}>

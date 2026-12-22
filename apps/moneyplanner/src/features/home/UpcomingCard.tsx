@@ -99,5 +99,5 @@ const styles = StyleSheet.create({
   tick: { width: 44, height: 44, marginLeft: -9, marginRight: 5, alignItems: 'center', justifyContent: 'center' },
   ring: { width: 26, height: 26, borderRadius: 13, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
   item: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: Spacing.two, minHeight: 56 },
-  bell: { width: 40, height: 44, marginRight: -10, alignItems: 'center', justifyContent: 'center' },
+  bell: { width: 44, height: 44, marginRight: -12, alignItems: 'center', justifyContent: 'center' },
 });

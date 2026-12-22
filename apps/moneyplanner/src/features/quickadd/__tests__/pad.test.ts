@@ -1,4 +1,4 @@
-import { chipOrder, padDisplay, padFils, pressKey, quickItem, type PadKey } from '@/features/quickadd/pad';
+import { amountSize, chipOrder, padDisplay, padFils, pressKey, quickItem, type PadKey } from '@/features/quickadd/pad';
 import type { Category, Transaction } from '@/types';
 
 const type = (keys: PadKey[]) => keys.reduce(pressKey, '');
@@ -58,5 +58,14 @@ describe('the saved item', () => {
     expect(quickItem({ id: 'q', amount: 2000, category: groceries, refund: true, date: '2026-12-19', where: 'card:visa', today: '2026-12-20' })).toMatchObject({
       kind: 'income', description: 'Groceries refund', categoryId: 'groceries', cardId: 'visa', planned: false,
     });
+  });
+});
+
+describe('the size of the typed amount', () => {
+  it('is large for a short amount and shrinks for a long one or a narrow phone', () => {
+    expect(amountSize('AED 45', 246)).toBe(42);
+    expect(amountSize('AED 45.50', 176)).toBeLessThan(42);
+    expect(amountSize('AED 1,234.50', 176)).toBeLessThan(amountSize('AED 1,234.50', 246));
+    expect(amountSize('+AED 999,999,999.99', 176)).toBeGreaterThanOrEqual(12);
   });
 });

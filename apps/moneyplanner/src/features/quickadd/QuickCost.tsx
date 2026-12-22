@@ -2,11 +2,11 @@
 // cost or money back (a refund), Today / Yesterday, where it was paid from, and category chips that show what is
 // left in each budget. Still 3 taps: amount, category, Save. Saving reports what is left, with Undo (the caller).
 import { useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { Button, T } from '@/components/ui';
 import { withAlpha } from '@/components/ui/internal';
-import { Radius, Spacing } from '@/constants/theme';
+import { MaxContentWidth, Radius, Spacing } from '@/constants/theme';
 import { periodBudget } from '@/engine';
 import { defaultWhere, whereOptions, type Where } from '@/features/accounts/where';
 import { CategoryTile, LineIcon } from '@/features/budget/visuals';
@@ -16,7 +16,7 @@ import { newId } from '@/lib/id';
 import { formatCompact, formatMoney } from '@/lib/money';
 import type { Fils, ISODate, PlanInput, Transaction } from '@/types';
 
-import { chipOrder, padDisplay, padFils, pressKey, quickItem, type PadKey } from './pad';
+import { amountSize, chipOrder, padDisplay, padFils, pressKey, quickItem, type PadKey } from './pad';
 
 export interface QuickSaved {
   item: Transaction;
@@ -61,6 +61,11 @@ export function QuickCost({
   const place = places.find((p) => p.value === where) ?? places[0];
 
   const amount: Fils = padFils(text);
+  // The whole amount is always in view: it gets smaller instead of ending in dots.
+  const { width, fontScale } = useWindowDimensions();
+  const typed = `${refund ? '+' : ''}${currency} ${padDisplay(text)}`;
+  const room = Math.min(width, MaxContentWidth) - Spacing.gutter * 2 - SIGN_WIDTH - Spacing.two;
+  const size = amountSize(typed, room / Math.min(Math.max(fontScale, 1), 1.2));
   const date = defaultDate ?? (yesterday ? addDays(today, -1) : today);
   const money = (v: number) => formatMoney(v, currency);
   // Non-breaking spaces keep "AED 1,144.50" on one line when the snackbar wraps.
@@ -113,12 +118,12 @@ export function QuickCost({
       <View style={styles.row}>
         <T
           variant="title"
-          style={styles.amount}
+          style={[styles.amount, { fontSize: size }]}
           numberOfLines={1}
           maxFontSizeMultiplier={1.2}
           accessibilityLabel={`Amount: ${amount > 0 ? money(amount) : 'none yet'}`}
           testID="quick-cost-amount">
-          {`${refund ? '+' : ''}${currency} ${padDisplay(text)}`}
+          {typed}
         </T>
         <View style={[styles.sign, { backgroundColor: c.soft }]} accessibilityRole="radiogroup" accessibilityLabel="Cost or money back">
           {[false, true].map((r) => (
@@ -196,7 +201,7 @@ export function QuickCost({
             accessibilityLabel={KEY_LABEL[k]}
             testID={`quick-key-${k === '.' ? 'dot' : k}`}
             style={({ pressed }) => [styles.key, { backgroundColor: pressed ? c.backgroundSelected : 'transparent' }]}>
-            {k === 'back' ? <LineIcon name="left" size={22} color={c.text} /> : <T variant="heading" style={styles.keyText}>{k}</T>}
+            {k === 'back' ? <LineIcon name="backspace" size={26} color={c.text} /> : <T variant="heading" style={styles.keyText}>{k}</T>}
           </Pressable>
         ))}
       </View>
@@ -210,14 +215,17 @@ export function QuickCost({
   );
 }
 
+/** The cost / money back switch beside the amount. */
+const SIGN_WIDTH = 96;
+
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   body: { gap: Spacing.two },
   row: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
-  amount: { flex: 1, fontSize: 42, lineHeight: 52, fontVariant: ['tabular-nums'] },
+  amount: { flex: 1, lineHeight: 52, fontVariant: ['tabular-nums'] },
   pill: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 36, paddingHorizontal: 12, borderRadius: Radius.pill },
   sign: { flexDirection: 'row', borderRadius: 22, overflow: 'hidden' },
-  signBtn: { width: 48, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
+  signBtn: { width: SIGN_WIDTH / 2, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   places: { gap: Spacing.two },
   chips: { gap: Spacing.two, paddingVertical: 2 },
   chip: { width: 84, alignItems: 'center', gap: 2, paddingVertical: Spacing.two, paddingHorizontal: 4, borderRadius: 20, borderWidth: 2 },

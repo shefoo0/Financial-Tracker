@@ -80,3 +80,10 @@ export function quickItem(args: { id: string; amount: Fils; category: Category; 
     ...placeOf(args.where),
   };
 }
+
+/** The font size at which the typed amount fits `width`: 42, smaller for a long amount or a narrow phone. */
+export function amountSize(text: string, width: number): number {
+  // Widths in ems of the semibold title font: letters and digits are about even, the marks between them narrow.
+  const ems = [...text].reduce((sum, ch) => sum + (',. '.includes(ch) ? 0.3 : 0.68), 0);
+  return Math.max(12, Math.min(42, Math.floor(width / ems)));
+}

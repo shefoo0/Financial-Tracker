@@ -102,7 +102,7 @@ export function QuickAddHost({ children }: { children: ReactNode }) {
                 <T variant="label" numberOfLines={1}>
                   {o.title}
                 </T>
-                <T variant="caption" tone="secondary" numberOfLines={1}>
+                <T variant="caption" tone="secondary" numberOfLines={2}>
                   {o.text}
                 </T>
               </View>
