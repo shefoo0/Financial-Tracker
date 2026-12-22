@@ -157,6 +157,8 @@ jobs:
 
       - name: Run the Maestro flows
         id: flows
+        # Below the job's cap: a hang then fails this step, and the log and artifacts are kept (a job time-out loses both).
+        timeout-minutes: 45
         run: |
           if ! ls "apps/$APP/.maestro/"*.yaml >/dev/null 2>&1; then
             echo "::notice::No Maestro flows in apps/$APP/.maestro."
