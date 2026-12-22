@@ -2,16 +2,13 @@ import '@/global.css';
 
 import { Platform } from 'react-native';
 
-// 2026 redesign ("Bold cards + Glass fintech", design/redesign-2026.png), main colour emerald (developer's choice):
-// an aurora background, frosted glass cards and a gradient hero card.
-// Contrast: text, textSecondary, accent, positive, negative and warning meet
-// WCAG AA (4.5:1) on `background` and on `glass` over the aurora in both
-// schemes. Use positive/negative/warning together with a sign, word or icon,
-// never colour alone. White text meets AA on every hero gradient stop.
-/**
- * Ink and chart colours for content drawn on a gradient hero card (white text, white-ish chart lines, a light
- * tooltip). The same in both schemes because the gradients are. Every ink meets AA on every gradient stop.
- */
+// "Payday line" look (design canvas "Money Planner new look", chosen by the developer): a solid field of colour at the
+// top of a screen holds the number that matters, and a plain sheet slides over it. The field's colour is the app
+// colour (Looks below): green for everyone, the others and the white "calm" look with Pro.
+// Contrast: text, textSecondary, accent, positive, negative and warning meet WCAG AA (4.5:1) on `background` and on
+// `soft` in both schemes, and the field inks on every field (contrast.test.ts). Use positive/negative/warning together
+// with a sign, word or icon, never colour alone.
+/** Inks for content on a solid coloured card (HeroCard, `panel`). The same in both schemes because the cards are dark in both. */
 const onHero = {
   ink: '#FFFFFF',
   inkSecondary: 'rgba(255,255,255,0.82)',
@@ -29,12 +26,10 @@ const onHero = {
   pillOn: '#FFFFFF',
   pillOnText: '#12142B',
   badge: 'rgba(255,255,255,0.22)',
-  /** Scrub tooltip (light card on the gradient): background, text, secondary text. */
+  /** Scrub tooltip (light card): background, text, secondary text. */
   tipBg: 'rgba(255,255,255,0.96)',
   tipInk: '#12142B',
   tipSub: '#4A4D68',
-  /** Decorative highlight blob on the hero card. */
-  sheen: 'rgba(255,255,255,0.12)',
   /** Shade over a profile avatar photo-like tile. */
   shade: 'rgba(0,0,0,0.18)',
 } as const;
@@ -46,128 +41,139 @@ const fixed = {
   scrimLight: 'rgba(0,0,0,0.4)',
   tooltipShadow: '0 6px 18px rgba(20,10,60,0.28)',
   /** Dark snackbar (undo bar): background, text, action. */
-  toast: '#1B1E3F',
+  toast: '#1D3A31',
   toastInk: '#FFFFFF',
-  toastAction: '#34D399',
+  toastAction: '#8CEBC6',
   /** Thumb of a switch. */
   thumb: '#FFFFFF',
 } as const;
 
 export const Colors = {
   light: {
-    text: '#12142B',
-    background: '#F4F5FB',
+    text: '#10241D',
+    /** The sheet and every plain screen. */
+    background: '#FFFFFF',
     /** Solid surface for inputs, sheets and pressed rows. */
     backgroundElement: '#FFFFFF',
-    backgroundSelected: '#DCF2E9',
-    textSecondary: '#555A75',
-    border: '#DCDDEB',
-    accent: '#0B7A5E',
+    textSecondary: '#52645C',
+    border: '#DFE7E3',
     onAccent: '#FFFFFF',
-    positive: '#087A48',
-    negative: '#D02A64',
+    positive: '#0B6B53',
+    negative: '#B3263F',
     onNegative: '#FFFFFF',
-    warning: '#9A5C00',
-    /** Frosted glass card fill and its hairline border. */
-    glass: 'rgba(255,255,255,0.66)',
-    glassBorder: 'rgba(255,255,255,0.95)',
-    /** Soft shadow under glass cards (light mode only; dark uses the border). */
-    shadow: 'rgba(14,80,60,0.10)',
-    /** Three aurora blobs behind every screen: top-left, right, bottom-left. */
-    aurora: ['#CDEFE2', '#D7E8FF', '#E3F6D8'],
-    /** Main gradient (emerald): primary buttons, selected options, the + button; white text on top (AA). */
-    hero: ['#0A6B53', '#0B7A5E', '#11866A'],
-    /** Glow colour for chart lines and the selected tab. */
-    glow: '#0B7A5E',
-    tabBar: 'rgba(255,255,255,0.80)',
+    warning: '#8A5200',
+    /** The today mark and the payday dot, in every look. */
+    gold: '#FFB945',
     onHero,
     ...fixed,
   },
   dark: {
-    text: '#EEF2FF',
-    background: '#070914',
-    backgroundElement: '#151831',
-    backgroundSelected: '#17342C',
-    textSecondary: '#A9B0CC',
-    border: '#2C3152',
-    accent: '#34D399',
-    onAccent: '#052E22',
-    positive: '#3EE39A',
-    negative: '#FF6B9A',
-    onNegative: '#2A0A14',
-    warning: '#FFC25A',
-    glass: 'rgba(255,255,255,0.07)',
-    glassBorder: 'rgba(255,255,255,0.14)',
-    shadow: 'rgba(0,0,0,0)',
-    aurora: ['#0B4D3E', '#123A66', '#0B5A52'],
-    hero: ['#0A6B53', '#0B7A5E', '#11866A'],
-    glow: '#34D399',
-    tabBar: 'rgba(10,12,24,0.85)',
+    text: '#EDF6F2',
+    background: '#0D1F1A',
+    backgroundElement: '#132822',
+    textSecondary: '#A3B8AF',
+    border: '#294239',
+    onAccent: '#06231B',
+    positive: '#7CE3B8',
+    negative: '#FF8C9B',
+    onNegative: '#2A0A10',
+    warning: '#FFC76B',
+    gold: '#FFB945',
     onHero,
     ...fixed,
   },
 } as const;
 
-
-/**
- * Backgrounds for the dashboard balance card. 'plain' is solid white (light) or near-black (dark) with the normal text
- * colours; the others are gradients with white text (every stop has at least 4.5:1 contrast with white).
- */
-/** Line colours of the balance chart: the recorded (actual, solid) and the forecast (dashed) parts. */
-export interface ChartLineColors {
-  actual: string;
-  forecast: string;
-}
-const onGradient: ChartLineColors = { actual: '#FFFFFF', forecast: '#FFE45C' };
-const onGradientBoth = { light: onGradient, dark: onGradient };
-
-/**
- * Two clearly different hues per card style (plus solid vs dashed, so colour-blind users can tell them apart).
- * Plain light: deep ink blue vs the emerald accent; plain dark: white vs the emerald accent; gradients: white vs a warm yellow.
- * Every colour is at least 3:1 against its card (graphics), checked in ChartStyleSetting.test.
- */
-export const ChartStyles = {
-  plain: { label: 'Plain', gradient: null, lines: { light: { actual: '#1E3A8A', forecast: '#0B7A5E' }, dark: { actual: '#FFFFFF', forecast: '#34D399' } } },
-  ocean: { label: 'Ocean', gradient: ['#1F4FD8', '#1670C7', '#0B7F8F'], lines: onGradientBoth },
-  emerald: { label: 'Emerald', gradient: ['#0E7A4F', '#0A7F62', '#0A7E86'], lines: onGradientBoth },
-  sunset: { label: 'Sunset', gradient: ['#B45309', '#C2410C', '#B91C1C'], lines: onGradientBoth },
-  graphite: { label: 'Graphite', gradient: ['#1F2937', '#374151'], lines: onGradientBoth },
-  // Pro styles (a one-time unlock; free users see them with a lock).
-  midnight: { label: 'Midnight', gradient: ['#1E1B4B', '#312E81', '#1E3A8A'], lines: onGradientBoth, pro: true },
-  rose: { label: 'Rose', gradient: ['#9D174D', '#BE185D', '#86198F'], lines: onGradientBoth, pro: true },
-  desert: { label: 'Desert', gradient: ['#92400E', '#A16207', '#854D0E'], lines: onGradientBoth, pro: true },
-  lagoon: { label: 'Lagoon', gradient: ['#0E7490', '#0F766E', '#1D4ED8'], lines: onGradientBoth, pro: true },
-} satisfies Record<string, { label: string; gradient: readonly string[] | null; lines: { light: ChartLineColors; dark: ChartLineColors }; pro?: boolean }>;
-
-/** The card styles, derived from ChartStyles (the one list). */
-export type ChartStyleName = keyof typeof ChartStyles;
-export const CHART_STYLE_NAMES = Object.keys(ChartStyles) as ChartStyleName[];
-
-/** Whether a card style needs Pro. */
-export const isProChartStyle = (name: ChartStyleName): boolean => 'pro' in ChartStyles[name] && ChartStyles[name].pro === true;
-
-/**
- * A stored or restored value that is no longer a card style (e.g. the removed 'violet') becomes 'plain'. With
- * `isPro` false, a Pro style shows as 'plain' (the setting is kept, so a restored purchase brings it back).
- */
-export function chartStyleOf(v: unknown, isPro = true): ChartStyleName {
-  const name = typeof v === 'string' && (CHART_STYLE_NAMES as readonly string[]).includes(v) ? (v as ChartStyleName) : 'plain';
-  return !isPro && isProChartStyle(name) ? 'plain' : name;
+/** What the app colour decides, for one scheme. */
+export interface LookColors {
+  /** The solid colour at the top of a screen, headers and the opening. */
+  field: string;
+  fieldInk: string;
+  fieldSub: string;
+  /** Lines and bars drawn on the field. */
+  fieldLine: string;
+  /** Below zero or over budget, on the field. */
+  fieldOver: string;
+  /** Tracks, chips and round buttons on the field. */
+  fieldFill: string;
+  /** Links, bars and the selected tab, on the sheet. */
+  accent: string;
+  /** Primary buttons, with white text. */
+  button: string;
+  /** Soft panels on the sheet. */
+  soft: string;
+  /** Tracks, pressed rows and the selected tab's pill. */
+  backgroundSelected: string;
 }
 
-/** Solid card colours for the 'plain' style. */
-export const PlainCard = { light: { bg: '#FFFFFF', border: '#DCDDEB' }, dark: { bg: '#0B0D14', border: '#2C3152' } } as const;
+const coloured = (label: string, l: [string, string, string, string], d: [string, string, string, string], soft: [string, string], selected: [string, string], pro = true) => ({
+  label,
+  pro,
+  light: { field: l[0], fieldInk: '#FFFFFF', fieldSub: l[1], fieldLine: l[2], fieldOver: '#FFC2CA', fieldFill: 'rgba(255,255,255,0.16)', accent: l[3], button: l[3], soft: soft[0], backgroundSelected: selected[0] } as LookColors,
+  dark: { field: d[0], fieldInk: '#FFFFFF', fieldSub: d[1], fieldLine: d[2], fieldOver: '#FFC2CA', fieldFill: 'rgba(255,255,255,0.16)', accent: d[3], button: l[3], soft: soft[1], backgroundSelected: selected[1] } as LookColors,
+});
+
+/** The app colours, the one list. Each: field, quiet text on it, lines on it, and the accent on the sheet. */
+export const Looks = {
+  green: coloured('Green', ['#0C4A3B', '#C4E3D7', '#8CEBC6', '#0B6B53'], ['#0F5444', '#C4E3D7', '#8CEBC6', '#7CE3B8'], ['#F1F6F3', '#142B24'], ['#DFECE6', '#203D33'], false),
+  // Pro from here.
+  calm: {
+    label: 'Calm',
+    pro: true,
+    light: { field: '#FFFFFF', fieldInk: '#10241D', fieldSub: '#52645C', fieldLine: '#0B6B53', fieldOver: '#B3263F', fieldFill: '#EEF4F1', accent: '#0B6B53', button: '#0B6B53', soft: '#F1F6F3', backgroundSelected: '#DFECE6' } as LookColors,
+    dark: { field: '#0D1F1A', fieldInk: '#EDF6F2', fieldSub: '#A3B8AF', fieldLine: '#8CEBC6', fieldOver: '#FF8C9B', fieldFill: '#1B332B', accent: '#7CE3B8', button: '#0B6B53', soft: '#142B24', backgroundSelected: '#203D33' } as LookColors,
+  },
+  ocean: coloured('Ocean', ['#12386B', '#C6D9F2', '#9CC8FF', '#1D4F9E'], ['#17457F', '#CBDDF5', '#9CC8FF', '#9AC4FF'], ['#F1F5FB', '#142730'], ['#DEE8F6', '#20384A']),
+  sunset: coloured('Sunset', ['#7A2E12', '#F5D3C5', '#FFC3A3', '#9C3D16'], ['#8A3617', '#F8DACE', '#FFC3A3', '#FFB493'], ['#FBF4F1', '#2A2520'], ['#F5E3DB', '#43342B']),
+  graphite: coloured('Graphite', ['#262E3A', '#CBD3DE', '#C9D5E4', '#3B4656'], ['#303A48', '#CFD7E2', '#C9D5E4', '#C0CCDC'], ['#F4F5F7', '#1B292A'], ['#E3E7EC', '#2D3C40']),
+  midnight: coloured('Midnight', ['#231F56', '#D3D0F3', '#C0BBFF', '#3F38A0'], ['#2D2868', '#D8D5F6', '#C0BBFF', '#BDB8FF'], ['#F4F4FC', '#1B2633'], ['#E4E3F7', '#2C364C']),
+  rose: coloured('Rose', ['#6E1740', '#F3CEDF', '#FFB3D1', '#9D1F59'], ['#801D4B', '#F6D4E3', '#FFB3D1', '#FFA6CC'], ['#FCF3F7', '#2A2429'], ['#F7E0EA', '#42313C']),
+  desert: coloured('Desert', ['#5C3D0E', '#EFDDBE', '#F3D08F', '#7A5210'], ['#6C4913', '#F2E2C6', '#F3D08F', '#F0C57A'], ['#FAF6EE', '#27271D'], ['#F1E7D3', '#3E3A28']),
+  lagoon: coloured('Lagoon', ['#0D4A58', '#C3E2EA', '#93E3F2', '#0E6577'], ['#115767', '#C8E6ED', '#93E3F2', '#7ED9EC'], ['#F0F7F9', '#12292B'], ['#DCECF0', '#1E3D41']),
+};
+
+export type LookName = keyof typeof Looks;
+export const LOOK_NAMES = Object.keys(Looks) as LookName[];
+
+/** Whether an app colour needs Pro. */
+export const isProLook = (name: LookName): boolean => Looks[name].pro;
+
+/** A stored or restored value that is no app colour becomes green. Without Pro a Pro colour shows as green (the choice is kept, so a restored purchase brings it back). */
+export function lookOf(v: unknown, isPro = true): LookName {
+  const name = typeof v === 'string' && (LOOK_NAMES as readonly string[]).includes(v) ? (v as LookName) : 'green';
+  return !isPro && isProLook(name) ? 'green' : name;
+}
 
 /** Category and profile colours (icon tiles and avatars). Each meets AA (4.5:1) with white text on top. */
 export const Palette = ['#B85A1E', '#1E4FA8', '#14855A', '#C93A4E', '#17739C', '#9A6A00', '#0F766E', '#5E6B85'] as const;
 
-export const Radius = { sm: 12, md: 18, lg: 22, xl: 28, pill: 999 } as const;
+/** The opening is always the icon's green, whatever the app colour: the phone draws the same picture first. */
+export const Brand = { field: '#0C4A3B', line: '#8CEBC6', gold: '#FFB945' } as const;
 
-/** Keys whose value is a single colour (not the aurora/hero lists or the onHero group). */
-export type ThemeColor = {
-  [K in keyof typeof Colors.light]: (typeof Colors.light)[K] extends string ? K : never;
-}[keyof typeof Colors.light];
-export type ThemeColors = (typeof Colors)['light'] | (typeof Colors)['dark'];
+export const Radius = { sm: 12, md: 18, lg: 22, xl: 28, sheet: 28, pill: 999 } as const;
+
+export type ThemeColors = (typeof Colors)['light' | 'dark'] & LookColors & {
+  /** Solid cards with white text (HeroCard): the field, or green in the calm look, whose field is the paper. */
+  panel: string;
+};
+/** Keys whose value is a single colour (not the onHero group). */
+export type ThemeColor = { [K in keyof ThemeColors]: ThemeColors[K] extends string ? K : never }[keyof ThemeColors];
+
+/** Every colour for a scheme and app colour, one object each so it can be a hook result. */
+export const Themes = Object.fromEntries(
+  LOOK_NAMES.map((n) => {
+    const panel = Looks[n === 'calm' ? 'green' : n];
+    return [n, { light: { ...Colors.light, ...Looks[n].light, panel: panel.light.field }, dark: { ...Colors.dark, ...Looks[n].dark, panel: panel.dark.field } }];
+  }),
+) as Record<LookName, { light: ThemeColors; dark: ThemeColors }>;
+
+/** The app's typeface (Readex Pro, OFL: it also covers Arabic), one file per weight. */
+export const FontFamily = { regular: 'ReadexPro-Regular', medium: 'ReadexPro-Medium', semibold: 'ReadexPro-SemiBold' } as const;
+/** The font file for a font weight. */
+export function fontFor(weight: unknown): string {
+  const w = weight === 'bold' ? 700 : Number(weight) || 400;
+  return w >= 700 ? FontFamily.semibold : w >= 500 ? FontFamily.medium : FontFamily.regular;
+}
 
 export const Fonts = Platform.select({
   ios: {
@@ -199,6 +205,8 @@ export const Spacing = {
   one: 4,
   two: 8,
   three: 16,
+  /** Left and right margin of a screen. */
+  gutter: 20,
   four: 24,
   five: 32,
   six: 64,

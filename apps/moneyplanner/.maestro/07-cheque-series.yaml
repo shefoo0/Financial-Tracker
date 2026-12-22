@@ -18,7 +18,8 @@ name: Add a cheque series
     id: onboarding-start
 - assertVisible:
     id: dashboard-screen
-- tapOn: "Plan"
+- tapOn:
+    id: tab-plan
 - scrollUntilVisible:
     element:
       id: plan-open-cheques

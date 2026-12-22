@@ -20,7 +20,8 @@ name: Add a loan
 - assertVisible:
     id: dashboard-screen
 # Home shows its empty state until there is a regular item, so add Rent first.
-- tapOn: "Plan"
+- tapOn:
+    id: tab-plan
 - scrollUntilVisible:
     element:
       id: plan-add-cost
@@ -109,7 +110,8 @@ name: Add a loan
       platform: iOS
     commands:
       - tapOn: "Plan"
-- tapOn: "Home"
+- tapOn:
+    id: tab-index
 - assertVisible:
     id: dashboard-screen
 - scrollUntilVisible:

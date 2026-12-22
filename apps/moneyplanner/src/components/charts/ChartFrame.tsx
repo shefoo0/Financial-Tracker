@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { Platform, View } from 'react-native';
 import Svg, { Line, Text as SvgText } from 'react-native-svg';
 
+import { FontFamily } from '@/constants/theme';
 import { scaleSeries, type ChartScale } from '@/features/dashboard/helpers';
 import { axisDateLabels, compactAmount, niceTicks, todayIndexOf, type SeriesPoint } from './chartMath';
 import { useScrub } from './useScrub';
@@ -108,7 +109,7 @@ export function ChartFrame({
             ))}
             {under?.(g)}
             {ticks.map((t) => (
-              <SvgText key={`t${t}`} x={width - 2} y={s.y(t) + 3.5} fontSize={10.5} textAnchor="end" fill={labelColor}>
+              <SvgText key={`t${t}`} fontFamily={FontFamily.regular} x={width - 2} y={s.y(t) + 3.5} fontSize={10.5} textAnchor="end" fill={labelColor}>
                 {formatTick(t)}
               </SvgText>
             ))}
@@ -116,7 +117,7 @@ export function ChartFrame({
               const x = s.points[l.index].x;
               const anchor = x < 18 ? 'start' : x > plotW - 18 ? 'end' : 'middle';
               return (
-                <SvgText key={`x${l.index}`} x={anchor === 'start' ? 2 : anchor === 'end' ? plotW : x} y={height - 6} fontSize={10.5} textAnchor={anchor} fill={labelColor}>
+                <SvgText key={`x${l.index}`} fontFamily={FontFamily.regular} x={anchor === 'start' ? 2 : anchor === 'end' ? plotW : x} y={height - 6} fontSize={10.5} textAnchor={anchor} fill={labelColor}>
                   {l.label}
                 </SvgText>
               );
@@ -124,7 +125,7 @@ export function ChartFrame({
             {todayPt && (
               <>
                 <Line x1={todayPt.x} x2={todayPt.x} y1={14} y2={plotH} stroke={labelColor} strokeWidth={1} strokeOpacity={0.7} />
-                <SvgText x={todayPt.x} y={10} fontSize={10} fontWeight="700" textAnchor={todayPt.x < 22 ? 'start' : todayPt.x > plotW - 22 ? 'end' : 'middle'} fill={todayColor}>
+                <SvgText fontFamily={FontFamily.semibold} x={todayPt.x} y={10} fontSize={10} textAnchor={todayPt.x < 22 ? 'start' : todayPt.x > plotW - 22 ? 'end' : 'middle'} fill={todayColor}>
                   Today
                 </SvgText>
               </>

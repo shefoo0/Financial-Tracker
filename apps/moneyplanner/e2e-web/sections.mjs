@@ -5,7 +5,7 @@ const add = (name, fn) => sections.push([name, fn]);
 const closeSheet = async (d) => { await d.page.mouse.click(8, 8); await d.settle(300); }; // the dimmed backdrop above the sheet
 const commit = async (d) => { await d.page.keyboard.press('Tab'); await d.settle(400); }; // blur saves a field
 const openSheet = async (d, row, ready) => { await d.tab('Settings'); await d.tap('#' + row); await d.see('#' + ready); };
-const setCardStyle = async (d, name) => { await openSheet(d, 'settings-appearance-row', 'chart-style-' + name); await d.tap('#chart-style-' + name); await closeSheet(d); };
+const setLook = async (d, name) => { await openSheet(d, 'settings-appearance-row', 'look-' + name); await d.tap('#look-' + name); await d.settle(300); await closeSheet(d); };
 const setAppearance = async (d, v) => { await openSheet(d, 'settings-appearance-row', 'settings-appearance-' + v); await d.tap('#settings-appearance-' + v); await closeSheet(d); };
 const openLock = async (d) => { if (!(await d.has('#lock-settings-screen'))) { await d.tab('Settings'); await d.tap('#settings-lock-row'); } await d.see('#lock-settings-screen'); };
 const inputValue = (d, id) => d.page.locator(`[data-testid="${id}"]`).filter({ visible: true }).first().inputValue();
@@ -41,16 +41,16 @@ add('1 Wizard', async (d, step) => {
   });
   await step('Home payday card: safe to spend = balance 6,500 - default buffer 1,000, until payday', async () => {
     await d.see('#payday-card'); await d.seeText('#payday-safe', /AED 5,500/);
-    await d.seeText('#payday-card', /until payday on 25 [A-Z][a-z]{2}/);
+    await d.see('Safe to spend until payday'); await d.see('#payday-line'); await d.seeText('#payday-summary', /a day for \d+ days?|\d+ days? to go/);
     await d.tap('#payday-toggle'); await d.see('#payday-details'); await d.seeText('#payday-details', /Balance now.*6,500\.00/);
-    await d.shot('home-payday-expanded'); await d.tap('#payday-toggle'); await d.notSee('#payday-details');
+    await d.settle(500); await d.shot('home-payday-details'); await closeSheet(d); await d.notSee('#payday-details');
   });
 });
 
 add('2 Plan: recurring items', async (d, step) => {
   await step('Plan tab lists salary with totals', async () => {
-    await d.tab('Plan'); await d.see('Income and costs that repeat'); await d.see('Salary');
-    await d.seeText('#plan-total-income', /18,000\.00/); await d.shot('plan-with-salary');
+    await d.tab('Plan'); await d.see('Salary');
+    await d.seeText('#plan-total-income', /18,000/); await d.shot('plan-with-salary');
   });
   await step('add cost Rent 9500 on day 1', async () => {
     await d.tap('#plan-add-cost'); await d.see('#recurring-screen');
@@ -59,7 +59,7 @@ add('2 Plan: recurring items', async (d, step) => {
     await d.see('#plan-screen'); await d.notSee('#recurring-screen');
   });
   await step('Rent and cost total shown on Plan', async () => {
-    await d.see('Rent'); await d.seeText('#plan-total-cost', /9,500\.00/); await d.shot('plan-with-rent');
+    await d.see('Rent'); await d.seeText('#plan-total-cost', /9,500/); await d.shot('plan-with-rent');
   });
   await step('Home Coming up shows Rent', async () => {
     await d.tab('Home'); await d.see('#dashboard-upcoming'); await d.see('Rent', { exact: true }); await d.shot('home-with-rent');
@@ -88,8 +88,6 @@ add('2 Plan: recurring items', async (d, step) => {
       await shot('hist-light');
       await d.page.emulateMedia({ colorScheme: 'dark' }); await d.settle(400); await shot('hist-dark');
       await d.page.emulateMedia({ colorScheme: 'light' }); await d.settle(300);
-      await setCardStyle(d, 'ocean'); await d.tab('Home'); await d.settle(400); await shot('hist-ocean');
-      await setCardStyle(d, 'plain'); await d.tab('Home'); await d.settle(300);
     }
   });
   await step('Home chart: drag the mouse across it, tooltip shows a date and an amount, big number follows, then 1Y', async () => {
@@ -101,7 +99,7 @@ add('2 Plan: recurring items', async (d, step) => {
     await d.page.mouse.move(box.x + box.width * 0.2, y); await d.page.mouse.down();
     await d.page.mouse.move(box.x + box.width * 0.55, y, { steps: 12 }); await d.settle(200);
     await d.seeText('#dashboard-balance-chart-tooltip', /\d{1,2} [A-Z][a-z]{2}.*AED [\d,]+/);
-    await d.seeText('#dashboard-balance-caption', /^\d{1,2} [A-Z]{3}$/);
+    await d.seeText('#dashboard-balance-caption', /^\d{1,2} [A-Z][a-z]{2}$/);
     await d.shot('home-chart-scrub');
     const out = process.env.CHART_SHOT_DIR;
     if (out) {
@@ -111,12 +109,12 @@ add('2 Plan: recurring items', async (d, step) => {
       await d.page.emulateMedia({ colorScheme: 'light' }); await d.settle(300);
     }
     await d.page.mouse.up(); await d.settle(200);
-    await d.notSee('#dashboard-balance-chart-tooltip'); await d.seeText('#dashboard-balance-caption', /BALANCE TODAY/);
-    await d.tap('#dashboard-balance-chart-range-1Y'); await d.settle(300);
-    await d.page.mouse.click(box.x + box.width * 0.4, y); await d.settle(200);
+    await d.notSee('#dashboard-balance-chart-tooltip'); await d.seeText('#dashboard-balance-caption', /Balance today/);
+    await d.tap('#dashboard-balance-chart-range-1Y'); await d.settle(300); Object.assign(box, await chart.boundingBox());
+    const y2 = box.y + box.height / 2; await d.page.mouse.click(box.x + box.width * 0.4, y2); await d.settle(200);
     await d.seeText('#dashboard-balance-chart-tooltip', /End of [A-Z][a-z]{2} \d{4}.*AED [\d,]+/);
     await d.shot('home-chart-1y');
-    await d.page.mouse.click(box.x + box.width * 0.4, y); await d.settle(200); await d.notSee('#dashboard-balance-chart-tooltip');
+    await d.page.mouse.click(box.x + box.width * 0.4, y2); await d.settle(200); await d.notSee('#dashboard-balance-chart-tooltip');
     await d.tap('#dashboard-balance-chart-range-2M');
   });
   await step('Coming up: Paid on Rent records it (row moves to the next month), Undo brings it back', async () => {
@@ -135,7 +133,7 @@ add('2 Plan: recurring items', async (d, step) => {
   await step('edit Rent amount to 9600', async () => {
     await d.tab('Plan'); await d.tap('Rent', { exact: true }); await d.see('#recurring-screen');
     await d.type('#recurring-amount', '9600'); await d.tap('#recurring-save-bottom');
-    await d.see('#plan-screen'); await d.seeText('#plan-total-cost', /9,600\.00/);
+    await d.see('#plan-screen'); await d.seeText('#plan-total-cost', /9,600/);
   });
   await step('Discard changes? prompt: keep editing, then discard', async () => {
     await d.clearAlerts();
@@ -146,16 +144,16 @@ add('2 Plan: recurring items', async (d, step) => {
     await d.see('#recurring-screen');
     await d.alertPick('Discard'); await d.back();
     await d.see('#plan-screen'); await d.notSee('#recurring-screen');
-    await d.seeText('#plan-total-cost', /9,600\.00/);
+    await d.seeText('#plan-total-cost', /9,600/);
     await d.clearAlerts();
   });
   await step('add and delete a cost (Gym 200)', async () => {
     await d.tap('#plan-add-cost'); await d.type('#recurring-name', 'Gym'); await d.type('#recurring-amount', '200');
     await d.tap('#recurring-save-bottom'); await d.see('Gym');
-    await d.seeText('#plan-total-cost', /9,800\.00/);
+    await d.seeText('#plan-total-cost', /9,800/);
     await d.tap('Gym'); await d.see('#recurring-screen');
     await d.alertPick('Delete'); await d.tap('#recurring-delete');
-    await d.see('#plan-screen'); await d.notSee('Gym', { exact: true }); await d.seeText('#plan-total-cost', /9,600\.00/);
+    await d.see('#plan-screen'); await d.notSee('Gym', { exact: true }); await d.seeText('#plan-total-cost', /9,600/);
     await d.clearAlerts(); await d.shot('plan-after-delete');
   });
   await step('weekly and yearly schedule types save', async () => {
@@ -185,8 +183,8 @@ add('3 One-time items and Month', async (d, step) => {
   await step('Month tab shows this month with Rent', async () => {
     await d.tab('Month'); await d.see('#month-screen'); await d.see(monthLabel(0)); await d.shot('month-now');
   });
-  await step('opening and closing balance show under the header', async () => {
-    await d.seeText('#month-opening', /Opening AED/); await d.seeText('#month-closing', /Closing AED .*projected/);
+  await step('the balance at the start and the end of the month', async () => {
+    await d.seeText('#month-opening', /Balance at the start.*AED/s); await d.seeText('#month-closing', /Expected at the end.*AED/s);
   });
   await step('a monthly limit on Groceries shows spent vs left on Month', async () => {
     await d.tab('Settings'); await d.tap('#settings-categories'); await d.tap('#category-groceries');
@@ -198,6 +196,10 @@ add('3 One-time items and Month', async (d, step) => {
     await d.type('#transaction-description', 'Taxi'); await d.type('#transaction-amount', '45');
     await d.tap('#transaction-save-bottom'); await d.see('#month-screen'); await d.notSee('#transaction-screen');
     await d.see('Taxi'); await d.seeText('#month-spent', /45/); await d.shot('month-with-taxi');
+  });
+  await step('pick today in the calendar: only its items show, then all again', async () => {
+    await d.tap('#month-day-' + new Date().getDate()); await d.see('Taxi'); await d.notSee('Salary', { exact: true }); await d.shot('month-day');
+    await d.tap('#month-show-all'); await d.see('Salary', { exact: true });
   });
   await step('add one-time income Bonus 500 (planned)', async () => {
     await d.tap('#month-add-item'); await d.tap('#transaction-kind-income');
@@ -237,7 +239,7 @@ add('3 One-time items and Month', async (d, step) => {
     await d.notSee('Coffee', { exact: true }); await d.clearAlerts();
   });
   await step('month stepper: next, next, previous, Today', async () => {
-    await d.tap('#month-next'); await d.see(monthLabel(1)); await d.see('Rent'); await d.see('Paid', { exact: true }); await d.see('Moved', { exact: true }); await d.shot('month-next');
+    await d.notSee('#month-today'); await d.tap('#month-next'); await d.see(monthLabel(1)); await d.see('Rent'); await d.see('Paid', { exact: true }); await d.see('Moved', { exact: true }); await d.shot('month-next');
     await d.tap('#month-next'); await d.see(monthLabel(2));
     await d.tap('#month-prev'); await d.see(monthLabel(1));
     await d.tap('#month-today'); await d.see(monthLabel(0));
@@ -413,11 +415,12 @@ add('6 Alerts', async (d, step) => {
     // Only costs have a bell; a run of just this section has only the salary, so there is nothing to toggle.
     if (!(await d.has('#upcoming-bell-0'))) { await openSheet(d, 'settings-notifications-row', 'settings-alerts'); return; }
     const bell = () => d.page.locator('[data-testid="upcoming-bell-0"]').filter({ visible: true }).first();
+    const on = await bell().innerHTML(); // the icon: a bell, or a bell with a line through it
     await bell().click(); await d.settle(400);
-    if (!(await bell().innerText()).includes('🔕')) throw new Error('bell did not switch the reminder off');
+    if ((await bell().innerHTML()) === on) throw new Error('bell did not switch the reminder off');
     await d.shot('home-bell-muted');
     await bell().click(); await d.settle(400);
-    if (!(await bell().innerText()).includes('🔔')) throw new Error('bell did not switch the reminder back on');
+    if ((await bell().innerHTML()) !== on) throw new Error('bell did not switch the reminder back on');
     await openSheet(d, 'settings-notifications-row', 'settings-alerts');
   });
   await step('set alert levels low (caution 5%, high 10%, card 20%) and save', async () => {
@@ -449,7 +452,7 @@ add('6 Alerts', async (d, step) => {
 
 add('7 Profiles and appearance', async (d, step) => {
   await step('profile switcher lists "Me" with Add profile', async () => {
-    await d.tab('Home'); await d.tap('#profile-button'); await d.see('#profile-sheet'); await d.see('#profile-row-0'); await d.see('#profile-add');
+    await d.tab('Settings'); await d.tap('#profile-button'); await d.see('#profile-sheet'); await d.see('#profile-row-0'); await d.see('#profile-add');
     if (await d.has('#appearance-segmented-dark')) throw new Error('the profile switcher still has the appearance switch'); await d.shot('profile-sheet');
   });
   await step('add profile Layla -> her own wizard', async () => {
@@ -460,16 +463,16 @@ add('7 Profiles and appearance', async (d, step) => {
     await d.type('#onboarding-salary', '9000'); await d.tap('#onboarding-next'); await d.tap('#onboarding-payday'); await d.tap('#onboarding-payday-option-1');
     await d.tap('#onboarding-next'); await d.type('#onboarding-balance', '1000');
     for (let i = 0; i < 6 && !(await d.has('#onboarding-start')); i++) await d.tap('#onboarding-next');
-    await d.tap('#onboarding-start'); await d.see('#dashboard-screen'); await d.see('Layla'); await d.shot('layla-home');
+    await d.tap('#onboarding-start'); await d.see('#dashboard-screen'); await d.see(/^Good .*, Layla$/); await d.shot('layla-home');
   });
   await step("Layla's data is separate (no Rent, no Car loan)", async () => {
-    await d.tab('Plan'); await d.see('Salary'); await d.seeText('#plan-total-income', /9,000\.00/);
+    await d.tab('Plan'); await d.see('Salary'); await d.seeText('#plan-total-income', /9,000/);
     if (await d.has('Rent', { exact: true })) throw new Error("Layla's Plan shows Me's Rent");
     await d.shot('layla-plan');
   });
   await step('switch back to Me: data intact', async () => {
-    await d.tab('Home'); await d.tap('#profile-button'); await d.tap('#profile-row-0'); await d.see('#dashboard-screen'); await d.settle(400);
-    await d.tab('Plan'); await d.see('Rent'); await d.seeText('#plan-total-income', /18,000\.00/); await d.shot('me-plan-after-switch');
+    await d.tab('Settings'); await d.tap('#profile-button'); await d.tap('#profile-row-0'); await d.see('#dashboard-screen'); await d.settle(400);
+    await d.tab('Plan'); await d.see('Rent'); await d.seeText('#plan-total-income', /18,000/); await d.shot('me-plan-after-switch');
   });
   await step('rename Layla to "Layla K" in Manage profiles', async () => {
     await d.tab('Settings'); await d.tap('#settings-profile'); await d.see('#profiles-screen');
@@ -490,17 +493,17 @@ add('7 Profiles and appearance', async (d, step) => {
     await d.tab('Plan'); await d.settle(300); await d.shot('plan-dark');
     await setAppearance(d, 'light'); await d.tab('Home'); await d.settle(300); await d.shot('home-light');
   });
-  await step('Chart card: Plain by default (dark text), Ocean turns Home white-on-gradient, back to Plain', async () => {
-    const ink = async () => d.page.evaluate(() => { const e = [...document.querySelectorAll('[data-testid="dashboard-balance-caption"]')].find((x) => x.offsetParent !== null && !x.closest('[inert]')); return e ? getComputedStyle(e).color : ''; });
-    await d.tab('Home'); await d.settle(300);
-    if (!/^rgb\(\s*(85|18),/.test(await ink())) throw new Error('plain card should use dark text, got ' + await ink());
-    await setCardStyle(d, 'ocean'); await d.tab('Home'); await d.settle(400);
-    if (await ink() !== 'rgb(255, 255, 255)') throw new Error('ocean card should use white text, got ' + await ink());
-    await d.shot('home-ocean');
-    if (process.env.CHART_SHOT_DIR) await d.page.screenshot({ path: `${process.env.CHART_SHOT_DIR}/chart-ocean.png` });
-    await setCardStyle(d, 'plain'); await d.tab('Home'); await d.settle(300);
-    if (await ink() === 'rgb(255, 255, 255)') throw new Error('plain card should not use white text');
-    await d.shot('home-plain');
+  await step('App colour: green for everyone; the others are Pro (Ocean and Calm change the top of Home)', async () => {
+    const field = async () => { await d.tab('Home'); await d.settle(300); return d.loc('#dashboard-screen').evaluate((e) => getComputedStyle(e).backgroundColor); };
+    const expect = async (rgb) => { const now = await field(); if (now !== rgb) throw new Error(`the top of Home is ${now}, expected ${rgb}`); };
+    await expect('rgb(12, 74, 59)');
+    if (process.env.EXPO_PUBLIC_PRO_PREVIEW !== '1') {
+      await openSheet(d, 'settings-appearance-row', 'look-ocean'); await d.settle(400); await d.shot('app-colours'); await d.tap('#look-ocean'); await d.see('#pro-screen'); await d.notSee('#appearance-sheet'); await d.back();
+      return expect('rgb(12, 74, 59)');
+    }
+    await setLook(d, 'ocean'); await expect('rgb(18, 56, 107)'); await d.shot('home-ocean');
+    await setLook(d, 'calm'); await expect('rgb(255, 255, 255)'); await d.shot('home-calm');
+    await setLook(d, 'green'); await expect('rgb(12, 74, 59)');
   });
 });
 
@@ -555,7 +558,7 @@ add('8b Import: a free user gets one free import, then the Pro screen', async (d
   });
   await step('Unlock Pro opens the Pro screen: what Pro adds; the web build has no store, so no buy button', async () => {
     if (!free) return;
-    await d.tap('#import-unlock'); await d.see('#pro-screen'); await d.see('Statement import'); await d.see('Budget extras'); await d.see('Card styles');
+    await d.tap('#import-unlock'); await d.see('#pro-screen'); await d.see('Statement import'); await d.see('Budget extras'); await d.see('Your colours');
     await d.see('#pro-unavailable'); if (await d.has('#pro-buy')) throw new Error('a buy button without a store');
     await d.shot('pro-screen');
     await d.back(); await d.see('#import-screen');
@@ -631,8 +634,8 @@ add('10b Home: pencils, Edit Home and Add a chart', async (d, step) => {
   const closeHomeSheet = async () => { await d.settle(600); await d.page.mouse.click(8, 8); await d.settle(400); };
   // The selected range chip is the filled one (web does not expose aria-checked for it).
   const filled = (id) => d.loc(id).evaluate((e) => getComputedStyle(e).backgroundColor !== 'rgba(0, 0, 0, 0)');
-  await step('first visit tip "Tap ✎ to edit" shows on the balance card', async () => {
-    await d.tab('Home'); await d.see('#dashboard-forecast'); await d.see('#tip-edit-balance'); await d.seeText('#tip-edit-balance', /Tap ✎ to edit/); await d.shot('home-tip');
+  await step('first visit tip "Tap the pencil to edit" shows on the balance card', async () => {
+    await d.tab('Home'); await d.see('#dashboard-forecast'); await d.see('#tip-edit-balance'); await d.seeText('#tip-edit-balance', /Tap the pencil to edit/); await d.shot('home-tip');
   });
   await step('the pencil on the balance card opens the balance sheet and dismisses the tip', async () => {
     await d.tap('#edit-balance'); await d.see('#balance-sheet'); await d.settle(500); await d.shot('home-balance-sheet'); await closeHomeSheet();
@@ -642,7 +645,7 @@ add('10b Home: pencils, Edit Home and Add a chart', async (d, step) => {
     await d.tap('#dashboard-balance-value'); await d.see('#balance-sheet'); await closeHomeSheet(); await d.notSee('#balance-sheet');
   });
   await step('the other pencils open their sheets: safe to spend, coming up, spending by category', async () => {
-    for (const [pencil, sheet] of [['edit-payday', 'payday-sheet'], ['edit-reminders', 'reminders-sheet'], ['edit-spending', 'spending-sheet']]) {
+    for (const [pencil, sheet] of [['payday-toggle', 'payday-sheet'], ['edit-reminders', 'reminders-sheet'], ['edit-spending', 'spending-sheet']]) {
       await d.tap('#' + pencil); await d.see('#' + sheet); await closeHomeSheet(); await d.notSee('#' + sheet);
     }
   });
@@ -653,18 +656,18 @@ add('10b Home: pencils, Edit Home and Add a chart', async (d, step) => {
   });
   await step('Edit Home link at the bottom opens Edit Home with a row for every card', async () => {
     await d.tap('#home-edit-link'); await d.see('#home-edit-screen');
-    for (const id of ['balance', 'payday', 'tiles', 'alerts', 'upcoming', 'reports', 'month', 'categories', 'endOfMonth', 'year', 'backup']) await d.see('#home-edit-row-' + id);
+    for (const id of ['alerts', 'upcoming', 'budget', 'balance', 'categories', 'reports', 'backup', 'tiles', 'month', 'endOfMonth', 'year']) await d.see('#home-edit-row-' + id);
     await d.shot('edit-home');
   });
   await step('hide Spending by category: Home no longer shows it', async () => {
     await d.tap('#home-edit-toggle-categories'); await d.settle(300);
     await d.tap('#home-edit-done'); await d.see('#dashboard-screen'); await d.notSee('#dashboard-categories');
   });
-  await step('move Coming up up two places: it sits above the three tiles', async () => {
+  await step('move Coming up down two places: it sits below the balance', async () => {
     await d.tap('#home-edit-link'); await d.see('#home-edit-screen');
-    await d.tap('#home-edit-up-upcoming'); await d.tap('#home-edit-up-upcoming'); await d.settle(300);
+    for (let i = 0; i < 2; i++) await d.tap('#home-edit-down-upcoming'); await d.settle(300);
     await d.tap('#home-edit-done'); await d.see('#dashboard-upcoming');
-    if ((await top('dashboard-upcoming')) >= (await top('dashboard-month-tiles'))) throw new Error('Coming up should be above the tiles');
+    if ((await top('dashboard-upcoming')) <= (await top('dashboard-forecast'))) throw new Error('Coming up should be below the balance');
   });
   await step('add Income vs spending: it is on Home with a key and a scrub tooltip', async () => {
     await d.tap('#home-edit-link'); await d.see('#home-edit-screen');
@@ -690,15 +693,16 @@ add('10b Home: pencils, Edit Home and Add a chart', async (d, step) => {
     await d.notSee('#home-edit-row-chart-savings-rate');
     await d.tap('#home-edit-done'); await d.see('#dashboard-categories');
     await d.notSee('#chart-card-income-vs-spending'); await d.notSee('#chart-card-savings-rate');
-    if ((await top('dashboard-upcoming')) <= (await top('dashboard-month-tiles'))) throw new Error('Coming up should be below the tiles again');
+    if ((await top('dashboard-upcoming')) >= (await top('dashboard-forecast'))) throw new Error('Coming up should be above the balance again');
+    await d.notSee('#dashboard-month-tiles');
   });
 });
 
 add('11 Settings: money, exports and backup', async (d, step) => {
-  await step('Settings is a short list: the eight rows show their values and no long scroll is needed', async () => {
+  await step('Settings is a short list: the rows show their values and no long scroll is needed', async () => {
     await d.tab('Settings'); await d.see('#settings-list');
-    for (const id of ['settings-profile', 'settings-appearance-row', 'settings-lock-row', 'settings-notifications-row', 'settings-money-row', 'settings-categories', 'settings-backups-row', 'settings-about-row']) await d.see('#' + id);
-    const fits = await d.page.evaluate(() => { const r = document.querySelector('[data-testid="settings-about-row"]').getBoundingClientRect(); return r.bottom <= window.innerHeight; });
+    for (const id of ['settings-profile', 'settings-appearance-row', 'settings-lock-row', 'settings-notifications-row', 'settings-money-row', 'settings-categories', 'settings-backups-row', 'settings-pro-row', 'settings-about-row']) await d.see('#' + id);
+    const fits = await d.page.evaluate(() => { const r = document.querySelector('[data-testid="settings-about-row"]').getBoundingClientRect(); return r.bottom <= window.innerHeight + (window.innerHeight < 700 ? r.height : 0); }); // one row over is fine on a very short phone
     if (!fits) throw new Error('the About row is below the fold: Settings should fit one screen');
     await d.shot('settings-short');
   });
@@ -756,7 +760,7 @@ add('12 Delete profile', async (d, step) => {
     for (let i = 0; i < 6 && !(await d.has('#onboarding-start')); i++) await d.tap('#onboarding-next');
     await d.tap('#onboarding-start'); await d.see('#dashboard-screen'); await d.see('Welcome to Money Planner'); await d.shot('empty-home');
     await d.tab('Plan'); await d.see('Plan your regular money'); await d.shot('empty-plan');
-    await d.tab('Month'); await d.see('Nothing in this month'); await d.shot('empty-month');
+    await d.tab('Month'); await d.see('Nothing in this month yet.'); await d.shot('empty-month');
     await d.tab('Plan'); await d.tap('#plan-open-debts'); await d.see('Track what you owe'); await d.shot('empty-debts');
   });
 });
@@ -790,7 +794,7 @@ add('13 Import (Pro preview build only)', async (d, step) => {
   });
   await step('Month starts empty', async () => {
     if (!pro) return;
-    await d.back(); await d.tab('Month'); await d.see('Nothing in this month');
+    await d.back(); await d.tab('Month'); await d.see('Nothing in this month yet.');
   });
   await step('paste a bank SMS: review lists it, import it, Month shows it', async () => {
     if (!pro) return;
@@ -889,7 +893,7 @@ add('15 Budget (B2)', async (d, step) => {
     await d.tap('#transaction-save-bottom'); await d.notSee('#transaction-screen');
   };
   await step('Budget tab (between Month and Plan) starts with the setup card', async () => {
-    await d.tab('Budget'); await d.see('#budget-screen'); await d.see('#budget-empty'); await d.see(/^Your (payday|monthly) plan$/);
+    await d.tab('Budget'); await d.see('#budget-screen'); await d.see('#budget-empty');
     await d.shot('budget-empty');
   });
   // Runs after other sections (the payday depends on which salary exists) and on any date: nothing here assumes a day.
@@ -906,12 +910,12 @@ add('15 Budget (B2)', async (d, step) => {
     await d.seeText('#budget-setup-left', /(Left to plan after this|Planned more than your income by): AED/);
     await d.shot('budget-setup-amounts');
   });
-  await step('setup step 3: done, then the Budget tab shows the ring', async () => {
+  await step('setup step 3: done, then the Budget tab shows what is left', async () => {
     await d.tap('#budget-setup-next'); await d.see('Step 3 of 3'); await d.see('#budget-setup-done');
     await d.seeText('#budget-setup-done', /3 categories have a budget: AED 2,300\.00/);
     await d.shot('budget-setup-done');
     await d.tap('#budget-setup-next'); await d.see('#budget-screen'); await d.see('#budget-hero');
-    await d.seeText('#budget-hero', /of AED 2,300/);
+    await d.seeText('#budget-hero', /of (AED )?2,300/);
   });
   await step('spending shows on the bars: on track, spending fast, over budget', async () => {
     await spend('Carrefour', '10', 'groceries'); await spend('Dinner', '580', 'dining'); await spend('Mall', '640', 'shopping');
@@ -956,11 +960,11 @@ add('15 Budget (B2)', async (d, step) => {
 add('16 Budget on Home, quick add, alerts and notes (B3)', async (d, step) => {
   // Follows section 15: groceries 1,200 (10 spent), dining 700 (580 spent), shopping 500 (640 spent), transport 400.
   const keys = async (s) => { for (const k of s) await d.tap(`#quick-key-${k === '.' ? 'dot' : k}`); };
-  await step('Home shows the Budget card: ring, what is left, the closest categories', async () => {
-    await d.tab('Home'); await d.see('#home-budget-card'); await d.see('#home-budget-cat-shopping');
+  await step('Home shows the Budget card: what is left and the bar', async () => {
+    await d.tab('Home'); await d.see('#home-budget-card');
     await d.seeText('#home-budget-left', /AED [\d,]+(\.\d\d)? (left|over)/);
     await d.page.locator('[data-testid="home-budget-card"]').filter({ visible: true }).first().scrollIntoViewIfNeeded(); await d.shot('home-budget');
-    await d.tap('#home-budget-open'); await d.see('#budget-screen');
+    await d.tap('#home-budget-card'); await d.see('#budget-screen');
   });
   await step('quick add: number pad, chips with what is left, Save, then Undo', async () => {
     await d.tab('Home'); await d.tap('#quick-add'); await d.see('#quick-cost'); await d.see('#quick-cost-cat-groceries');
@@ -1035,11 +1039,10 @@ add('17 Goals, set-aside and Pro budget items (B4)', async (d, step) => {
   });
   await step('safe to spend keeps goal money out', async () => {
     await d.back(); await d.tab('Home'); await d.see('#payday-card'); await d.tap('#payday-toggle');
-    await d.see('Saved in goals'); await scrollTo('payday-details'); await d.shot('home-payday-goals');
-    await d.tap('#payday-toggle');
+    await d.see('Saved in goals'); await d.settle(500); await d.shot('home-payday-goals'); await closeSheet(d); await d.notSee('#payday-details');
   });
-  await step('the Budget tab lists the goals with what they ask this period', async () => {
-    await d.tab('Budget'); await d.seeText('#budget-goals-total', /AED [\d,.k]+ set aside/); await scrollTo('budget-goals'); await d.shot('budget-goals');
+  await step('the Budget tab shows what is saved and what they ask this period', async () => {
+    await d.tab('Budget'); await d.seeText('#budget-goals-total', /[\d,.k]+ saved, [\d,.k]+ this period/); await scrollTo('budget-goals-open'); await d.shot('budget-goals');
   });
   await step('Edit groups: free users see Unlock Pro; Pro adds a group', async () => {
     await d.tab('Budget'); await d.tap('#budget-edit-groups'); await d.see('#groups-screen');

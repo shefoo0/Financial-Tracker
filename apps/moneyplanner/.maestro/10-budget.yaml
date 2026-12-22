@@ -14,7 +14,8 @@ name: Budget
           id: onboarding-next
 - tapOn:
     id: onboarding-start
-- tapOn: "Budget"
+- tapOn:
+    id: tab-budget
 - assertVisible:
     id: budget-empty
 - tapOn:

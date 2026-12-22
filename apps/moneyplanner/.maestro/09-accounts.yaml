@@ -14,7 +14,8 @@ name: Accounts
           id: onboarding-next
 - tapOn:
     id: onboarding-start
-- tapOn: "Settings"
+- tapOn:
+    id: home-settings
 - assertVisible:
     id: settings-screen
 - scrollUntilVisible:

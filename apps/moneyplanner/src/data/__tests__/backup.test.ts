@@ -176,12 +176,12 @@ describe('parseBackup validation', () => {
     expect(parseBackup(text({ settings: { ...rest, enabledModules: { alerts: false }, notificationsOn: true } })).settings.notificationsOn).toBe(true);
     expect(parseBackup(text({ settings: rest })).settings.notificationsOn).toBe(true);
   });
-  it('reads the chart card style; a backup without it, or with an unknown one, gets plain', () => {
-    expect(parseBackup(text({ settings: { ...data.settings, chartStyle: 'ocean' } })).settings.chartStyle).toBe('ocean');
+  it('reads the app colour; a backup without it, or with an unknown one, gets green', () => {
+    expect(parseBackup(text({ settings: { ...data.settings, look: 'ocean' } })).settings.look).toBe('ocean');
     const old: any = { ...data.settings };
-    delete old.chartStyle;
-    expect(parseBackup(text({ settings: old })).settings.chartStyle).toBe('plain');
-    expect(parseBackup(text({ settings: { ...data.settings, chartStyle: 'neon' } })).settings.chartStyle).toBe('plain');
+    delete old.look;
+    expect(parseBackup(text({ settings: old })).settings.look).toBe('green');
+    expect(parseBackup(text({ settings: { ...data.settings, look: 'neon' } })).settings.look).toBe('green');
   });
 
   it('forces lockEnabled off', () => {

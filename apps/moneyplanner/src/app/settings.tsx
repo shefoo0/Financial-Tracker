@@ -1,11 +1,11 @@
-// Settings: a short list. Each row shows its current value and opens the same sheet as the pencil on a Home card
+// Settings: a short list. It opens from the picture on Home. Each row shows its current value and opens the same sheet as the pencil on a Home card
 // (Appearance, Notifications, Money), or its own screen (Lock, Categories, Backups & export, About).
 import Constants from 'expo-constants';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 
 import { Button, Card, EmptyState, Screen, ScreenHeader, T } from '@/components/ui';
-import { ChartStyles, chartStyleOf } from '@/constants/theme';
+import { Looks, lookOf } from '@/constants/theme';
 import { useRepoQuery } from '@/data/DataProvider';
 import { useProfiles } from '@/data/profiles/ProfileProvider';
 import { usePro } from '@/lib/pro';
@@ -50,13 +50,12 @@ export default function SettingsScreen() {
   const categoryCount = categories?.filter((c) => !c.archived).length;
 
   return (
-    <Screen testID="settings-screen">
-      <ScreenHeader title="Settings" right={<ProfileButton />} testID="settings-header" />
-      <Card testID="settings-list">
+    <Screen testID="settings-screen" hero={<ScreenHeader onField title="Settings" right={<ProfileButton />} testID="settings-header" />}>
+      <Card flat testID="settings-list" style={{ gap: 0 }}>
         <SettingsRow title="Profile" value={active.name} onPress={() => router.push('/profiles')} hint="Rename, recolour or delete profiles" testID="settings-profile" />
         <SettingsRow
           title="Appearance"
-          value={`${MODE_LABEL[appearance]} · ${ChartStyles[chartStyleOf(settings.chartStyle, isPro)].label}`}
+          value={`${MODE_LABEL[appearance]} · ${Looks[lookOf(settings.look, isPro)].label}`}
           onPress={() => setSheet('appearance')}
           testID="settings-appearance-row"
         />
@@ -81,6 +80,7 @@ export default function SettingsScreen() {
           onPress={() => router.push('/backups')}
           testID="settings-backups-row"
         />
+        <SettingsRow title="Money Planner Pro" value={isPro ? 'On' : 'See what you get'} onPress={() => router.push('/pro')} testID="settings-pro-row" />
         <SettingsRow title="About" value={`Version ${Constants.expoConfig?.version ?? '1.0.0'}`} onPress={() => router.push('/about')} testID="settings-about-row" />
       </Card>
 

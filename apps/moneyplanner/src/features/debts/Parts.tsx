@@ -1,7 +1,7 @@
 // Pieces of the debts list: progress bar and the debt row.
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { Glass } from '@/components/ui/internal';
+import { Panel } from '@/components/ui/internal';
 import { IconBadge, T } from '@/components/ui';
 import { Palette, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
@@ -96,7 +96,7 @@ export function DebtRow({
   );
 }
 
-/** A glass block with a heading and rows separated by hairlines. */
+/** A soft panel with a heading and rows below it. */
 export function DebtGroup({ title, children }: { title: string; children: React.ReactNode[] }) {
   const c = useTheme();
   return (
@@ -104,13 +104,13 @@ export function DebtGroup({ title, children }: { title: string; children: React.
       <T variant="heading" accessibilityRole="header">
         {title}
       </T>
-      <Glass style={styles.group}>
+      <Panel style={styles.group}>
         {children.map((child, i) => (
           <View key={i} style={i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.border }}>
             {child}
           </View>
         ))}
-      </Glass>
+      </Panel>
     </View>
   );
 }

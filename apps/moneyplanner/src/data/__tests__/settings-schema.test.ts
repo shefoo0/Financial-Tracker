@@ -42,7 +42,7 @@ describe('settings schema', () => {
   it('rejects a backup whose required key is invalid, and defaults the others', () => {
     const bad = { ...SETTING_SAMPLES, buffer: 'lots' };
     expect(readBackupSettings(bad)).toBeNull();
-    expect(readBackupSettings({ ...SETTING_SAMPLES, chartStyle: 'violet', notificationsOn: 'yes' })).toMatchObject({ chartStyle: 'plain', notificationsOn: true });
+    expect(readBackupSettings({ ...SETTING_SAMPLES, look: 'violet', notificationsOn: 'yes' })).toMatchObject({ look: 'green', notificationsOn: true });
     expect(readBackupSettings(null)).toBeNull();
   });
 

@@ -182,7 +182,7 @@ export default function Categories() {
           <View
             style={{
               backgroundColor: c.backgroundElement,
-              borderColor: c.glassBorder,
+              borderColor: c.border,
               borderWidth: 1,
               borderRadius: Radius.xl,
               padding: Spacing.three,

@@ -81,8 +81,8 @@ export function ProfileSwitcherSheet({ visible, onClose }: { visible: boolean; o
                   padding: Spacing.three,
                   borderRadius: Radius.md,
                   borderWidth: isActive ? 2 : 1,
-                  borderColor: isActive ? c.accent : c.glassBorder,
-                  backgroundColor: pressed ? c.backgroundSelected : c.glass,
+                  borderColor: isActive ? c.accent : c.border,
+                  backgroundColor: pressed ? c.backgroundSelected : c.soft,
                 })}>
                 <Avatar name={p.name} color={p.color} />
                 <View style={{ flex: 1 }}>

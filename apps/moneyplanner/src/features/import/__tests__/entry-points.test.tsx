@@ -3,10 +3,10 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { defaultSettings } from '@/data/defaults';
 import { ModuleCards } from '@/features/plan/ModuleCards';
-import { QuickAddButton } from '@/features/quickadd/QuickAddButton';
 import type { PlanInput } from '@/types';
 
 import { resetRouterMock, router } from '../../../../test-support/expo-router-mock';
+import { QuickAddButton } from '../../../../test-support/quick-add';
 import { primeFreeImport } from '@/features/import/access';
 
 // These tests are about Pro users and free users who already used their one free import (import-trial covers it).

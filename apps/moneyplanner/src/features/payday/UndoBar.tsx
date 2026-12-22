@@ -9,7 +9,7 @@ import { useTheme } from '@/hooks/use-theme';
 
 export const UNDO_MS = 5000;
 
-/** `wide`: the full width, just above the floating + button, for longer messages (quick add). */
+/** `wide`: the full width, just above the tab bar, for longer messages (quick add). */
 export function UndoBar({
   message,
   onUndo,
@@ -29,9 +29,9 @@ export function UndoBar({
     return () => clearTimeout(t);
   }, [message, onDismiss]);
   return (
-    // The SafeAreaView keeps the bar above the see-through tab bar on iPhone (0 elsewhere).
+    // The SafeAreaView keeps the bar above the home indicator.
     <SafeAreaView edges={['bottom']} pointerEvents="box-none" style={{ position: 'absolute', left: 0, right: 0, bottom: 0 }}>
-    <View pointerEvents="box-none" style={{ marginLeft: Spacing.three, marginRight: wide ? Spacing.three : 92, marginBottom: wide ? 88 : 16 }}>
+    <View pointerEvents="box-none" style={{ marginLeft: Spacing.three, marginRight: Spacing.three, marginBottom: wide ? 80 : 16 }}>
       <View
         accessibilityRole="alert"
         accessibilityLiveRegion="polite"

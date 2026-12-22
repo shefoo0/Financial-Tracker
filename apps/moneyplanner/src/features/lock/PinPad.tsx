@@ -3,7 +3,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { AccessibilityInfo, Animated, Pressable, Text, View } from 'react-native';
 
 import { Button, T } from '@/components/ui';
-import { Spacing } from '@/constants/theme';
+import { FontFamily, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 const KEY = 72;
@@ -74,12 +74,12 @@ export function PinPad({
         borderRadius: KEY / 2,
         alignItems: 'center',
         justifyContent: 'center',
-        backgroundColor: pressed ? c.backgroundSelected : c.glass,
+        backgroundColor: pressed ? c.backgroundSelected : c.soft,
         borderWidth: 1,
         borderColor: c.border,
         opacity: disabled ? 0.5 : 1,
       })}>
-      <Text style={{ fontSize: 28, fontWeight: '600', color: c.text }}>
+      <Text style={{ fontSize: 28, fontFamily: FontFamily.medium, color: c.text }}>
         {content}
       </Text>
     </Pressable>

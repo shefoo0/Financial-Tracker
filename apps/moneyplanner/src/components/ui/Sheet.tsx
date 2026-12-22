@@ -1,10 +1,29 @@
-import { type ReactNode } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { type ReactNode, useEffect, useState } from 'react';
+import { Animated, Easing, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { MaxContentWidth, Spacing } from '@/constants/theme';
+import { MaxContentWidth, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { useReduceMotion } from './Skeleton';
 import { T } from './text';
+
+/** 1 → 0 each time the sheet opens: how far down it still is. The dim behind it fades with the modal. */
+function useRise(visible: boolean) {
+  const reduce = useReduceMotion();
+  const [down] = useState(() => new Animated.Value(1));
+  useEffect(() => {
+    if (!visible) return;
+    if (reduce) {
+      down.setValue(0);
+      return;
+    }
+    down.setValue(1);
+    const anim = Animated.timing(down, { toValue: 0, duration: 380, easing: Easing.bezier(0.22, 0.8, 0.2, 1), useNativeDriver: true });
+    anim.start();
+    return () => anim.stop();
+  }, [visible, reduce, down]);
+  return down.interpolate({ inputRange: [0, 1], outputRange: [0, 480] });
+}
 
 /** Bottom sheet: dimmed backdrop (tap to close), grab handle, scrollable content. */
 export function Sheet({
@@ -22,13 +41,14 @@ export function Sheet({
 }) {
   const c = useTheme();
   const insets = useSafeAreaInsets();
+  const translateY = useRise(visible);
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
       <View style={[styles.modalContainer, { backgroundColor: c.scrim }]} accessibilityViewIsModal>
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityRole="button" accessibilityLabel="Close" />
-        <View
+        <Animated.View
           testID={testID}
-          style={[styles.sheet, { backgroundColor: c.backgroundElement, borderColor: c.glassBorder, paddingBottom: Math.max(insets.bottom, Spacing.three) }]}>
+          style={[styles.sheet, { transform: [{ translateY }], backgroundColor: c.background, paddingBottom: Math.max(insets.bottom, Spacing.three) }]}>
           <View style={[styles.handle, { backgroundColor: c.textSecondary }]} />
           {title ? (
             <T variant="heading" accessibilityRole="header" style={{ marginBottom: Spacing.two }}>
@@ -38,7 +58,7 @@ export function Sheet({
           <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
             {children}
           </ScrollView>
-        </View>
+        </Animated.View>
       </View>
     </Modal>
   );
@@ -47,5 +67,5 @@ export function Sheet({
 const styles = StyleSheet.create({
   handle: { alignSelf: 'center', width: 40, height: 5, borderRadius: 3, opacity: 0.5, marginBottom: Spacing.three },
   modalContainer: { flex: 1, justifyContent: 'flex-end' },
-  sheet: { maxHeight: '80%', width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center', borderTopLeftRadius: 30, borderTopRightRadius: 30, borderWidth: 1, borderBottomWidth: 0, paddingHorizontal: Spacing.three, paddingTop: Spacing.two },
+  sheet: { width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center', maxHeight: '92%', borderTopLeftRadius: Radius.sheet, borderTopRightRadius: Radius.sheet, paddingHorizontal: Spacing.gutter, paddingTop: 12 },
 });

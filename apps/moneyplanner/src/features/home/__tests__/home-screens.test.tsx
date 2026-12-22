@@ -26,10 +26,11 @@ const settings = { ...defaultSettings(), onboarded: true, startingBalance: 65000
 const plan = { recurring: [recurring({ id: 'r', name: 'Rent', kind: 'cost', amount: 950000, schedule: { type: 'monthly', day: 5 } })] };
 
 describe('Home cards from the layout', () => {
-  it('shows the default cards in order and leaves the year table and month-end list hidden', async () => {
+  it('shows the default cards in order and leaves the tiles, the month and the tables hidden', async () => {
     await renderWithRepo(<DashboardScreen />, { settings, ...plan });
     expect(await screen.findByTestId('dashboard-forecast')).toBeTruthy();
-    for (const id of ['payday-card', 'dashboard-month-tiles', 'dashboard-upcoming', 'reports-card', 'dashboard-month-card', 'dashboard-categories']) expect(screen.getByTestId(id)).toBeTruthy();
+    for (const id of ['payday-card', 'dashboard-upcoming', 'dashboard-categories', 'reports-card']) expect(screen.getByTestId(id)).toBeTruthy();
+    for (const id of ['dashboard-month-tiles', 'dashboard-month-card']) expect(screen.queryByTestId(id)).toBeNull();
     expect(screen.queryByTestId('dashboard-year-card')).toBeNull();
     expect(screen.queryByTestId('dashboard-end-of-month')).toBeNull();
     expect(screen.getByTestId('home-edit-link')).toBeTruthy();
@@ -38,16 +39,16 @@ describe('Home cards from the layout', () => {
   });
 
   it('follows a saved layout: a hidden card is gone, a shown one appears, the order is kept', async () => {
-    let l = toggleCard(defaultHomeLayout(), 'payday');
+    let l = toggleCard(defaultHomeLayout(), 'reports');
     l = toggleCard(l, 'year');
-    l = moveCard(l, 'year', -1); // year before endOfMonth; all the rest stays
+    l = moveCard(toggleCard(l, 'tiles'), 'year', -1); // year before endOfMonth; all the rest stays
     await renderWithRepo(<DashboardScreen />, { settings: { ...settings, homeLayout: l }, ...plan });
     expect(await screen.findByTestId('dashboard-year-card')).toBeTruthy();
-    expect(screen.queryByTestId('payday-card')).toBeNull();
-    // Order: the hero comes before the tiles, the tiles before Coming up.
+    expect(screen.queryByTestId('reports-card')).toBeNull();
+    // Order: Safe to spend on top, then Coming up, the balance and the cards that were hidden.
     const tree = JSON.stringify(screen.toJSON());
     const at = (id: string) => tree.indexOf(`"testID":"${id}"`);
-    const ids = ['dashboard-forecast', 'dashboard-month-tiles', 'dashboard-upcoming', 'dashboard-year-card'];
+    const ids = ['payday-card', 'dashboard-upcoming', 'dashboard-forecast', 'dashboard-month-tiles', 'dashboard-year-card'];
     expect(ids.map(at).every((i) => i >= 0)).toBe(true);
     expect([...ids].sort((a, b) => at(a) - at(b))).toEqual(ids);
   });
@@ -86,7 +87,7 @@ describe('The pencil on a card', () => {
     expect(screen.queryByTestId('sheet-payday')).toBeNull();
   });
 
-  it('opens the payday sheet from Safe to spend', async () => sheetFor('edit-payday', 'payday'));
+  it('opens the payday sheet from Safe to spend', async () => sheetFor('payday-toggle', 'payday'));
   it('opens the reminders sheet from Coming up', async () => sheetFor('edit-reminders', 'reminders'));
   it('opens the spending sheet from Spending by category', async () => sheetFor('edit-spending', 'spending'));
 
@@ -99,11 +100,11 @@ describe('The pencil on a card', () => {
     expect(screen.queryByTestId('edit-alerts')).toBeNull();
   });
 
-  it('has a pencil only on the five cards with a sheet', async () => {
+  it('has a pencil only on the four cards with a sheet', async () => {
     await renderWithRepo(<DashboardScreen />, { settings, ...plan });
     await screen.findByTestId('dashboard-forecast');
     expect(screen.queryByTestId('edit-month')).toBeNull();
-    for (const id of ['edit-balance', 'edit-payday', 'edit-alerts', 'edit-reminders', 'edit-spending']) expect(screen.getByTestId(id)).toBeTruthy();
+    for (const id of ['edit-balance', 'edit-alerts', 'edit-reminders', 'edit-spending']) expect(screen.getByTestId(id)).toBeTruthy();
   });
 });
 
@@ -134,7 +135,7 @@ describe('One-time tips', () => {
     expect(tipsToShow({ tipsSeen: ['edit-balance', 'edit-home'], homeVisits: 30 })).toEqual({ balance: false, editHome: false });
   });
 
-  it('shows "Tap ✎ to edit" the first time, counts the visit, and never again once dismissed', async () => {
+  it('shows "Tap the pencil to edit" the first time, counts the visit, and never again once dismissed', async () => {
     const { repo } = await renderWithRepo(<DashboardScreen />, { settings: fresh, ...plan });
     expect(await screen.findByTestId('tip-edit-balance')).toBeTruthy();
     expect(screen.queryByTestId('tip-edit-home')).toBeNull();

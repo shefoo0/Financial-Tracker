@@ -5,10 +5,11 @@ import { Stack } from "expo-router/stack";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { useEffect, type ReactNode } from "react";
-import { ActivityIndicator, View } from "react-native";
+import { Platform } from "react-native";
+import { useFonts } from "expo-font";
 
-import { Button, EmptyState, Screen } from "@/components/ui";
-import { Colors } from "@/constants/theme";
+import { Button, EmptyState, Opening, OpeningStill, Screen } from "@/components/ui";
+import { FontFamily } from "@/constants/theme";
 import { ProfileProvider } from "@/data/profiles/ProfileProvider";
 import { ProProvider } from "@/lib/pro";
 import { AlertScheduler } from "@/features/alerts/AlertScheduler";
@@ -17,6 +18,8 @@ import { WidgetSync } from "@/features/widgets/WidgetSync";
 import { IncomingShareHandler } from "@/features/import/IncomingShareHandler";
 import { LockGate } from "@/features/lock/LockGate";
 import { useColorScheme } from "@/hooks/use-color-scheme";
+import { LookProvider, useLook } from "@/hooks/use-look";
+import { useTheme } from "@/hooks/use-theme";
 
 SplashScreen.preventAutoHideAsync();
 
@@ -27,17 +30,19 @@ function HideSplash() {
   return null;
 }
 
-/** Navigation colours follow the Appearance setting (read inside the provider). */
+/** Navigation colours follow the Appearance setting and the app colour (read inside the providers). */
 function Themed({ children }: { children: ReactNode }) {
   const scheme = useColorScheme();
-  const c = Colors[scheme];
+  const c = useTheme();
+  // Only the calm look has a light top, where the clock must be dark.
+  const lightTop = useLook() === "calm" && scheme === "light";
   const base = scheme === "dark" ? DarkTheme : DefaultTheme;
   const theme = {
     ...base,
     colors: {
       ...base.colors,
       background: c.background,
-      card: c.backgroundElement,
+      card: c.field,
       text: c.text,
       border: c.border,
       primary: c.accent,
@@ -45,22 +50,128 @@ function Themed({ children }: { children: ReactNode }) {
   };
   return (
     <ThemeProvider value={theme}>
-      <StatusBar style={scheme === "dark" ? "light" : "dark"} />
+      <StatusBar style={lightTop ? "dark" : "light"} />
       {children}
     </ThemeProvider>
   );
 }
 
+/** Forms come up from the bottom. */
+const form = { presentation: "modal", animation: "slide_from_bottom" } as const;
+
+function AppStack() {
+  const c = useTheme();
+  return (
+    <Stack
+      screenOptions={{
+        headerBackTitle: "Back",
+        headerShadowVisible: false,
+        headerStyle: { backgroundColor: c.field },
+        headerTintColor: c.fieldInk,
+        headerTitleStyle: { fontFamily: FontFamily.medium },
+        // iPhone slides pushed screens over the one below by itself; Android is asked to.
+        animation: Platform.OS === "android" ? "ios_from_right" : "default",
+      }}
+    >
+      <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+      <Stack.Screen
+        name="onboarding"
+        options={{ headerShown: false, gestureEnabled: false }}
+      />
+      <Stack.Screen
+        name="recurring/[id]"
+        options={{ ...form, title: "Recurring item" }}
+      />
+      <Stack.Screen
+        name="transaction/[id]"
+        options={{ ...form, title: "One-time item" }}
+      />
+      <Stack.Screen name="settings" options={{ title: "", headerBackTitle: "Home" }} />
+      <Stack.Screen name="home-edit" options={{ title: "Edit Home" }} />
+      <Stack.Screen
+        name="backups"
+        options={{ title: "Backups & export" }}
+      />
+      <Stack.Screen name="about" options={{ title: "About" }} />
+      <Stack.Screen name="lock-settings" options={{ title: "Lock" }} />
+      <Stack.Screen
+        name="categories"
+        options={{ title: "Categories" }}
+      />
+      <Stack.Screen name="accounts" options={{ title: "Accounts" }} />
+      <Stack.Screen name="goals" options={{ title: "", headerBackTitle: "Budget" }} />
+      <Stack.Screen name="budget-groups" options={{ title: "Budget groups" }} />
+      <Stack.Screen
+        name="budget-setup"
+        options={{ ...form, title: "Budget setup" }}
+      />
+      <Stack.Screen
+        name="transfer"
+        options={{ ...form, title: "Move money" }}
+      />
+      <Stack.Screen
+        name="pro"
+        options={{ ...form, title: "Money Planner Pro" }}
+      />
+      <Stack.Screen name="profiles" options={{ title: "Profiles" }} />
+      <Stack.Screen
+        name="debts/index"
+        options={{ title: "", headerBackTitle: "Plan" }}
+      />
+      <Stack.Screen
+        name="debts/[id]"
+        options={{ ...form, title: "Debt" }}
+      />
+      <Stack.Screen
+        name="cheques/index"
+        options={{ title: "", headerBackTitle: "Plan" }}
+      />
+      <Stack.Screen
+        name="cheques/[id]"
+        options={{ ...form, title: "Cheque" }}
+      />
+      <Stack.Screen
+        name="import/index"
+        options={{ title: "", headerBackTitle: "Back" }}
+      />
+      <Stack.Screen
+        name="import/review"
+        options={{ title: "Review", headerBackTitle: "Import" }}
+      />
+      <Stack.Screen
+        name="import/columns"
+        options={{ title: "Columns", headerBackTitle: "Import" }}
+      />
+      <Stack.Screen
+        name="reports/index"
+        options={{ title: "", headerBackTitle: "Home" }}
+      />
+      <Stack.Screen
+        name="reports/[key]"
+        options={{ title: "Report", headerBackTitle: "Reports" }}
+      />
+    </Stack>
+  );
+}
+
+// The phones have the typeface built in (expo-font in app.json); the web build loads it.
+const WEB_FONTS =
+  Platform.OS === "web"
+    ? {
+        [FontFamily.regular]: require("@/assets/fonts/ReadexPro-Regular.ttf"),
+        [FontFamily.medium]: require("@/assets/fonts/ReadexPro-Medium.ttf"),
+        [FontFamily.semibold]: require("@/assets/fonts/ReadexPro-SemiBold.ttf"),
+      }
+    : {};
+
 export default function RootLayout() {
+  const [fontsReady, fontsFailed] = useFonts(WEB_FONTS as Record<string, number>);
+  if (!fontsReady && !fontsFailed) return null;
   return (
     <ProfileProvider
       renderLoading={() => (
         <Themed>
-          <View
-            style={{ flex: 1, alignItems: "center", justifyContent: "center" }}
-          >
-            <ActivityIndicator accessibilityLabel="Opening your data" />
-          </View>
+          <OpeningStill />
         </Themed>
       )}
       renderError={(error, retry) => (
@@ -79,6 +190,7 @@ export default function RootLayout() {
       )}
     >
       <ProProvider>
+        <LookProvider>
         <Themed>
           <HideSplash />
           <AlertScheduler />
@@ -86,91 +198,11 @@ export default function RootLayout() {
           <WidgetSync />
           <LockGate>
             <IncomingShareHandler />
-            <Stack
-              screenOptions={{
-                headerBackTitle: "Back",
-                headerShadowVisible: false,
-              }}
-            >
-              <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-              <Stack.Screen
-                name="onboarding"
-                options={{ headerShown: false, gestureEnabled: false }}
-              />
-              <Stack.Screen
-                name="recurring/[id]"
-                options={{ presentation: "modal", title: "Recurring item" }}
-              />
-              <Stack.Screen
-                name="transaction/[id]"
-                options={{ presentation: "modal", title: "One-time item" }}
-              />
-              <Stack.Screen name="home-edit" options={{ title: "Edit Home" }} />
-              <Stack.Screen
-                name="backups"
-                options={{ title: "Backups & export" }}
-              />
-              <Stack.Screen name="about" options={{ title: "About" }} />
-              <Stack.Screen name="lock-settings" options={{ title: "Lock" }} />
-              <Stack.Screen
-                name="categories"
-                options={{ title: "Categories" }}
-              />
-              <Stack.Screen name="accounts" options={{ title: "Accounts" }} />
-              <Stack.Screen name="goals" options={{ title: "", headerBackTitle: "Budget" }} />
-              <Stack.Screen name="budget-groups" options={{ title: "Budget groups" }} />
-              <Stack.Screen
-                name="budget-setup"
-                options={{ presentation: "modal", title: "Budget setup" }}
-              />
-              <Stack.Screen
-                name="transfer"
-                options={{ presentation: "modal", title: "Move money" }}
-              />
-              <Stack.Screen
-                name="pro"
-                options={{ presentation: "modal", title: "Money Planner Pro" }}
-              />
-              <Stack.Screen name="profiles" options={{ title: "Profiles" }} />
-              <Stack.Screen
-                name="debts/index"
-                options={{ title: "", headerBackTitle: "Plan" }}
-              />
-              <Stack.Screen
-                name="debts/[id]"
-                options={{ presentation: "modal", title: "Debt" }}
-              />
-              <Stack.Screen
-                name="cheques/index"
-                options={{ title: "", headerBackTitle: "Plan" }}
-              />
-              <Stack.Screen
-                name="cheques/[id]"
-                options={{ presentation: "modal", title: "Cheque" }}
-              />
-              <Stack.Screen
-                name="import/index"
-                options={{ title: "", headerBackTitle: "Back" }}
-              />
-              <Stack.Screen
-                name="import/review"
-                options={{ title: "Review", headerBackTitle: "Import" }}
-              />
-              <Stack.Screen
-                name="import/columns"
-                options={{ title: "Columns", headerBackTitle: "Import" }}
-              />
-              <Stack.Screen
-                name="reports/index"
-                options={{ title: "", headerBackTitle: "Home" }}
-              />
-              <Stack.Screen
-                name="reports/[key]"
-                options={{ title: "Report", headerBackTitle: "Reports" }}
-              />
-            </Stack>
+            <AppStack />
+            <Opening />
           </LockGate>
         </Themed>
+        </LookProvider>
       </ProProvider>
     </ProfileProvider>
   );

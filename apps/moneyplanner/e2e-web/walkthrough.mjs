@@ -9,8 +9,10 @@ import { sections } from './sections.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const appDir = dirname(here);
-const outDir = join(here, '.web-build');
-const shotDir = join(here, 'shots');
+// --web=<dir> and --shots=<dir> let several runs go at the same time (with --no-build).
+const arg = (name) => (process.argv.find((a) => a.startsWith(`--${name}=`)) || '').slice(name.length + 3);
+const outDir = arg('web') || join(here, '.web-build');
+const shotDir = arg('shots') || join(here, 'shots');
 const noBuild = process.argv.includes('--no-build');
 const only = (process.argv.find((a) => a.startsWith('--only=')) || '').slice(7);
 

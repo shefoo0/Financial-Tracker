@@ -1,8 +1,8 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Alert, View } from 'react-native';
 
-import { Button, EmptyState, Screen, ScreenHeader } from '@/components/ui';
+import { Button, EmptyState, Screen } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { useData, usePlanInput } from '@/data/DataProvider';
 import { useProfiles } from '@/data/profiles/ProfileProvider';
@@ -10,13 +10,14 @@ import { AlertsSheet, BalanceSheet, PaydaySheet, RemindersSheet, SpendingSheet }
 import { ErrorScreen, LoadingScreen } from '@/features/dashboard/Parts';
 import { useDashboardModel } from '@/features/dashboard/useDashboardModel';
 import { HomeCards } from '@/features/home/HomeCards';
+import { HomeHello, HomeHero } from '@/features/home/HomeHero';
 import type { HomeCtx, SheetKey } from '@/features/home/ctx';
 import { useHomeTips } from '@/features/home/tips';
 import { markPaid } from '@/features/payday/markPaid';
 import { UndoBar } from '@/features/payday/UndoBar';
-import { ProfileButton } from '@/features/profiles/ProfileButton';
-import { QuickAddButton, QuickAddSpacer } from '@/features/quickadd/QuickAddButton';
+import { useQuickAdd } from '@/features/quickadd/QuickAdd';
 import type { UpcomingItem } from '@/features/dashboard/upcoming';
+import { haptic } from '@/lib/haptics';
 import { formatMoney } from '@/lib/money';
 import type { PlanInput } from '@/types';
 
@@ -35,8 +36,13 @@ function DashboardBody({ input }: { input: PlanInput }) {
   const router = useRouter();
   // The home-screen widget's "Add a cost" opens moneyplanner:///?quickAdd=1: open quick add, then forget it.
   const { quickAdd } = useLocalSearchParams<{ quickAdd?: string }>();
-  const clearQuickAdd = useCallback(() => router.setParams({ quickAdd: undefined }), [router]);
-  const { active } = useProfiles();
+  const { open: openQuickAdd } = useQuickAdd();
+  useEffect(() => {
+    if (quickAdd !== '1') return;
+    openQuickAdd();
+    router.setParams({ quickAdd: undefined });
+  }, [quickAdd, openQuickAdd, router]);
+  const { active, profiles } = useProfiles();
   const model = useDashboardModel(input);
   const { todayStr, empty } = model;
   const [sheet, setSheet] = useState<SheetKey | null>(null);
@@ -50,6 +56,7 @@ function DashboardBody({ input }: { input: PlanInput }) {
   const onPaid = async (u: UpcomingItem) => {
     try {
       const run = await markPaid(repo, input, u.markPaid, todayStr);
+      if (run) haptic.tap();
       if (run) setUndo({ message: `${u.title} marked as paid`, run });
     } catch {
       Alert.alert("Couldn't save", 'The payment was not recorded. Please try again.');
@@ -81,14 +88,12 @@ function DashboardBody({ input }: { input: PlanInput }) {
     }
   };
 
-  const header = (
-    <ScreenHeader title={active.name} subtitle={greeting(new Date().getHours())} right={<ProfileButton />} testID="dashboard-header" />
-  );
+  // With one profile the name says nothing new.
+  const hello = `${greeting(new Date().getHours())}${profiles.length > 1 ? `, ${active.name}` : ''}`;
 
   if (empty) {
     return (
-      <Screen testID="dashboard-screen">
-        {header}
+      <Screen testID="dashboard-screen" hero={<HomeHello hello={hello} />}>
         <EmptyState
           title="Welcome to Money Planner"
           message="Add your salary and your regular costs, and this screen shows how much is free each month and whether your balance will hold up."
@@ -120,13 +125,12 @@ function DashboardBody({ input }: { input: PlanInput }) {
 
   return (
     <View style={{ flex: 1 }}>
-      <Screen testID="dashboard-screen">
-        {header}
+      <Screen
+        testID="dashboard-screen"
+        hero={<HomeHero hello={hello} input={input} fc={model.fc} today={todayStr} onExplain={() => setSheet('payday')} />}>
         <HomeCards ctx={ctx} editHomeTip={tips.editHome} />
-        <QuickAddSpacer />
       </Screen>
       {undo ? <UndoBar message={undo.message} onUndo={onUndo} onDismiss={dismissUndo} /> : null}
-      <QuickAddButton testID="quick-add" autoOpen={quickAdd === '1'} onAutoOpen={clearQuickAdd} />
       <BalanceSheet visible={sheet === 'balance'} onClose={closeSheet} />
       <PaydaySheet visible={sheet === 'payday'} onClose={closeSheet} />
       <RemindersSheet visible={sheet === 'reminders'} onClose={closeSheet} />

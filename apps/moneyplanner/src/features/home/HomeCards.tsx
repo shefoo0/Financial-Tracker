@@ -32,8 +32,9 @@ function CardFrame({ def, ctx }: { def: HomeCardDef; ctx: HomeCtx }) {
         <EditButton onPress={() => ctx.openSheet(sheet)} label={EDIT_LABEL[sheet]} testID={`edit-${sheet}`} />
       </View>
       {sheet === 'balance' && ctx.balanceTip ? (
-        <View style={{ position: 'absolute', top: Spacing.one + 46, right: Spacing.two, zIndex: 2 }}>
-          <TipBubble text="Tap ✎ to edit" onDismiss={() => ctx.dismissTip('edit-balance')} testID="tip-edit-balance" />
+        // Above the card, pointing down at the pencil, so it covers no number.
+        <View style={{ position: 'absolute', bottom: '100%', marginBottom: -Spacing.two, right: Spacing.one, zIndex: 2 }}>
+          <TipBubble text="Tap the pencil to edit" arrow="bottom" onDismiss={() => ctx.dismissTip('edit-balance')} testID="tip-edit-balance" />
         </View>
       ) : null}
     </View>

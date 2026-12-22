@@ -2,14 +2,19 @@
 // one-editor-per-setting components in ./editors.
 import { View } from 'react-native';
 
-import { HeroCard, Sheet, T } from '@/components/ui';
-import { Spacing } from '@/constants/theme';
+import { HeroAmount, Sheet, T } from '@/components/ui';
+import { lookOf, Radius, Spacing } from '@/constants/theme';
+import { usePlanInputIfAny } from '@/data/DataProvider';
 import { AlertsSettings, BillRemindersEditor } from '@/features/alerts/AlertsSettings';
 import { AppearanceSetting } from '@/features/profiles/AppearanceSetting';
-import { useCardTone } from '@/hooks/use-card-tone';
+import { useToday } from '@/features/dashboard/useToday';
+import { PaydayDetails } from '@/features/payday/PaydayDetails';
+import { LookScope } from '@/hooks/use-look';
+import { useTheme } from '@/hooks/use-theme';
 import { formatMoney } from '@/lib/money';
+import { usePro } from '@/lib/pro';
 import type { Settings } from '@/types';
-import { BalanceEditor, BudgetPeriodEditor, BufferEditor, CardStyleEditor, ChartRangeEditor, CurrencyEditor, PaydayEditor, SpendingPeriodEditor } from './editors';
+import { BalanceEditor, BudgetPeriodEditor, BufferEditor, LookEditor, ChartRangeEditor, CurrencyEditor, PaydayEditor, SpendingPeriodEditor } from './editors';
 import { SheetBody } from './SheetBody';
 import { AccountBreakdown } from '@/features/accounts/AccountBreakdown';
 
@@ -28,7 +33,6 @@ export function BalanceSheet({ visible, onClose }: EditSheetProps) {
             <BalanceEditor settings={s} />
             <BufferEditor settings={s} />
             <ChartRangeEditor settings={s} />
-            <CardStyleEditor settings={s} />
           </>
         )}
       </SheetBody>
@@ -36,10 +40,20 @@ export function BalanceSheet({ visible, onClose }: EditSheetProps) {
   );
 }
 
+/** How "Safe to spend" adds up, and the payday it counts to. */
 export function PaydaySheet({ visible, onClose }: EditSheetProps) {
+  const input = usePlanInputIfAny()?.data;
+  const today = useToday();
   return (
-    <Sheet visible={visible} onClose={onClose} title="Payday" testID="payday-sheet">
-      <SheetBody>{(s) => <PaydayEditor settings={s} />}</SheetBody>
+    <Sheet visible={visible} onClose={onClose} title="How it adds up" testID="payday-sheet">
+      <SheetBody>
+        {(s) => (
+          <>
+            {input ? <PaydayDetails input={input} today={today} /> : null}
+            <PaydayEditor settings={s} />
+          </>
+        )}
+      </SheetBody>
     </Sheet>
   );
 }
@@ -69,19 +83,32 @@ export function SpendingSheet({ visible, onClose }: EditSheetProps) {
   );
 }
 
-/** A small stand-in for the Home balance card, in the chosen card style. */
-function BalancePreview({ settings }: { settings: Settings }) {
-  const tone = useCardTone(settings.chartStyle);
-  const text = { color: tone.ink };
+/** The top of Home in miniature, in the chosen colour. */
+function LookPreview({ settings }: { settings: Settings }) {
+  const { isPro } = usePro();
   return (
-    <HeroCard chartStyle={settings.chartStyle} testID="appearance-preview" accessibilityLabel={`Preview of the balance card: ${formatMoney(settings.startingBalance, settings.currency)}`}>
-      <T variant="label" style={{ color: tone.sub }}>
+    <LookScope look={lookOf(settings.look, isPro)}>
+      <PreviewField settings={settings} />
+    </LookScope>
+  );
+}
+
+function PreviewField({ settings }: { settings: Settings }) {
+  const c = useTheme();
+  return (
+    <View
+      testID="appearance-preview"
+      accessible
+      accessibilityLabel={`Preview of the app colour: ${formatMoney(settings.startingBalance, settings.currency)}`}
+      style={{ backgroundColor: c.field, borderRadius: Radius.lg, borderWidth: 1, borderColor: c.field === c.background ? c.border : c.field, padding: 20 }}>
+      <T variant="label" style={{ color: c.fieldSub }}>
         Balance today
       </T>
-      <T variant="title" style={text} numberOfLines={1} maxFontSizeMultiplier={1.4}>
-        {formatMoney(settings.startingBalance, settings.currency)}
-      </T>
-    </HeroCard>
+      <HeroAmount fils={settings.startingBalance} currency={settings.currency} size={36} />
+      <View style={{ height: 10, borderRadius: 5, backgroundColor: c.fieldFill, marginTop: Spacing.two }}>
+        <View style={{ height: 10, borderRadius: 5, width: '55%', backgroundColor: c.fieldLine }} />
+      </View>
+    </View>
   );
 }
 
@@ -91,12 +118,12 @@ export function AppearanceSheet({ visible, onClose }: EditSheetProps) {
       <SheetBody>
         {(s) => (
           <>
-            <BalancePreview settings={s} />
+            <LookPreview settings={s} />
             <View style={{ gap: Spacing.one }}>
               <T variant="label">Mode</T>
               <AppearanceSetting testID="settings-appearance" />
             </View>
-            <CardStyleEditor settings={s} />
+            <LookEditor settings={s} onLocked={onClose} />
           </>
         )}
       </SheetBody>

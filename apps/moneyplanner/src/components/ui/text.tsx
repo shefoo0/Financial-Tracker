@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { StyleSheet, Text, type StyleProp, type TextStyle } from 'react-native';
 
+import { fontFor } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 export type Tone = 'default' | 'secondary' | 'accent' | 'positive' | 'negative' | 'warning' | 'onHero';
@@ -32,18 +33,20 @@ export function T({
     warning: c.warning,
     onHero: c.onHero.ink,
   }[tone];
+  // One font file per weight, so the weight picks the family (and isn't applied a second time by the phone).
+  const { fontWeight, ...flat } = StyleSheet.flatten([textStyles[variant], { color }, style]) as TextStyle;
   return (
-    <Text style={[textStyles[variant], { color }, style]} {...rest}>
+    <Text style={[flat, { fontFamily: fontFor(fontWeight) }]} {...rest}>
       {children}
     </Text>
   );
 }
 
 export const textStyles = StyleSheet.create({
-  title: { fontSize: 32, lineHeight: 38, fontWeight: '800', letterSpacing: -0.5 },
-  heading: { fontSize: 18, lineHeight: 24, fontWeight: '700' },
+  title: { fontSize: 30, lineHeight: 38, fontWeight: '500', letterSpacing: -0.6 },
+  heading: { fontSize: 19, lineHeight: 26, fontWeight: '600', letterSpacing: -0.2 },
   body: { fontSize: 16, lineHeight: 22 },
-  label: { fontSize: 14, lineHeight: 20, fontWeight: '600' },
+  label: { fontSize: 14, lineHeight: 20, fontWeight: '500' },
   caption: { fontSize: 13, lineHeight: 18 },
-  number: { fontSize: 16, lineHeight: 22, fontVariant: ['tabular-nums'], fontWeight: '700' },
+  number: { fontSize: 16, lineHeight: 22, fontVariant: ['tabular-nums'], fontWeight: '500' },
 });

@@ -15,7 +15,8 @@ name: Lock with a PIN
           id: onboarding-next
 - tapOn:
     id: onboarding-start
-- tapOn: "Settings"
+- tapOn:
+    id: home-settings
 - tapOn:
     id: settings-lock-row
 - tapOn:

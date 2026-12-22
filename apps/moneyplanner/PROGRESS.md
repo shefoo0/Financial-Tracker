@@ -123,6 +123,12 @@ Legend: `[ ]` to do · `[~]` in progress · `[x]` done
     - [ ] Developer tests the Pro screen and the 4 widgets on the phone (APK from run 50912236983)
   - Queued: ads for free users removed by Pro (P4, AdMob; developer creates the account)
 
+- [~] New look (developer, 2026-12-22: "green version, and keep the other too for pro users to change the coloring too"; mock-ups in design/new-look/)
+  - Built: green field with the payday line on Home, calendar on Month, budget bar with gold for today, flat lists, Goals with thick bars, Settings behind the picture on Home, Add in the tab bar, sliding tabs, opening animation, Readex Pro, new centred icon and splash. Safe to spend is now the top of Home (no longer a card); the tiles and This month start hidden (Edit Home shows them).
+  - App colour (setting `look`, was `chartStyle`): green is free; Calm, Ocean, Sunset, Graphite, Midnight, Rose, Desert and Lagoon are Pro. Ocean, Sunset and Graphite were free card styles before.
+  - Fixed on the way: Unlock Pro inside a sheet (budget category, app colour) opened the Pro screen behind the sheet.
+  - [ ] Developer looks at it on the phone; iPhone simulator run needs a new Expo iOS build
+
 - [ ] UX polish (developer, 2026-12-21: "looks very good and smooth"; in this order, after P5 and P4)
   - [~] U1 Motion and haptics (2026-12-22, local checks; needs a new build and device runs): ring and bar fills that animate in (reanimated, already installed), smooth sheet and list transitions, a light tap on choosing a plan, saving, paying a bill and reaching a goal. Haptics need expo-haptics (free, a native module, so a new build); respect the phone's reduce-motion setting. Built: budget rings and pace bars fill in (useGrow, 0.6 s); expo-haptics ~58.0.8 (MIT, free) behind src/lib/haptics.ts (no-op on web, never throws): a light tap on quick-add save, goal add/use and category move, a selection tick on choosing a Pro plan, a success buzz on a goal milestone and on Pro unlock. Sheets already slide; no other transition changes
   - [x] U2 Loading skeletons (2026-12-22, local checks; waits for device runs): shimmer placeholders in the shape of the content on Home, Budget, Reports and the Pro prices, instead of spinners or empty space. Built: SkeletonScreen (home, budget and list shapes) on Home, Budget and Month, one "Loading" progress element for screen readers, the pulse stays still with reduced motion; the Pro prices line kept as text
@@ -145,7 +151,7 @@ Ship only when every row is done. Source: ideas/2026-11-21-similar-modular-finan
 - [x] **Optional monthly limit per category** with "spent vs left" on Month (≈29 mentions/wishes) — optional, no envelope or zero-based rules.
 - [x] **Opening and closing balance per month** on Month (small, asked for by Wallet/EveryDollar users).
 - [x] Daily allowance ("about AED x a day") — already in the payday card.
-- Later (v1.1 / after launch): month calendar grid; Android home-screen widget (needs native code; few mentions).
+- Month calendar grid: done with the new look. Later: Android home-screen widget (needs native code; few mentions).
 - [ ] First use in under 60 seconds to a useful forecast (time the wizard in the walkthrough).
 - [ ] UX audit of every screen from the walkthrough screenshots (light + dark, one-handed reach, empty states, wording, tap targets, numbers readable at a glance) — fix every major item.
 - [ ] Statement import with good OCR (M3) — competitors' OCR is "garbage" and paywalled; ours must read totals correctly and be free to try.
@@ -166,7 +172,7 @@ Ship only when every row is done. Source: ideas/2026-11-21-similar-modular-finan
 - Cloud sessions: Expo CLI needs `EXPO_OFFLINE=1` (Expo's servers are blocked); versions come from the installed SDK.
 - Routes live in `src/app/` (SDK 58 template), not `app/` as the spec's task table says.
 
-- Redesign: Bold cards + Glass fintech, light and dark with an Appearance setting; profiles on one phone, one database per profile (the first keeps moneyplanner.db, so no data migration); no money accounts; no version bump (1.0.0 isn't released yet).
+- Redesign (replaced 2026-12-22 by the payday line look): Bold cards + Glass fintech, light and dark with an Appearance setting; profiles on one phone, one database per profile (the first keeps moneyplanner.db, so no data migration); no money accounts; no version bump (1.0.0 isn't released yet).
 
 - Reports are Pro only (developer's choice); a sample report with demo numbers shows free users what they get.
 

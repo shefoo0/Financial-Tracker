@@ -2,7 +2,7 @@
 // Everything else derives from it: defaultSettings(), the repositories' stored-settings merge (SQLite and memory),
 // the backup reader and the "this phone keeps its own value" rule of importAll. A new setting is one entry here
 // (plus the field in the Settings type); the contract test in __tests__/settings-schema.test.ts proves it round-trips.
-import { chartStyleOf } from '@/constants/theme';
+import { lookOf } from '@/constants/theme';
 import { defaultHomeLayout, validateHomeLayout } from '@/features/home/layout';
 import { today } from '@/lib/dates';
 import type { AlertThresholds, BillReminders, ChartRange, Settings } from '@/types';
@@ -58,7 +58,7 @@ export const SETTINGS_SCHEMA: { [K in keyof Settings]-?: SettingDescriptor<Setti
   },
   onboarded: { default: () => false, validate: (v) => (isBool(v) ? v : undefined), required: true },
   lockEnabled: { default: () => false, validate: (v) => (isBool(v) ? v : undefined), required: true, deviceLocal: true },
-  chartStyle: { default: () => 'plain', validate: (v) => chartStyleOf(v) },
+  look: { default: () => 'green', validate: (v) => lookOf(v) },
   chartRange: { default: () => '2M', validate: (v) => (CHART_RANGES.includes(v as ChartRange) ? (v as ChartRange) : undefined) },
   homeLayout: { default: () => defaultHomeLayout(), validate: validateHomeLayout },
   tipsSeen: { default: () => [], validate: (v) => (Array.isArray(v) && v.every(isStr) ? [...new Set(v)] : undefined) },

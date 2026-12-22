@@ -18,7 +18,8 @@ name: Add a recurring cost
     id: onboarding-start
 # Empty dashboard
 - assertVisible: "Welcome to Money Planner"
-- tapOn: "Plan"
+- tapOn:
+    id: tab-plan
 - assertVisible: "Plan your regular money"
 - scrollUntilVisible:
     element:
@@ -47,17 +48,18 @@ name: Add a recurring cost
     id: recurring-screen
 - assertVisible:
     id: plan-screen
+- assertVisible: "Bills every month: AED 9,500.00"
 # On iPhone a row reads as one label ("Rent, AED 9,500.00, ..."), so match the start.
 # Costs come after Income: scroll to the row.
 - scrollUntilVisible:
     element: "Rent.*"
     direction: DOWN
     visibilityPercentage: 50
-- assertVisible: "Total ≈ AED 9,500.00 / month"
-- tapOn: "Month"
+- tapOn:
+    id: tab-month
 - assertVisible:
     id: month-screen
-# The month's items are listed under the summary: scroll to Rent.
+# The month's items are listed under the calendar: scroll to Rent.
 - scrollUntilVisible:
     element: "Rent.*"
     direction: DOWN

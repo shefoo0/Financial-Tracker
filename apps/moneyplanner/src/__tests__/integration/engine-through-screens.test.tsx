@@ -122,7 +122,7 @@ describe('a loan added in the form', () => {
     await goTo('month');
     const monthRow = await screen.findByLabelText(/^Car loan payment, cost AED 1,500\.00/);
     expect(monthRow).toBeTruthy();
-    expect(within(screen.getByTestId('month-summary')).getByLabelText('Total spend: AED 1,500.00')).toBeTruthy();
+    expect(within(screen.getByTestId('month-summary')).getByLabelText(/^Total spend: AED 1,500\.00/)).toBeTruthy();
 
     // The end-of-month list is hidden by default: show it for this check.
     await repo.updateSettings({ homeLayout: toggleCard(defaultHomeLayout(), 'endOfMonth') });

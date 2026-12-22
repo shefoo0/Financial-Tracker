@@ -15,7 +15,9 @@ name: Profiles
     id: onboarding-start
 - assertVisible:
     id: dashboard-screen
-# Add a profile.
+# Add a profile: the picture on Home opens Settings, which has the profile switcher.
+- tapOn:
+    id: home-settings
 - tapOn:
     id: profile-button
 - tapOn:
@@ -41,12 +43,14 @@ name: Profiles
     id: onboarding-start
 - assertVisible:
     id: dashboard-screen
-- assertVisible: "Layla"
+- assertVisible: "Good .*, Layla"
 # Switch back to the first profile.
+- tapOn:
+    id: home-settings
 - tapOn:
     id: profile-button
 - tapOn:
     id: profile-row-0
 - assertVisible:
     id: dashboard-screen
-- assertVisible: "Me"
+- assertVisible: "Good .*, Me"

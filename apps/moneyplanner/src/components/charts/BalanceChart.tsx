@@ -3,7 +3,7 @@ import { View } from 'react-native';
 import Svg, { Circle, Defs, Line, LinearGradient, Path, Stop, Text as SvgText } from 'react-native-svg';
 
 import { T } from '@/components/ui';
-import { ChartStyles, Radius, Spacing, type ChartLineColors } from '@/constants/theme';
+import { FontFamily, Radius, Spacing, type ThemeColors } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import type { Fils } from '@/types';
 import { ChartFrame } from './ChartFrame';
@@ -12,11 +12,13 @@ import { formatMoneyTrim } from '@/lib/money';
 
 const TOOLTIP_W = 176;
 
+/** The recorded balance (solid) in the text colour and the forecast (dashed) in the app colour. */
+const balanceLines = (c: ThemeColors) => ({ actual: c.text, forecast: c.accent });
+
 /**
  * Line chart of the balance with axes (round y ticks on the right, dates below), faint gridlines, a labelled dashed
  * buffer line, a zero line, the lowest point marked, and stock-market style scrubbing: press and drag (or tap) to see
- * a cursor and a tooltip with the date, balance and that day's items. `variant="onHero"` draws it in white for the
- * gradient hero card. The frame (measuring, axes, scrubbing) is <ChartFrame>; this component adds the balance layers.
+ * a cursor and a tooltip with the date, balance and that day's items. The frame (measuring, axes, scrubbing) is <ChartFrame>; this component adds the balance layers.
  * `onScrub` is throttled and gets `null` when a drag ends.
  */
 export function BalanceChart({
@@ -26,8 +28,6 @@ export function BalanceChart({
   accessibilityLabel,
   height = 200,
   testID,
-  variant = 'default',
-  lineColors,
   onScrub,
 }: {
   points: SeriesPoint[];
@@ -36,14 +36,10 @@ export function BalanceChart({
   accessibilityLabel: string;
   height?: number;
   testID?: string;
-  variant?: 'default' | 'onHero';
-  /** Colours of the actual (solid) and forecast (dashed) lines; defaults to the plain card's colours. */
-  lineColors?: ChartLineColors;
   onScrub?: (p: SeriesPoint | null) => void;
 }) {
   const c = useTheme();
   const gid = 'a' + useId().replace(/[^a-zA-Z0-9]/g, '');
-  const onHero = variant === 'onHero';
 
   const values = points.map((p) => p.balance);
   const todayIdx = todayIndexOf(points);
@@ -51,16 +47,14 @@ export function BalanceChart({
   const aheadFrom = todayIdx + 1; // first forecast point
   // The lowest point is a forecast one (the hero's "lowest" always refers to the forecast).
   const lowIdx = aheadFrom + lowestIndex(points.slice(aheadFrom));
-  const colors = lineColors ?? (onHero ? ChartStyles.ocean.lines.light : ChartStyles.plain.lines.light);
-  const line = colors.actual;
-  const fcLine = colors.forecast;
-  const bufferColor = onHero ? c.onHero.buffer : c.warning;
-  const gridColor = onHero ? c.onHero.grid : c.border;
-  const labelColor = onHero ? c.onHero.label : c.textSecondary;
-  const zeroColor = onHero ? c.onHero.zero : c.textSecondary;
-  const outline = onHero ? c.onHero.dot : c.background;
-  const cursorColor = onHero ? c.onHero.cursor : c.text;
-  const tipSub = onHero ? c.onHero.tipSub : c.textSecondary;
+  const { actual: line, forecast: fcLine } = balanceLines(c);
+  const bufferColor = c.warning;
+  const gridColor = c.border;
+  const labelColor = c.textSecondary;
+  const zeroColor = c.textSecondary;
+  const outline = c.background;
+  const cursorColor = c.text;
+  const tipSub = c.textSecondary;
 
   return (
     <ChartFrame
@@ -74,7 +68,7 @@ export function BalanceChart({
       testID={testID}
       gridColor={gridColor}
       labelColor={labelColor}
-      todayColor={onHero ? c.onHero.ink : c.text}
+      todayColor={c.text}
       onScrub={onScrub}
       under={({ s, plotW }) => {
         const baseY = s.y(s.min);
@@ -89,11 +83,11 @@ export function BalanceChart({
           <>
             <Defs>
               <LinearGradient id={gid} x1="0" y1="0" x2="0" y2="1">
-                <Stop offset="0" stopColor={line} stopOpacity={onHero ? 0.34 : 0.28} />
+                <Stop offset="0" stopColor={line} stopOpacity={0.28} />
                 <Stop offset="1" stopColor={line} stopOpacity={0} />
               </LinearGradient>
               <LinearGradient id={`${gid}f`} x1="0" y1="0" x2="0" y2="1">
-                <Stop offset="0" stopColor={fcLine} stopOpacity={onHero ? 0.2 : 0.16} />
+                <Stop offset="0" stopColor={fcLine} stopOpacity={0.16} />
                 <Stop offset="1" stopColor={fcLine} stopOpacity={0} />
               </LinearGradient>
             </Defs>
@@ -101,7 +95,7 @@ export function BalanceChart({
             {aheadArea !== '' && <Path d={aheadArea} fill={`url(#${gid}f)`} />}
             {s.min < 0 && s.max > 0 && <Line x1={0} x2={plotW} y1={s.y(0)} y2={s.y(0)} stroke={zeroColor} strokeWidth={1.25} />}
             <Line x1={0} x2={plotW} y1={s.y(buffer)} y2={s.y(buffer)} stroke={bufferColor} strokeWidth={1} strokeDasharray="6,4" />
-            <SvgText x={4} y={s.y(buffer) - 4} fontSize={10} fontWeight="600" fill={bufferColor}>
+            <SvgText fontFamily={FontFamily.semibold} x={4} y={s.y(buffer) - 4} fontSize={10} fill={bufferColor}>
               {`Buffer ${compactAmount(buffer)}`}
             </SvgText>
           </>
@@ -123,7 +117,7 @@ export function BalanceChart({
               </>
             )}
             {aheadPts.length > 1 && <Path d={aheadCurve} stroke={fcLine} strokeWidth={2.75} strokeDasharray="7,5" fill="none" strokeLinejoin="round" />}
-            {low && lowIdx < s.points.length && <Circle cx={low.x} cy={low.y} r={5} fill={values[lowIdx] < 0 && !onHero ? c.negative : fcLine} stroke={outline} strokeWidth={2} />}
+            {low && lowIdx < s.points.length && <Circle cx={low.x} cy={low.y} r={5} fill={values[lowIdx] < 0 ? c.negative : fcLine} stroke={outline} strokeWidth={2} />}
             {active && (
               <>
                 <Line x1={active.at.x} x2={active.at.x} y1={0} y2={plotH} stroke={cursorColor} strokeWidth={1} strokeDasharray="3,3" />
@@ -151,15 +145,15 @@ export function BalanceChart({
               borderRadius: Radius.sm,
               paddingHorizontal: Spacing.two,
               paddingVertical: Spacing.one + 2,
-              backgroundColor: onHero ? c.onHero.tipBg : c.backgroundElement,
-              borderWidth: onHero ? 0 : 1,
+              backgroundColor: c.backgroundElement,
+              borderWidth: 1,
               borderColor: c.border,
               boxShadow: c.tooltipShadow,
             }}>
             <T variant="caption" style={{ color: tipSub, fontWeight: '600' }} maxFontSizeMultiplier={1.2}>
               {`${cur.title} · ${kindLabel(cur.kind)}`}
             </T>
-            <T variant="label" style={{ color: onHero ? c.onHero.tipInk : c.text, fontVariant: ['tabular-nums'] }} maxFontSizeMultiplier={1.2}>
+            <T variant="label" style={{ color: c.text, fontVariant: ['tabular-nums'] }} maxFontSizeMultiplier={1.2}>
               {formatMoneyTrim(cur.balance, currency)}
             </T>
             {shown.map((l, i) => (
@@ -167,7 +161,7 @@ export function BalanceChart({
                 <T variant="caption" numberOfLines={1} style={{ flex: 1, color: tipSub }} maxFontSizeMultiplier={1.2}>
                   {l.label}
                 </T>
-                <T variant="caption" style={{ color: l.amount < 0 ? (onHero ? c.onHero.negative : c.negative) : onHero ? c.onHero.positive : c.positive, fontVariant: ['tabular-nums'] }} maxFontSizeMultiplier={1.2}>
+                <T variant="caption" style={{ color: l.amount < 0 ? c.negative : c.positive, fontVariant: ['tabular-nums'] }} maxFontSizeMultiplier={1.2}>
                   {signed(l.amount)}
                 </T>
               </View>
@@ -185,15 +179,15 @@ export function BalanceChart({
 }
 
 /** Key under the chart: a solid swatch in the actual colour and a dashed one in the forecast colour. */
-export function ChartLegend({ colors, onHero = false, testID }: { colors: ChartLineColors; onHero?: boolean; testID?: string }) {
+export function ChartLegend({ testID }: { testID?: string }) {
   const c = useTheme();
-  const ink = onHero ? c.onHero.ink : c.text;
+  const colors = balanceLines(c);
   const item = (label: string, color: string, dashed: boolean) => (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: Spacing.one + 2 }}>
       <Svg width={28} height={6} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
         <Line x1={0} x2={28} y1={3} y2={3} stroke={color} strokeWidth={3} strokeDasharray={dashed ? '6,4' : undefined} />
       </Svg>
-      <T variant="caption" maxFontSizeMultiplier={1.4} style={{ color: ink, fontWeight: '600' }}>
+      <T variant="caption" maxFontSizeMultiplier={1.4} style={{ color: c.text, fontWeight: '600' }}>
         {label}
       </T>
     </View>

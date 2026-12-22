@@ -133,8 +133,7 @@ describe('Goals', () => {
 
   it('shows the goals on the Budget tab with what they ask this period', async () => {
     await renderWithRepo(<BudgetScreen />, { settings, goals: [goal()] });
-    expect(await screen.findByTestId('budget-goals')).toBeTruthy();
-    expect(screen.getByTestId('budget-goals-total').props.children.join('')).toBe('AED 1,000 set aside');
+    expect(await screen.findByTestId('budget-goals-total')).toHaveTextContent(/saved, 1,000 this period/);
     await fireEvent.press(screen.getByTestId('budget-goals-open'));
     expect(router.push).toHaveBeenCalledWith('/goals');
   });

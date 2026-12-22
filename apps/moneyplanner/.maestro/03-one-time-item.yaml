@@ -16,7 +16,8 @@ name: Add a one-time item
           id: onboarding-next
 - tapOn:
     id: onboarding-start
-- tapOn: "Month"
+- tapOn:
+    id: tab-month
 # The empty message sits under the month summary: scroll to it.
 - scrollUntilVisible:
     element: "Nothing in this month"

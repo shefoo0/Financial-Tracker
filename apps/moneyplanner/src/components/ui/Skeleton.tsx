@@ -65,39 +65,17 @@ function Row({ pulse }: { pulse: Animated.Value }) {
 }
 
 /**
- * A whole loading screen. 'home': the balance card, three tiles and a list; 'budget': a ring card and category rows;
- * 'list': a header and rows (the month view).
+ * A whole loading screen: the coloured top at the height it will have, and rows on the sheet.
  */
 export function SkeletonScreen({ layout = 'list' }: { layout?: 'home' | 'budget' | 'list' }) {
   const pulse = usePulse();
   const c = useTheme();
-  const card = { backgroundColor: c.glass, borderColor: c.glassBorder, borderWidth: 1, borderRadius: Radius.lg, padding: Spacing.three, gap: Spacing.three };
+  const card = { backgroundColor: c.soft, borderRadius: Radius.lg, padding: Spacing.three, gap: Spacing.three };
   return (
-    <Screen>
+    <Screen hero={<View style={{ height: layout === 'home' ? 360 : 210 }} />}>
       <View accessible accessibilityLabel="Loading" accessibilityRole="progressbar" testID="skeleton" style={{ gap: Spacing.three }}>
         <View {...hiddenFromA11y} style={{ gap: Spacing.three }}>
           <Block pulse={pulse} width="45%" height={26} />
-          {layout === 'home' ? (
-            <>
-              <Block pulse={pulse} height={190} radius={Radius.xl} />
-              <View style={{ flexDirection: 'row', gap: Spacing.two }}>
-                {[0, 1, 2].map((i) => (
-                  <Block key={i} pulse={pulse} height={88} radius={Radius.md} style={{ flex: 1 }} />
-                ))}
-              </View>
-            </>
-          ) : layout === 'budget' ? (
-            <View style={[card, { flexDirection: 'row', alignItems: 'center' }]}>
-              <Block pulse={pulse} width={96} height={96} radius={48} />
-              <View style={{ flex: 1, gap: 8 }}>
-                <Block pulse={pulse} width="70%" height={14} />
-                <Block pulse={pulse} width="50%" height={22} />
-                <Block pulse={pulse} width="60%" height={10} />
-              </View>
-            </View>
-          ) : (
-            <Block pulse={pulse} height={44} radius={Radius.md} />
-          )}
           <View style={card}>
             {[0, 1, 2, 3, 4].map((i) => (
               <Row key={i} pulse={pulse} />

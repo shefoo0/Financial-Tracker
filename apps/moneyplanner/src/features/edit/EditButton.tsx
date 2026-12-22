@@ -1,6 +1,6 @@
 import { Pressable } from 'react-native';
 
-import { T } from '@/components/ui';
+import { LineIcon } from '@/features/budget/visuals';
 import { useTheme } from '@/hooks/use-theme';
 
 /** A small round 44pt pencil button that opens an edit sheet ("Edit <label>" for screen readers). */
@@ -19,13 +19,9 @@ export function EditButton({ onPress, label, testID }: { onPress: () => void; la
         borderRadius: 22,
         alignItems: 'center',
         justifyContent: 'center',
-        backgroundColor: pressed ? c.backgroundSelected : c.glass,
-        borderWidth: 1,
-        borderColor: c.border,
+        backgroundColor: pressed ? c.backgroundSelected : 'transparent',
       })}>
-      <T tone="accent" variant="heading" maxFontSizeMultiplier={1.3}>
-        ✎
-      </T>
+      <LineIcon name="pencil" size={20} color={c.textSecondary} strokeWidth={1.8} />
     </Pressable>
   );
 }

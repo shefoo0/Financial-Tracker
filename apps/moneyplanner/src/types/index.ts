@@ -1,5 +1,5 @@
 // Shared domain types. Owned by the lead: ask for changes, don't edit in tasks.
-import type { ChartStyleName } from '@/constants/theme';
+import type { LookName } from '@/constants/theme';
 
 /** A local calendar date, 'YYYY-MM-DD'. Never a Date object in stored data. */
 export type ISODate = string;
@@ -136,8 +136,8 @@ export interface BillReminders {
   muted: string[];
 }
 
-/** Look of the dashboard balance card: solid white/black, or one of four gradients. */
-export type ChartStyle = ChartStyleName;
+/** The app colour (theme.ts Looks). Green is free, the others are Pro. */
+export type Look = LookName;
 /** Months shown each side of today on the balance chart. */
 export type ChartRange = '1M' | '2M' | '6M' | '1Y';
 /** The period of the Home spending-by-category card. */
@@ -167,7 +167,7 @@ export interface Settings {
   onboarded: boolean;
   lockEnabled: boolean;
   /** Background of the dashboard balance card. */
-  chartStyle: ChartStyle;
+  look: Look;
   /** Range chip the balance chart starts on. */
   chartRange: ChartRange;
   /** Period of the spending-by-category card. */

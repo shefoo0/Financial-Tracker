@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { Pressable, Text, View, type TextStyle } from 'react-native';
 
 import { Button, EmptyState, Screen, SkeletonScreen, T } from '@/components/ui';
-import { Spacing } from '@/constants/theme';
+import { FontFamily, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 /** "‹  Mar 2026  ›" stepper. */
@@ -87,7 +87,7 @@ export function TableText({
     <Text
       maxFontSizeMultiplier={1.6}
       style={[
-        { fontSize: 13, lineHeight: 18, color: negative ? c.negative : c.text, fontWeight: bold ? '700' : '400', fontVariant: ['tabular-nums'] },
+        { fontSize: 13, lineHeight: 18, color: negative ? c.negative : c.text, fontFamily: bold ? FontFamily.semibold : FontFamily.regular, fontVariant: ['tabular-nums'] },
         right ? { textAlign: 'right' } : null,
         style,
       ]}>

@@ -71,7 +71,7 @@ export const SETTING_SAMPLES: Settings = {
   billReminders: { on: false, leadDays: 2, muted: ['a'] },
   onboarded: true,
   lockEnabled: true,
-  chartStyle: 'sunset',
+  look: 'sunset',
   chartRange: '1Y',
   spendingPeriod: 'year',
   // A full layout (a stored one is completed with the missing cards): reversed, every other card hidden, one chart added.
@@ -559,11 +559,11 @@ export function runRepositoryContract(name: string, make: () => Promise<Reposito
         expect((await repo.listCategoryRules()).map((r) => r.id)).toEqual(['cr3']);
       });
 
-      it('reads a stored chart style that no longer exists (violet) as plain', async () => {
-        await repo.updateSettings({ chartStyle: 'violet' as never });
-        expect((await repo.getSettings()).chartStyle).toBe('plain');
-        await repo.updateSettings({ chartStyle: 'ocean' });
-        expect((await repo.getSettings()).chartStyle).toBe('ocean');
+      it('reads a stored app colour that no longer exists (violet) as green', async () => {
+        await repo.updateSettings({ look: 'violet' as never });
+        expect((await repo.getSettings()).look).toBe('green');
+        await repo.updateSettings({ look: 'ocean' });
+        expect((await repo.getSettings()).look).toBe('ocean');
       });
 
       it('keeps one balance snapshot per date, sorted, and backs them up (older files restore with none)', async () => {

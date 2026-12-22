@@ -1,17 +1,16 @@
-// Goals (design/budget/goals.png): money set aside for big yearly costs. Each goal shows a ring, the one number that
+// Goals (design/budget/goals.png): money set aside for big yearly costs. Each goal shows a thick bar, the one number that
 // matters (how much a month), what is saved of the target and the date, and two plain buttons. Ready-made UAE goals
 // start with one tap. Free: 2 goals; Pro: unlimited.
 import { Stack } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { Alert, Animated, Easing, Pressable, StyleSheet, View } from 'react-native';
 
-import { Button, Card, EmptyState, Screen, ScreenHeader, T, useReduceMotion } from '@/components/ui';
-import { withAlpha } from '@/components/ui/internal';
+import { Button, Card, EmptyState, FieldButton, HeroAmount, Screen, ScreenHeader, T, useReduceMotion } from '@/components/ui';
 import { Radius, Spacing } from '@/constants/theme';
 import { usePlanInput, useRepoMutation } from '@/data/DataProvider';
 import { goalProgress, type GoalProgress } from '@/engine';
 import { ProBadge } from '@/features/budget/CategorySheet';
-import { IconTile, LineIcon, ProgressRing } from '@/features/budget/visuals';
+import { IconTile, LineIcon, useGrow } from '@/features/budget/visuals';
 import { useToday } from '@/features/dashboard/useToday';
 import { GoalSheet, MoveSheet, type GoalEditing } from '@/features/goals/GoalSheets';
 import { activeGoals, canAddGoal, FREE_GOALS, goalColor, goalIcon, milestoneReached, MILESTONE_WORDS, READY_GOALS } from '@/features/goals/goals';
@@ -48,9 +47,11 @@ function GoalsBody({ input }: { input: PlanInput }) {
   const [editing, setEditing] = useState<GoalEditing | null>(null);
   const [moving, setMoving] = useState<{ goal: Goal; use: boolean } | null>(null);
   const [undo, setUndo] = useState<{ id: string; message: string } | null>(null);
-  /** The goal that just reached a milestone: its ring pulses once (UX polish U3). */
+  /** The goal that just reached a milestone: its bar pulses once (UX polish U3). */
   const [cheer, setCheer] = useState<{ id: string; n: number } | null>(null);
   const dismissUndo = useCallback(() => setUndo(null), [setUndo]);
+
+  const saved = goals.reduce((sum, g) => sum + Math.max(0, goalProgress(g, moves, today).saved), 0);
 
   const saveGoal = useRepoMutation((r, g: Goal) => r.upsertGoal(g));
   const deleteGoal = useRepoMutation((r, id: string) => r.deleteGoal(id));
@@ -64,23 +65,27 @@ function GoalsBody({ input }: { input: PlanInput }) {
 
   return (
     <View style={styles.flex}>
-      <Screen testID="goals-screen">
+      <Screen
+        testID="goals-screen"
+        hero={
+          <View>
+            <ScreenHeader
+              onField
+              title="Goals"
+              right={
+                <FieldButton onPress={() => start('custom')} label="New goal" testID="goals-add">
+                  <LineIcon name="plus" color={c.fieldInk} size={24} />
+                </FieldButton>
+              }
+            />
+            {goals.length > 0 ? (
+              <HeroAmount size={32} fils={saved} currency={currency} suffix="saved" accessibilityLabel={`${formatMoney(saved, currency)} saved in your goals`} testID="goals-saved" />
+            ) : (
+              <T style={{ color: c.fieldSub }}>Money set aside</T>
+            )}
+          </View>
+        }>
         <Stack.Screen options={{ title: '' }} />
-        <ScreenHeader
-          title="Goals"
-          subtitle="Money set aside"
-          right={
-            <Pressable
-              onPress={() => start('custom')}
-              accessibilityRole="button"
-              accessibilityLabel="New goal"
-              testID="goals-add"
-              style={[styles.addBtn, { backgroundColor: c.glass, borderColor: c.glassBorder }]}>
-              <LineIcon name="plus" color={c.accent} size={24} />
-            </Pressable>
-          }
-        />
-
         {goals.map((g) => (
           <GoalCard
             key={g.id}
@@ -120,9 +125,9 @@ function GoalsBody({ input }: { input: PlanInput }) {
                 accessibilityRole="button"
                 accessibilityLabel={locked ? `${r.label}. You have ${FREE_GOALS} goals, the free limit. Opens Pro.` : `Start a goal: ${r.label}`}
                 testID={`goals-start-${r.kind}`}
-                style={({ pressed }) => [styles.tile, { backgroundColor: pressed ? c.backgroundSelected : c.glass, borderColor: c.glassBorder }]}>
+                style={({ pressed }) => [styles.tile, { backgroundColor: pressed ? c.backgroundSelected : c.soft }]}>
                 <IconTile icon={r.icon} index={r.color} size={44} />
-                <T variant="label" style={styles.center} numberOfLines={2}>
+                <T variant="label" style={[styles.center, styles.tileName]} numberOfLines={2}>
                   {r.label}
                 </T>
                 {locked && <ProBadge />}
@@ -158,7 +163,6 @@ function GoalsBody({ input }: { input: PlanInput }) {
             })}
           </View>
         )}
-        <View style={{ height: 96 }} />
       </Screen>
 
       <GoalSheet
@@ -238,11 +242,12 @@ function GoalCard({
 }) {
   const c = useTheme();
   const reduce = useReduceMotion();
+  const grow = useGrow(1);
   const [scale] = useState(() => new Animated.Value(1));
   useEffect(() => {
     if (!cheer || reduce) return;
     const up = (to: number) => Animated.timing(scale, { toValue: to, duration: 160, easing: Easing.out(Easing.quad), useNativeDriver: true });
-    const anim = Animated.sequence([up(1.12), up(1), up(1.08), up(1)]);
+    const anim = Animated.sequence([up(1.5), up(1), up(1.3), up(1)]);
     anim.start();
     return () => anim.stop();
   }, [cheer, reduce, scale]);
@@ -250,23 +255,20 @@ function GoalCard({
   const sub = `${formatCompact(Math.max(0, p.saved))} of ${formatCompact(goal.target)}${goal.dueDate ? ` · by ${shortDue(goal.dueDate)}` : ''}`;
   const label = `${goal.name}: ${p.pct}% saved, ${formatMoney(Math.max(0, p.saved), currency)} of ${formatMoney(goal.target, currency)}${goal.dueDate ? `, needed by ${formatDate(goal.dueDate)}` : ''}. ${p.done ? 'Goal reached.' : p.monthly != null ? `${formatMoney(p.monthly, currency)} a month keeps it on time.` : ''} Opens the goal.`;
   return (
-    <Card testID={`goal-${goal.id}`} style={styles.card}>
-      <Pressable onPress={onOpen} accessibilityRole="button" accessibilityLabel={label} testID={`goal-open-${goal.id}`} style={styles.cardTop}>
-        <Animated.View style={{ transform: [{ scale }] }} testID={`goal-ring-${goal.id}`}>
-          <ProgressRing used={Math.max(0, p.saved)} available={goal.target} progress={null} status="ok" size={84} stroke={9}>
-            <T variant="label" style={{ fontWeight: '800', fontSize: 18 }} maxFontSizeMultiplier={1.2}>
-              {p.pct}%
-            </T>
-          </ProgressRing>
+    <Card flat testID={`goal-${goal.id}`} style={styles.card}>
+      <Pressable onPress={onOpen} accessibilityRole="button" accessibilityLabel={label} testID={`goal-open-${goal.id}`} style={({ pressed }) => [styles.goal, pressed && { opacity: 0.6 }]}>
+        <View style={styles.row}>
+          <IconTile icon={goalIcon(goal.kind)} index={goalColor(goal.kind)} size={32} />
+          <T numberOfLines={2} style={styles.name}>
+            {goal.name}
+          </T>
+          <T variant="heading" style={styles.tabular}>{`${p.pct}%`}</T>
+        </View>
+        <Animated.View style={[styles.track, { backgroundColor: c.backgroundSelected, transform: [{ scaleY: scale }] }]} testID={`goal-bar-${goal.id}`}>
+          <Animated.View style={[styles.fill, { width: `${p.pct}%`, backgroundColor: p.done ? c.gold : c.accent, transform: [{ scaleX: grow }] }]} />
         </Animated.View>
-        <View style={styles.flex}>
-          <View style={styles.row}>
-            <IconTile icon={goalIcon(goal.kind)} index={goalColor(goal.kind)} size={28} />
-            <T variant="label" numberOfLines={2} style={styles.flex}>
-              {goal.name}
-            </T>
-          </View>
-          <T variant="heading" tone={p.done ? 'positive' : 'default'} style={styles.big} testID={`goal-monthly-${goal.id}`}>
+        <View style={styles.under}>
+          <T variant="label" tone={p.done ? 'positive' : 'default'} testID={`goal-monthly-${goal.id}`}>
             {status}
           </T>
           <T variant="caption" tone="secondary">
@@ -280,7 +282,7 @@ function GoalCard({
           accessibilityRole="button"
           accessibilityLabel={`Add to ${goal.name}`}
           testID={`goal-add-${goal.id}`}
-          style={({ pressed }) => [styles.moveBtn, { backgroundColor: pressed ? c.backgroundSelected : withAlpha(c.accent, 0.14), borderColor: 'transparent' }]}>
+          style={({ pressed }) => [styles.moveBtn, { backgroundColor: pressed ? c.backgroundSelected : c.backgroundSelected, borderColor: 'transparent' }]}>
           <T variant="label" tone="accent">
             Add to goal
           </T>
@@ -300,15 +302,20 @@ function GoalCard({
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  addBtn: { width: 48, height: 48, borderRadius: 16, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
-  card: { gap: Spacing.three },
-  cardTop: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three },
+  card: { gap: Spacing.three, paddingBottom: Spacing.two },
+  goal: { gap: 12 },
+  name: { flex: 1, fontSize: 18, lineHeight: 24, fontWeight: '500' },
+  tabular: { fontVariant: ['tabular-nums'] },
+  track: { height: 22, borderRadius: 11, overflow: 'hidden' },
+  fill: { height: 22, borderRadius: 11, transformOrigin: 'left' },
+  under: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: Spacing.two },
   row: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
-  big: { fontSize: 22, lineHeight: 28, fontWeight: '800' },
   moveBtn: { flex: 1, minHeight: 48, borderRadius: Radius.pill, borderWidth: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: Spacing.two },
   startHead: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, marginTop: Spacing.two },
   tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
-  tile: { width: '31%', flexGrow: 1, minHeight: 104, borderRadius: 18, borderWidth: 1, alignItems: 'center', justifyContent: 'center', gap: Spacing.two, padding: Spacing.two },
+  tile: { width: '31%', flexGrow: 1, minHeight: 104, borderRadius: 20, alignItems: 'center', justifyContent: 'center', gap: Spacing.two, paddingVertical: Spacing.two, paddingHorizontal: Spacing.one },
   center: { textAlign: 'center' },
+  // "Emergency" fits a third of a 320 point screen.
+  tileName: { fontSize: 13, letterSpacing: -0.2 },
   archivedRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, paddingVertical: Spacing.two },
 });

@@ -1,11 +1,11 @@
-// The Budget tab (research/budgeting-plan.md 5.3, design/budget/budget.png): what is left until payday in a ring with
-// a today tick, Left to plan, and the category groups with a pace bar on every budget. ‹ › and swipes move between
+// The Budget tab (research/budgeting-plan.md 5.3, design/budget/budget.png): what is left until payday on the coloured top,
+// with a bar where gold marks today, Left to plan, and the category groups with a pace bar on every budget. ‹ › and swipes move between
 // periods; tapping a category opens its budget sheet; a long press moves it up or down in its group.
 import { useRouter } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AccessibilityInfo, Alert, PanResponder, Pressable, StyleSheet, View } from 'react-native';
 
-import { Button, Card, EmptyState, Screen, ScreenHeader, T } from '@/components/ui';
+import { Button, Card, EmptyState, FieldButton, HeroAmount, Screen, ScreenHeader, T } from '@/components/ui';
 import { Radius, Spacing } from '@/constants/theme';
 import { usePlanInput, useRepoMutation } from '@/data/DataProvider';
 import { budgetPeriodFor, periodBudget, periodStartDay, shiftPeriod, type CategoryBudget, type PeriodBudget } from '@/engine';
@@ -14,10 +14,9 @@ import { moveCategory } from '@/features/budget/groups';
 import { periodLabel } from '@/features/budget/labels';
 import { PeriodNoteCard } from '@/features/budget/PeriodNote';
 import { GoalsCard } from '@/features/goals/GoalsCard';
-import { CategoryTile, LineIcon, PACE_WORDS, PaceBar, PaceChip, ProgressRing, StackBar, usePlanColors } from '@/features/budget/visuals';
+import { categoryIcon, LineIcon, PACE_WORDS, PaceBar, paceColor, StackBar, usePlanColors } from '@/features/budget/visuals';
 import { ErrorScreen, LoadingScreen } from '@/features/dashboard/Parts';
 import { useToday } from '@/features/dashboard/useToday';
-import { QuickAddButton, QuickAddSpacer } from '@/features/quickadd/QuickAddButton';
 import { useTheme } from '@/hooks/use-theme';
 import { compareDates, diffDays } from '@/lib/dates';
 import { formatCompact, formatMoney, formatMoneyTrim } from '@/lib/money';
@@ -82,28 +81,36 @@ function BudgetBody({ input }: { input: PlanInput }) {
     AccessibilityInfo.announceForAccessibility(periodLabel(period));
   }, [period]);
 
-  const stepBtn = [styles.stepBtn, { backgroundColor: c.glass, borderColor: c.glassBorder }];
-  const catIndex = (id: string) => input.categories.findIndex((x) => x.id === id);
   const unbudgeted = input.categories.filter((x) => x.kind === 'cost' && !x.archived && !pb.categories.some((b) => b.categoryId === x.id));
+
+  const hero = (
+    <View {...swipe.panHandlers} testID="budget-swipe-area">
+      <ScreenHeader
+        onField
+        title="Budget"
+        right={
+          <View style={styles.stepper}>
+            <FieldButton onPress={() => setOffset((o) => o - 1)} label="Previous period" testID="budget-prev">
+              <LineIcon name="left" color={c.fieldInk} />
+            </FieldButton>
+            <FieldButton onPress={() => setOffset((o) => o + 1)} label="Next period" testID="budget-next">
+              <LineIcon name="right" color={c.fieldInk} />
+            </FieldButton>
+          </View>
+        }
+      />
+      {pb.categories.length > 0 ? (
+        <Hero pb={pb} today={today} currency={currency} payday={payday} />
+      ) : (
+        <T style={{ color: c.fieldSub }}>{periodLabel(pb.period)}</T>
+      )}
+    </View>
+  );
 
   return (
     <View style={styles.flex}>
-      <Screen testID="budget-screen">
-        <View {...swipe.panHandlers} style={styles.body} testID="budget-swipe-area">
-          <ScreenHeader
-            title="Budget"
-            subtitle={payday ? 'Your payday plan' : 'Your monthly plan'}
-            right={
-              <View style={styles.stepper}>
-                <Pressable onPress={() => setOffset((o) => o - 1)} accessibilityRole="button" accessibilityLabel="Previous period" testID="budget-prev" style={stepBtn}>
-                  <LineIcon name="left" color={c.text} />
-                </Pressable>
-                <Pressable onPress={() => setOffset((o) => o + 1)} accessibilityRole="button" accessibilityLabel="Next period" testID="budget-next" style={stepBtn}>
-                  <LineIcon name="right" color={c.text} />
-                </Pressable>
-              </View>
-            }
-          />
+      <Screen testID="budget-screen" hero={hero}>
+        <View {...swipe.panHandlers} style={styles.body}>
           {offset !== 0 && <Button label="Back to this period" variant="secondary" onPress={() => setOffset(0)} testID="budget-today" />}
 
           {pb.categories.length === 0 && compareDates(period.end, today) < 0 ? (
@@ -114,20 +121,16 @@ function BudgetBody({ input }: { input: PlanInput }) {
             <Card testID="budget-empty">
               <EmptyState
                 title="Give every dirham a job"
-                message={`Set how much each category may spend ${payday ? 'from payday to payday' : 'each month'}. The ring shows what is left, and a tick on every bar shows where you should be today.`}
+                message={`Set how much each category may spend ${payday ? 'from payday to payday' : 'each month'}. The top shows what is left, and the gold mark on every bar shows where you should be today.`}
                 action={<Button label="Set up my budget" onPress={() => router.push('/budget-setup')} testID="budget-setup-start" />}
               />
             </Card>
-          ) : (
-            <Hero pb={pb} today={today} currency={currency} payday={payday} />
-          )}
-
-          <LeftToPlan pb={pb} currency={currency} onPlan={() => router.push('/budget-setup?step=amounts')} />
+          ) : null}
 
           {pb.groups.map((g) => {
             const shut = collapsed.has(g.groupId);
             return (
-              <Card key={g.groupId} testID={`budget-group-${g.groupId}`} style={styles.group}>
+              <Card flat key={g.groupId} testID={`budget-group-${g.groupId}`} style={styles.group}>
                 <Pressable
                   onPress={() =>
                     setCollapsed((s) => {
@@ -155,10 +158,8 @@ function BudgetBody({ input }: { input: PlanInput }) {
                     <CategoryRow
                       key={cb.categoryId}
                       cb={cb}
-                      index={catIndex(cb.categoryId)}
                       progress={pb.progress}
                       currency={currency}
-                      divider={i > 0}
                       onPress={() => setOpen(input.categories.find((x) => x.id === cb.categoryId) ?? null)}
                       first={i === 0}
                       last={i === g.categories.length - 1}
@@ -185,6 +186,7 @@ function BudgetBody({ input }: { input: PlanInput }) {
           )}
 
           <GoalsCard input={input} period={period} today={today} />
+          <LeftToPlan pb={pb} currency={currency} onPlan={() => router.push('/budget-setup?step=amounts')} />
 
           {unbudgeted.length > 0 && pb.categories.length > 0 && (
             <Card testID="budget-unbudgeted" style={styles.group}>
@@ -201,7 +203,7 @@ function BudgetBody({ input }: { input: PlanInput }) {
                     accessibilityLabel={`Add a budget for ${x.name}`}
                     testID={`budget-add-${x.id}`}
                     style={({ pressed }) => [styles.addChip, { borderColor: c.border, backgroundColor: pressed ? c.backgroundSelected : 'transparent' }]}>
-                    <CategoryTile categoryId={x.id} index={catIndex(x.id)} size={26} />
+                    <LineIcon name={categoryIcon(x.id)} size={20} color={c.text} strokeWidth={1.8} />
                     <T variant="label">{x.name}</T>
                   </Pressable>
                 ))}
@@ -209,10 +211,8 @@ function BudgetBody({ input }: { input: PlanInput }) {
             </Card>
           )}
           <PeriodNoteCard periodStart={period.start} />
-          <QuickAddSpacer />
         </View>
       </Screen>
-      <QuickAddButton testID="quick-add" />
       <CategorySheet category={open} period={period} input={input} today={today} onClose={() => setOpen(null)} />
     </View>
   );
@@ -223,9 +223,9 @@ function leftWords(left: number, available: number, currency: string): string {
 }
 
 function Hero({ pb, today, currency, payday }: { pb: PeriodBudget; today: string; currency: string; payday: boolean }) {
+  const c = useTheme();
   const ended = compareDates(pb.period.end, today) < 0;
   const ahead = compareDates(pb.period.start, today) > 0;
-  const used = pb.spent + pb.upcoming;
   const when = ended
     ? 'This period has ended'
     : ahead
@@ -242,41 +242,25 @@ function Hero({ pb, today, currency, payday }: { pb: PeriodBudget; today: string
   const label = `${pb.left < 0 ? `${formatMoney(-pb.left, currency)} over` : `${formatMoney(pb.left, currency)} left`} of ${formatMoney(pb.available, currency)}. ${PACE_WORDS[pb.status]}. ${when}.${
     !ended && !ahead && pb.left > 0 ? ` ${formatMoneyTrim(perDay, currency)} a day to stay on track.` : ''
   } ${periodLabel(pb.period)}.`;
+  const share = pb.progress > 0 && pb.progress < 1 && !ended && !ahead ? pb.progress : null;
+  const note = !ended && !ahead && pb.left > 0 ? `${formatMoneyTrim(perDay, currency)} a day. ` : '';
   return (
-    <Card testID="budget-hero" style={styles.hero}>
-      <View style={styles.heroRow} accessible accessibilityLabel={label}>
-        <ProgressRing used={used} available={pb.available} progress={ended || ahead ? null : pb.progress} status={pb.status}>
-          <T variant="caption" tone="secondary">
-            {pb.left < 0 ? 'Over' : 'Left'}
-          </T>
-          <T variant="number" tone={pb.left < 0 ? 'negative' : 'default'} style={styles.big} maxFontSizeMultiplier={1.2} testID="budget-left">
-            {formatCompact(Math.abs(pb.left))}
-          </T>
-          <T variant="caption" tone="secondary" maxFontSizeMultiplier={1.2}>
-            {`of ${currency} ${formatCompact(pb.available)}`}
-          </T>
-        </ProgressRing>
-        <View style={styles.heroSide}>
-          <PaceChip status={pb.status} testID="budget-pace" />
-          <T variant="label" style={styles.heroDays}>
-            {when}
-          </T>
-          {!ended && !ahead && pb.left > 0 && (
-            <T variant="caption" tone="secondary">
-              <T variant="caption" style={{ fontWeight: '700' }}>{`${formatMoneyTrim(perDay, currency)} a day`}</T> to stay on track
-            </T>
-          )}
-          <T variant="caption" tone="secondary">
-            {periodLabel(pb.period)}
-          </T>
-        </View>
+    <View testID="budget-hero" accessible accessibilityLabel={label} style={styles.hero}>
+      <T style={{ color: c.fieldSub, fontSize: 15 }}>{periodLabel(pb.period)}</T>
+      <HeroAmount fils={pb.left} currency={currency} testID="budget-left" />
+      <T style={{ color: c.fieldSub, fontSize: 15 }}>{`${pb.left < 0 ? 'over a budget' : 'left'} of ${formatCompact(pb.available)}, ${when.charAt(0).toLowerCase()}${when.slice(1)}`}</T>
+      <View style={styles.heroBar}>
+        <PaceBar onField spent={pb.spent} upcoming={pb.upcoming} available={pb.available} progress={share} status={pb.status} height={14} />
       </View>
-    </Card>
+      <T variant="label" style={{ color: c.fieldSub, fontWeight: '400' }} testID="budget-pace">
+        <T variant="label" style={{ color: pb.status === 'ok' ? c.fieldInk : c.fieldOver, fontWeight: '500' }}>{`${PACE_WORDS[pb.status]}. `}</T>
+        {`${note}${share != null ? 'Gold marks today.' : ''}`}
+      </T>
+    </View>
   );
 }
 
 function LeftToPlan({ pb, currency, onPlan }: { pb: PeriodBudget; currency: string; onPlan: () => void }) {
-  const c = useTheme();
   const col = usePlanColors();
   if (pb.income <= 0) return null;
   const free = Math.max(0, pb.leftToPlan);
@@ -311,12 +295,7 @@ function LeftToPlan({ pb, currency, onPlan }: { pb: PeriodBudget; currency: stri
         <View style={styles.legend}>
           {parts.map((p) => (
             <View key={p.key} style={styles.legendItem}>
-              <View
-                style={[
-                  styles.swatch,
-                  p.key === 'free' ? { borderWidth: 1.5, borderStyle: 'dashed', borderColor: c.textSecondary } : { backgroundColor: p.color },
-                ]}
-              />
+              <View style={[styles.swatch, { backgroundColor: p.color }]} />
               <T variant="caption">{`${p.label} ${formatCompact(p.key === 'free' ? Math.abs(pb.leftToPlan) : p.value)}`}</T>
             </View>
           ))}
@@ -328,10 +307,8 @@ function LeftToPlan({ pb, currency, onPlan }: { pb: PeriodBudget; currency: stri
 
 function CategoryRow({
   cb,
-  index,
   progress,
   currency,
-  divider,
   onPress,
   first,
   last,
@@ -339,10 +316,8 @@ function CategoryRow({
   onLongPress,
 }: {
   cb: CategoryBudget;
-  index: number;
   progress: number;
   currency: string;
-  divider: boolean;
   onPress: () => void;
   first: boolean;
   last: boolean;
@@ -351,7 +326,7 @@ function CategoryRow({
   onLongPress?: () => void;
 }) {
   const c = useTheme();
-  const words = cb.left < 0 ? `${currency} ${formatCompact(-cb.left)} over ${formatCompact(cb.available)}` : `${currency} ${formatCompact(cb.left)} left of ${formatCompact(cb.available)}`;
+  const words = cb.left < 0 ? `${formatCompact(-cb.left)} over` : `${formatCompact(cb.left)} left`;
   const extra = [
     cb.upcoming > 0 ? `${formatMoney(cb.upcoming, currency)} still to come` : null,
     cb.carried !== 0 ? `${formatMoney(cb.carried, currency)} carried over` : null,
@@ -367,20 +342,22 @@ function CategoryRow({
       onLongPress={onLongPress}
       delayLongPress={400}
       testID={`budget-cat-${cb.categoryId}`}
-      style={({ pressed }) => [styles.catRow, divider && { borderTopColor: c.border, borderTopWidth: StyleSheet.hairlineWidth }, pressed && { opacity: 0.7 }]}>
-      <CategoryTile categoryId={cb.categoryId} index={index} />
+      style={({ pressed }) => [styles.catRow, pressed && { opacity: 0.6 }]}>
+      <LineIcon name={categoryIcon(cb.categoryId)} size={24} color={c.text} strokeWidth={1.8} />
       <View style={styles.flex}>
-        <View style={styles.rowCenter}>
-          <T variant="label" style={styles.flex} numberOfLines={1}>
+        <View style={styles.catTop}>
+          <T style={styles.catName} numberOfLines={1}>
             {cb.name}
           </T>
-          <PaceChip status={cb.status} compact />
+          {cb.status === 'ok' ? null : <LineIcon name={cb.status} size={15} color={paceColor(cb.status, c)} strokeWidth={2.4} />}
+          <T variant="number" style={cb.status === 'ok' ? undefined : { color: paceColor(cb.status, c) }}>
+            {words}
+          </T>
         </View>
-        <T variant="caption" tone={cb.left < 0 ? 'negative' : 'secondary'}>
-          {words}
-          {cb.carried !== 0 ? ` · ${cb.carried > 0 ? '+' : ''}${formatCompact(cb.carried)} carried` : ''}
-        </T>
         <PaceBar spent={cb.spent} upcoming={cb.upcoming} available={cb.available} progress={progress > 0 && progress < 1 ? progress : null} status={cb.status} />
+        {cb.carried !== 0 ? (
+          <T variant="caption" tone="secondary">{`${cb.carried > 0 ? '+' : ''}${formatCompact(cb.carried)} carried over`}</T>
+        ) : null}
       </View>
     </Pressable>
   );
@@ -388,23 +365,21 @@ function CategoryRow({
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  body: { gap: Spacing.three },
+  body: { gap: Spacing.four },
   stepper: { flexDirection: 'row', gap: Spacing.two },
-  stepBtn: { width: 44, height: 44, borderRadius: Radius.md, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
-  hero: { padding: 20 },
-  heroRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three, flexWrap: 'wrap' },
-  heroSide: { flex: 1, minWidth: 150, gap: Spacing.one },
-  heroDays: { fontSize: 17, lineHeight: 22, fontWeight: '700' },
-  big: { fontSize: 28, lineHeight: 34, fontWeight: '800' },
-  group: { gap: Spacing.two },
+  hero: { gap: 2 },
+  heroBar: { marginTop: Spacing.two, marginBottom: Spacing.one, marginHorizontal: 0 },
+  catTop: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 4 },
+  catName: { flex: 1, fontWeight: '500' },
+  group: { gap: Spacing.one },
   groupHead: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, minHeight: 44 },
   rowCenter: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   link: { minHeight: 44, justifyContent: 'center' },
-  ltp: { fontSize: 22, lineHeight: 28, fontWeight: '800' },
+  ltp: { fontSize: 22, lineHeight: 28, fontWeight: '500' },
   legend: { flexDirection: 'row', flexWrap: 'wrap', columnGap: Spacing.three, rowGap: Spacing.one },
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   swatch: { width: 12, height: 12, borderRadius: 3 },
-  catRow: { flexDirection: 'row', gap: Spacing.three, paddingVertical: Spacing.two, alignItems: 'flex-start' },
+  catRow: { flexDirection: 'row', gap: Spacing.three, paddingVertical: 10, alignItems: 'flex-start' },
   addChips: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
-  addChip: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, minHeight: 44, paddingLeft: 6, paddingRight: 12, borderRadius: Radius.pill, borderWidth: 1 },
+  addChip: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, minHeight: 44, paddingHorizontal: 14, borderRadius: Radius.pill, borderWidth: 1 },
 });

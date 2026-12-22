@@ -2,12 +2,12 @@ import { type ReactNode } from 'react';
 import { StyleSheet } from 'react-native';
 
 import { Spacing } from '@/constants/theme';
-import { Glass } from './internal';
+import { Panel } from './internal';
 import { T } from './text';
 
 export function EmptyState({ title, message, action }: { title: string; message: string; action?: ReactNode }) {
   return (
-    <Glass style={styles.empty}>
+    <Panel style={styles.empty}>
       <T variant="heading" style={{ textAlign: 'center' }}>
         {title}
       </T>
@@ -15,7 +15,7 @@ export function EmptyState({ title, message, action }: { title: string; message:
         {message}
       </T>
       {action}
-    </Glass>
+    </Panel>
   );
 }
 

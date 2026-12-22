@@ -6,11 +6,11 @@ import TransferScreen from '@/app/transfer';
 import { defaultSettings } from '@/data/defaults';
 import { card } from '@/engine/test-fixtures';
 import { buildTransfer } from '@/features/accounts/transfer';
-import { QuickAddButton } from '@/features/quickadd/QuickAddButton';
 import { today } from '@/lib/dates';
 import type { Account } from '@/types';
 
 import { resetRouterMock, router } from '../../../test-support/expo-router-mock';
+import { QuickAddButton } from '../../../test-support/quick-add';
 import { renderWithRepo } from '../../../test-support/render';
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports

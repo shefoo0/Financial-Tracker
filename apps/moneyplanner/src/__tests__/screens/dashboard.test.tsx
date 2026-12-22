@@ -3,6 +3,9 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react-nativ
 import DashboardScreen from '@/app/(tabs)/index';
 import { DEFAULT_CATEGORIES, defaultSettings } from '@/data/defaults';
 
+import { defaultHomeLayout } from '@/features/home/layout';
+import { QuickAddHost } from '@/features/quickadd/QuickAdd';
+
 import { renderWithRepo, recurring, transaction } from '../../../test-support/render';
 import { params, resetRouterMock, router } from '../../../test-support/expo-router-mock';
 import { addDays, addMonthKey, formatMonth, monthKey, today } from '@/lib/dates';
@@ -13,6 +16,8 @@ jest.mock('@/global.css', () => ({}));
 
 beforeEach(resetRouterMock);
 
+/** Home with the cards that start hidden (the tiles and this month) shown. */
+const withMonth = { homeLayout: defaultHomeLayout().map((e) => ({ ...e, visible: true })) };
 const settings = { ...defaultSettings(), onboarded: true, startingBalance: 650000, buffer: 200000 };
 
 describe('Dashboard', () => {
@@ -27,14 +32,14 @@ describe('Dashboard', () => {
 
   it('shows hand-checked figures for a small plan: salary 18,000, rent 9,500', async () => {
     await renderWithRepo(<DashboardScreen />, {
-      settings,
+      settings: { ...settings, ...withMonth },
       recurring: [
         recurring({ id: 's', name: 'Salary', kind: 'income', amount: 1800000, categoryId: 'salary', schedule: { type: 'monthly', day: 25 } }),
         recurring({ id: 'r', name: 'Rent', kind: 'cost', amount: 950000, categoryId: 'housing', schedule: { type: 'monthly', day: 5 } }),
       ],
     });
     expect(await screen.findByTestId('dashboard-forecast')).toBeTruthy();
-    expect(screen.getByText('BALANCE TODAY')).toBeTruthy();
+    expect(screen.getByText('Balance today')).toBeTruthy();
     expect(screen.getByLabelText('Balance today: AED 6,500.00')).toBeTruthy();
     // This month: income 18,000, spend 9,500, free 8,500, spent 9,500/18,000 = 52.8%.
     const month = within(screen.getByTestId('dashboard-month-card'));
@@ -73,14 +78,15 @@ describe('Dashboard', () => {
       transactions: [transaction({ id: 't', description: 'Carrefour', kind: 'cost', categoryId: 'groceries', amount: 30000, date: today() })],
     });
     expect(await screen.findByTestId('home-budget-card')).toBeTruthy();
-    expect(screen.getByTestId('home-budget-cat-groceries').props.accessibilityLabel).toMatch(/^Groceries: AED 900\.00 left\./);
-    await fireEvent.press(screen.getByTestId('home-budget-open'));
+    expect(screen.getByText('AED 900 left')).toBeTruthy();
+    expect(screen.getByTestId('home-budget-card').props.accessibilityLabel).toMatch(/^Budget: AED 900\.00 left of AED 1,200\.00, 25% used\./);
+    await fireEvent.press(screen.getByTestId('home-budget-card'));
     expect(router.navigate).toHaveBeenCalledWith('/budget');
   });
 
   it('opens quick add from the widget link (?quickAdd=1) and then forgets the request', async () => {
     params.current = { quickAdd: '1' };
-    await renderWithRepo(<DashboardScreen />, {
+    await renderWithRepo(<QuickAddHost><DashboardScreen /></QuickAddHost>, {
       settings,
       recurring: [recurring({ id: 's', name: 'Salary', kind: 'income', amount: 1800000, categoryId: 'salary', schedule: { type: 'monthly', day: 25 } })],
     });
@@ -101,7 +107,7 @@ describe('Dashboard', () => {
 
   it('changes the month with the stepper', async () => {
     await renderWithRepo(<DashboardScreen />, {
-      settings,
+      settings: { ...settings, ...withMonth },
       recurring: [recurring({ id: 'r', name: 'Rent', kind: 'cost', amount: 950000 })],
     });
     const card = await screen.findByTestId('dashboard-month-card');
@@ -146,8 +152,8 @@ describe('Dashboard', () => {
       expect(upcoming().queryByText('Unplanned')).toBeNull();
       expect(upcoming().queryByText('Past planned')).toBeNull();
       expect(upcoming().queryByText('Far planned')).toBeNull();
-      expect(upcoming().getByText('+AED 2,000.00')).toBeTruthy();
-      expect(upcoming().getByText('-AED 500.00')).toBeTruthy();
+      expect(upcoming().getByText('+2,000')).toBeTruthy();
+      expect(upcoming().getByText('500')).toBeTruthy();
       await fireEvent.press(screen.getByTestId('dashboard-upcoming-2'));
       expect(router.push).toHaveBeenCalledWith('/transaction/p1');
       await fireEvent.press(screen.getByTestId('dashboard-upcoming-0'));
@@ -180,7 +186,7 @@ describe('Dashboard', () => {
 
   it('shows compact tile values with the full amount as the accessibility label', async () => {
     await renderWithRepo(<DashboardScreen />, {
-      settings,
+      settings: { ...settings, ...withMonth },
       transactions: [
         transaction({ id: 'big', description: 'Sale', kind: 'income', amount: 125_000_050, date: today() }),
         transaction({ id: 'c', description: 'Rent', kind: 'cost', amount: 150_000_000 + 25, date: today() }),
@@ -206,7 +212,8 @@ describe('Dashboard', () => {
       expect(await screen.findByTestId('payday-card')).toBeTruthy();
       expect(screen.getByTestId('payday-safe').props.accessibilityLabel).toContain('AED 4,400.00');
       await fireEvent.press(screen.getByTestId('payday-toggle'));
-      expect(screen.getByTestId('payday-details')).toBeTruthy();
+      expect(await screen.findByTestId('payday-details')).toBeTruthy();
+      await fireEvent(screen.getByTestId('payday-sheet'), 'requestClose');
       await fireEvent.press(screen.getByTestId('upcoming-paid-0'));
       await waitFor(() => expect(screen.queryByTestId('dashboard-upcoming-0')).toBeNull());
       expect(screen.getByTestId('undo-bar')).toBeTruthy();

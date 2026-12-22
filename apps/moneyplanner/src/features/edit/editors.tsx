@@ -8,7 +8,7 @@ import { Spacing } from '@/constants/theme';
 import { useData } from '@/data/DataProvider';
 import { useSettingSetter } from '@/data/useSettingSetter';
 import { CHART_RANGES } from '@/data/settingsSchema';
-import { ChartStyleSetting } from '@/features/settings/ChartStyleSetting';
+import { LookSetting } from '@/features/settings/LookSetting';
 import { PAYDAY_OPTIONS, choiceToPayday, paydayForSettings, paydayToChoice, signedBalance, validateCurrency } from '@/features/settings/helpers';
 import { formatDate, today } from '@/lib/dates';
 import { formatMoney } from '@/lib/money';
@@ -141,9 +141,9 @@ export function ChartRangeEditor({ settings }: { settings: Settings }) {
   );
 }
 
-export function CardStyleEditor({ settings }: { settings: Settings }) {
+export function LookEditor({ settings, onLocked }: { settings: Settings; onLocked?: () => void }) {
   const { set } = useSettingSetter();
-  return <ChartStyleSetting value={settings.chartStyle} onChange={(chartStyle) => set({ chartStyle })} />;
+  return <LookSetting value={settings.look} onChange={(look) => set({ look })} onLocked={onLocked} />;
 }
 
 export function SpendingPeriodEditor({ settings }: { settings: Settings }) {

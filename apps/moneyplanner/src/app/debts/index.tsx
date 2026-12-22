@@ -3,7 +3,7 @@ import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { Button, Card, EmptyState, HeroCard, Pill, Screen, ScreenHeader, T } from '@/components/ui';
+import { Button, Card, EmptyState, Pill, Screen, ScreenHeader, T } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { debtStats } from '@/engine';
 import { TYPE_GLYPH } from '@/features/debts/form';
@@ -11,6 +11,7 @@ import { pctText, progressOf, ratioLevel, sortDebts } from '@/features/debts/hel
 import { DebtGroup, DebtRow, type DebtStat } from '@/features/debts/Parts';
 import { useDebtData } from '@/features/debts/useDebtData';
 import { useToday } from '@/features/dashboard/useToday';
+import { useTheme } from '@/hooks/use-theme';
 import { formatDate } from '@/lib/dates';
 import { formatMoney } from '@/lib/money';
 import type { Debt, DebtType } from '@/types';
@@ -26,14 +27,14 @@ const openDebt = (id: string) => router.push({ pathname: '/debts/[id]', params: 
 
 export default function DebtsScreen() {
   const { data, error, reload } = useDebtData();
+  const c = useTheme();
   const now = useToday();
   const [showPaidOff, setShowPaidOff] = useState(false);
   const stats = useMemo(() => (data ? debtStats(data.input, now) : null), [data, now]);
 
   if (!data || !stats) {
     return (
-      <Screen testID="debts-screen">
-        <ScreenHeader title="Debts" />
+      <Screen testID="debts-screen" hero={<ScreenHeader onField title="Debts" />}>
         {error ? (
           <EmptyState title="Couldn't load your debts" message="Nothing has been lost. Try again." action={<Button label="Try again" onPress={reload} testID="debts-retry" />} />
         ) : (
@@ -62,8 +63,7 @@ export default function DebtsScreen() {
 
   if (active.length === 0 && paidOff.length === 0) {
     return (
-      <Screen testID="debts-screen">
-        <ScreenHeader title="Debts" />
+      <Screen testID="debts-screen" hero={<ScreenHeader onField title="Debts" />}>
         <EmptyState
           title="Track what you owe"
           message="Add loans, credit cards and instalment plans (such as 0% card plans or buy-now-pay-later). Their payments go into your forecast, and this screen shows the total remaining, how much of your income goes to debt payments, and the date everything is paid off."
@@ -74,35 +74,39 @@ export default function DebtsScreen() {
   }
 
   let index = 0;
-  return (
-    <Screen testID="debts-screen">
-      <ScreenHeader title="Debts" />
-      <HeroCard testID="debts-hero" accessibilityLabel={`Total remaining ${money(stats.totalRemaining)}. Monthly debt payments ${money(stats.monthlyDebtPayments)}.`}>
-        <T variant="label" tone="onHero">
+  const hero = (
+    <View style={{ gap: Spacing.one }}>
+      <ScreenHeader onField title="Debts" />
+      <View accessible testID="debts-hero" accessibilityLabel={`Total remaining ${money(stats.totalRemaining)}. Monthly debt payments ${money(stats.monthlyDebtPayments)}.`}>
+        <T variant="label" style={{ color: c.fieldSub }}>
           Total remaining
         </T>
-        <T variant="title" tone="onHero" testID="debts-total" numberOfLines={1}>
+        <T variant="title" style={{ color: c.fieldInk }} testID="debts-total" numberOfLines={1}>
           {money(stats.totalRemaining)}
         </T>
         <View style={styles.heroStats}>
           <View style={{ flex: 1 }}>
-            <T variant="caption" tone="onHero">
+            <T variant="caption" style={{ color: c.fieldSub }}>
               Monthly payments
             </T>
-            <T variant="number" tone="onHero" testID="debts-monthly">
+            <T variant="number" style={{ color: c.fieldInk }} testID="debts-monthly">
               {money(stats.monthlyDebtPayments)}
             </T>
           </View>
           <View style={{ flex: 1 }}>
-            <T variant="caption" tone="onHero">
+            <T variant="caption" style={{ color: c.fieldSub }}>
               Debt-free date
             </T>
-            <T variant="number" tone="onHero" testID="debts-free-date">
+            <T variant="number" style={{ color: c.fieldInk }} testID="debts-free-date">
               {stats.debtFreeDate ? `${formatDate(stats.debtFreeDate)}${stats.perDebt.some((p) => (p as { interestEstimated?: boolean }).interestEstimated) ? ' (estimated)' : ''}` : 'Not known yet'}
             </T>
           </View>
         </View>
-      </HeroCard>
+      </View>
+    </View>
+  );
+  return (
+    <Screen testID="debts-screen" hero={hero}>
 
       <Card testID="debts-ratio">
         {stats.debtToIncomePct != null ? (

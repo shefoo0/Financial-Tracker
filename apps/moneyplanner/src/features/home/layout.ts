@@ -2,9 +2,12 @@
 // No React here: the settings schema imports it to validate a stored layout.
 import type { HomeLayoutEntry } from '@/types';
 
-/** The cards that are always on the list, in the default Home order (the year table and month-end list start hidden). */
-export const FIXED_CARD_IDS = ['balance', 'payday', 'budget', 'tiles', 'alerts', 'upcoming', 'reports', 'month', 'categories', 'endOfMonth', 'year', 'backup'] as const;
-const HIDDEN_BY_DEFAULT: readonly string[] = ['endOfMonth', 'year'];
+/**
+ * The cards that are always on the list, in the default Home order. Safe to spend is the top of the screen, not a
+ * card. What the Month tab shows too (the tiles, this month) and the two tables start hidden: Edit Home adds them.
+ */
+export const FIXED_CARD_IDS = ['alerts', 'upcoming', 'budget', 'balance', 'categories', 'reports', 'backup', 'tiles', 'month', 'endOfMonth', 'year'] as const;
+const HIDDEN_BY_DEFAULT: readonly string[] = ['tiles', 'month', 'endOfMonth', 'year'];
 
 /** Card id of an added chart: `chart:` plus the chart's id in the registry (charts are not on the list until added). */
 export const CHART_CARD_PREFIX = 'chart:';

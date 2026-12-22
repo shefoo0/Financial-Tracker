@@ -31,12 +31,11 @@ describe('Budget tab', () => {
   it('starts with a setup card when nothing has a budget', async () => {
     await renderWithRepo(<BudgetScreen />, { settings });
     expect(await screen.findByText('Give every dirham a job')).toBeTruthy();
-    expect(screen.getByText('Your monthly plan')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('budget-setup-start'));
     expect(router.push).toHaveBeenCalledWith('/budget-setup');
   });
 
-  it('shows what is left in the ring and on every category, with Left to plan from the salary', async () => {
+  it('shows what is left at the top and on every category, with Left to plan from the salary', async () => {
     await renderWithRepo(<BudgetScreen />, {
       settings,
       categories: withLimit,
@@ -44,7 +43,7 @@ describe('Budget tab', () => {
       transactions: [transaction({ id: 't', description: 'Carrefour', kind: 'cost', categoryId: 'groceries', amount: 5000, date: today() })],
     });
     expect(await screen.findByTestId('budget-hero')).toBeTruthy();
-    expect(screen.getByTestId('budget-left').props.children).toBe('1,150');
+    expect(screen.getByTestId('budget-left')).toHaveTextContent(/1,150/);
     expect(label('budget-cat-groceries')).toMatch(/^Groceries: AED 1,150\.00 left of AED 1,200\.00, spent AED 50\.00\./);
     expect(label('budget-group-toggle-everyday')).toBe('Everyday: AED 1,150.00 left of AED 1,200.00');
     expect(screen.getByTestId('budget-left-to-plan')).toBeTruthy();
@@ -75,7 +74,10 @@ describe('Budget tab', () => {
     await fireEvent.press(await screen.findByTestId('budget-cat-groceries'));
     expect(screen.getByTestId('budget-sheet-history')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('budget-sheet-rollover-pro'));
+    // The sheet closes first: it would cover the Pro screen.
     expect(router.push).toHaveBeenCalledWith('/pro');
+    await waitFor(() => expect(screen.queryByTestId('budget-sheet-amount')).toBeNull());
+    await fireEvent.press(screen.getByTestId('budget-cat-groceries'));
     await fireEvent.changeText(screen.getByTestId('budget-sheet-amount'), '900');
     await fireEvent.press(screen.getByTestId('budget-sheet-save'));
     await waitFor(async () => expect(await repo.listBudgets()).toEqual([{ categoryId: 'groceries', periodStart: periodStart(), amount: 90000 }]));

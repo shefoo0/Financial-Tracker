@@ -22,8 +22,7 @@ const settings = { ...defaultSettings(), onboarded: true };
 describe('Month tab', () => {
   it('shows the empty state when nothing falls in the month', async () => {
     await renderWithRepo(<MonthScreen />, { settings });
-    expect(await screen.findByText('Nothing in this month')).toBeTruthy();
-    expect(screen.getByText('No income')).toBeTruthy();
+    expect(await screen.findByText('Nothing in this month yet.')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('month-add-item'));
     expect(router.push).toHaveBeenCalledWith(`/transaction/new?date=${today()}`);
   });
@@ -40,15 +39,15 @@ describe('Month tab', () => {
     expect(await screen.findByText('Salary')).toBeTruthy();
     expect(screen.getByText('Rent')).toBeTruthy();
     expect(screen.getByText('Taxi')).toBeTruthy();
-    expect(screen.queryByText('Nothing in this month')).toBeNull();
+    expect(screen.queryByText('Nothing in this month yet.')).toBeNull();
     const summary = within(screen.getByTestId('month-summary'));
     // income 18,000; recurring costs 9,500; one-time 50; spend 9,550; free 8,450; 53.1%
     expect(summary.getByLabelText('Total income: AED 18,000.00')).toBeTruthy();
     expect(summary.getByText('AED 9,500.00')).toBeTruthy();
     expect(summary.getByText('AED 50.00')).toBeTruthy();
-    expect(summary.getByLabelText('Total spend: AED 9,550.00')).toBeTruthy();
+    expect(summary.getByLabelText('Total spend: AED 9,550.00 (53.1%)')).toBeTruthy();
     expect(summary.getByLabelText('Free money: AED 8,450.00')).toBeTruthy();
-    expect(summary.getByText('53.1%')).toBeTruthy();
+    expect(summary.getByText('AED 9,550.00 (53.1%)')).toBeTruthy();
     expect(screen.getByTestId('month-item-0')).toBeTruthy();
     expect(screen.getByTestId('month-item-2')).toBeTruthy();
   });
@@ -57,12 +56,11 @@ describe('Month tab', () => {
     await renderWithRepo(<MonthScreen />, { settings: { ...settings, startingBalance: 100000, startingBalanceDate: '2020-01-01' } });
     expect((await screen.findByTestId('month-opening')).props.accessibilityLabel).toBe('Opening balance: AED 1,000.00');
     expect(screen.getByTestId('month-closing').props.accessibilityLabel).toBe('Closing balance, projected: AED 1,000.00');
-    expect(screen.getByText('Closing AED 1,000.00 (projected)')).toBeTruthy();
   });
 
   it('shows no Limits card when no category has a limit', async () => {
     await renderWithRepo(<MonthScreen />, { settings });
-    await screen.findByText('Nothing in this month');
+    await screen.findByText('Nothing in this month yet.');
     expect(screen.queryByTestId('month-limits')).toBeNull();
   });
 
@@ -100,11 +98,40 @@ describe('Month tab', () => {
 
   it('moves between months and back with Today', async () => {
     await renderWithRepo(<MonthScreen />, { settings });
-    await screen.findByText('Nothing in this month');
-    expect(screen.getByTestId('month-today').props.accessibilityState.disabled).toBe(true);
+    await screen.findByText('Nothing in this month yet.');
+    expect(screen.queryByTestId('month-today')).toBeNull();
     await fireEvent.press(screen.getByTestId('month-next'));
-    await waitFor(() => expect(screen.getByTestId('month-today').props.accessibilityState.disabled).toBe(false));
+    await waitFor(() => expect(screen.getByTestId('month-today')).toBeTruthy());
     await fireEvent.press(screen.getByTestId('month-today'));
-    await waitFor(() => expect(screen.getByTestId('month-today').props.accessibilityState.disabled).toBe(true));
+    await waitFor(() => expect(screen.queryByTestId('month-today')).toBeNull());
+  });
+
+  it('shows only the day picked in the calendar, and all days again', async () => {
+    const other = Number(today().slice(8)) === 5 ? 6 : 5;
+    await renderWithRepo(<MonthScreen />, {
+      settings,
+      recurring: [recurring({ id: 'r', name: 'Rent', kind: 'cost', amount: 950000, schedule: { type: 'monthly', day: other } })],
+      transactions: [transaction({ id: 't', description: 'Taxi', kind: 'cost', amount: 5000, date: today() })],
+    });
+    expect(await screen.findByText('Rent')).toBeTruthy();
+    const day = screen.getByTestId(`month-day-${Number(today().slice(8))}`);
+    expect(day.props.accessibilityLabel).toMatch(/, today, has items$/);
+    await fireEvent.press(day);
+    expect(screen.getByText('Taxi')).toBeTruthy();
+    expect(screen.queryByText('Rent')).toBeNull();
+    await fireEvent.press(screen.getByTestId('month-show-all'));
+    expect(screen.getByText('Rent')).toBeTruthy();
+  });
+
+  it('marks payday: the day the biggest income arrives', async () => {
+    await renderWithRepo(<MonthScreen />, {
+      settings,
+      recurring: [
+        recurring({ id: 's', name: 'Salary', kind: 'income', amount: 1800000, schedule: { type: 'monthly', day: 25 } }),
+        recurring({ id: 'x', name: 'Side job', kind: 'income', amount: 100000, schedule: { type: 'monthly', day: 10 } }),
+      ],
+    });
+    expect((await screen.findByTestId('month-day-25')).props.accessibilityLabel).toMatch(/payday/);
+    expect(screen.getByTestId('month-day-10').props.accessibilityLabel).not.toMatch(/payday/);
   });
 });

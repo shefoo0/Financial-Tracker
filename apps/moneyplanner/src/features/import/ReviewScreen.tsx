@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { Pressable, SectionList, StyleSheet, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { AuroraBackground, Button, Card, DateField, EmptyState, Pill, Screen, ScreenHeader, Sheet, T } from '@/components/ui';
+import { Button, Card, DateField, EmptyState, Pill, Screen, ScreenHeader, Sheet, T } from '@/components/ui';
 import { MaxContentWidth, Radius, Spacing } from '@/constants/theme';
 import { useRepoMutation, useRepoQuery } from '@/data/DataProvider';
 import { useTheme } from '@/hooks/use-theme';
@@ -92,7 +92,7 @@ function RowView({
   const money = `${row.kind === 'income' ? '+' : '-'}${formatMoney(row.amount, currency)}`;
   const moneyWords = `${row.kind === 'income' ? 'Income' : 'Spending'} ${formatMoney(row.amount, currency)}`;
   return (
-    <View testID={`review-row-${i}`} style={[styles.row, { borderBottomColor: c.border, backgroundColor: c.glass }, !row.selected && { opacity: 0.6 }]}>
+    <View testID={`review-row-${i}`} style={[styles.row, { borderBottomColor: c.border, backgroundColor: c.soft }, !row.selected && { opacity: 0.6 }]}>
       <View style={styles.rowTop}>
         <Pressable
           onPress={onToggle}
@@ -407,7 +407,6 @@ function ReviewBody({ session, data }: { session: ImportSession; data: ReviewDat
   return (
     <View style={{ flex: 1 }}>
       <View style={{ flex: 1 }}>
-        <AuroraBackground />
         <SafeAreaView style={{ flex: 1 }} edges={['top', 'left', 'right']} testID="review-screen">
           <SectionList
             sections={groups.map((g) => ({ date: g.date, data: g.rows }))}

@@ -1,10 +1,10 @@
-// The budget's shared pictures (research/budgeting-plan.md section 6, design/budget/): the ring with a today tick,
-// the pace bar (tick for today, overspend striped so it reads without colour), the pace chip, the Left to plan
+// The budget's shared pictures (research/budgeting-plan.md section 6, design/budget/):
+// the pace bar (gold tick for today, overspend striped so it reads without colour), the pace chip, the Left to plan
 // stacked bar, and line icons for categories. All decorative parts are hidden from screen readers; the caller gives
 // the row one label that says the same in words.
 import { useEffect, useId, useState } from 'react';
 import { Animated, Easing, StyleSheet, View } from 'react-native';
-import Svg, { Circle, Defs, Line, Path, Pattern, Rect } from 'react-native-svg';
+import Svg, { Defs, Path, Pattern, Rect } from 'react-native-svg';
 
 import { T, useReduceMotion } from '@/components/ui';
 import { hiddenFromA11y, withAlpha } from '@/components/ui/internal';
@@ -15,10 +15,8 @@ import { useTheme } from '@/hooks/use-theme';
 
 // ---- Motion (UX polish U1) ----
 
-const AnimatedCircle = Animated.createAnimatedComponent(Circle);
-
 /**
- * 0 → `to` over ~0.6 s when shown and each time `to` changes (from where it was), so rings and bars fill in instead of
+ * 0 → `to` over ~0.6 s when shown and each time `to` changes (from where it was), so bars fill in instead of
  * jumping. With reduced motion it is simply `to`.
  */
 export function useGrow(to: number): Animated.Value {
@@ -65,6 +63,13 @@ const PATHS = {
   key: 'M14.5 4a5.5 5.5 0 1 1-4.3 8.9L3.5 19.6V21H6v-2h2v-2h2l1.6-1.6A5.5 5.5 0 0 1 14.5 4zM16 8h.01',
   moon: 'M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z',
   plus: 'M12 5v14M5 12h14',
+  tabHome: 'M4 11l8-7 8 7v9h-5v-6H9v6H4z',
+  tabMonth: 'M4 6h16v14H4zM4 11h16M8 3v4M16 3v4',
+  tabBudget: 'M4 7h16M4 12h10M4 17h13',
+  tabPlan: 'M17 3l3 3-3 3M20 6H8a4 4 0 0 0-4 4M7 21l-3-3 3-3M4 18h12a4 4 0 0 0 4-4',
+  bell: 'M6 17V11a6 6 0 0 1 12 0v6l1.5 2h-15zM10 21.5h4',
+  bellOff: 'M8 5.5A6 6 0 0 1 18 11v4M6 9v8l-1.5 2H17M10 21.5h4M4 3l16 18',
+  pencil: 'M4 20l1-4.5L16 4.5l3.5 3.5L8.5 19z',
 } as const;
 export type IconName = keyof typeof PATHS;
 
@@ -154,68 +159,7 @@ export function PaceChip({ status, compact = false, testID }: { status: PaceStat
 }
 
 /**
- * The ring: the arc is what is used (spent and known costs), the tick is today. An arc behind the tick is on track.
- * Over budget fills the ring in the negative colour.
- */
-export function ProgressRing({
-  used,
-  available,
-  progress,
-  status,
-  size = 140,
-  stroke = 12,
-  children,
-}: {
-  used: number;
-  available: number;
-  /** Share of the period passed (0..1), or null for no tick. */
-  progress: number | null;
-  status: PaceStatus;
-  size?: number;
-  stroke?: number;
-  children?: React.ReactNode;
-}) {
-  const c = useTheme();
-  const r = (size - stroke) / 2;
-  const circ = 2 * Math.PI * r;
-  const share = available > 0 ? Math.max(0, Math.min(1, used / available)) : used > 0 ? 1 : 0;
-  const grow = useGrow(share);
-  const col = paceColor(status, c);
-  const mid = size / 2;
-  // Tick across the ring at the angle of today (0 = top, clockwise).
-  const angle = (progress ?? 0) * 2 * Math.PI - Math.PI / 2;
-  const tick = (d: number) => ({ x: mid + Math.cos(angle) * d, y: mid + Math.sin(angle) * d });
-  const a = tick(r - stroke * 0.9);
-  const b = tick(r + stroke * 0.9);
-  return (
-    <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
-      <Svg width={size} height={size} style={StyleSheet.absoluteFill} {...hiddenFromA11y}>
-        <Circle cx={mid} cy={mid} r={r} stroke={c.backgroundSelected} strokeWidth={stroke} fill="none" />
-        {share > 0 && (
-          <AnimatedCircle
-            cx={mid}
-            cy={mid}
-            r={r}
-            stroke={col}
-            strokeWidth={stroke}
-            fill="none"
-            strokeLinecap="round"
-            strokeDasharray={`${circ} ${circ}`}
-            strokeDashoffset={grow.interpolate({ inputRange: [0, 1], outputRange: [circ, 0] })}
-            transform={`rotate(-90 ${mid} ${mid})`}
-          />
-        )}
-        {progress != null && progress > 0 && progress < 1 && (
-          <Line x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke={c.text} strokeWidth={3} strokeLinecap="round" />
-        )}
-      </Svg>
-      {children}
-    </View>
-  );
-}
-
-/**
- * A category's bar. Solid is spent, lighter is known costs still to come, the tick is today. When the costs pass
+ * A category's bar. Solid is spent, lighter is known costs still to come, the gold tick is today. When the costs pass
  * the budget, the bar's end is the total and the part over the budget is striped.
  */
 export function PaceBar({
@@ -225,6 +169,7 @@ export function PaceBar({
   progress,
   status,
   height = 8,
+  onField = false,
 }: {
   spent: number;
   upcoming: number;
@@ -232,6 +177,8 @@ export function PaceBar({
   progress: number | null;
   status: PaceStatus;
   height?: number;
+  /** Drawn on the coloured top of a screen. */
+  onField?: boolean;
 }) {
   const c = useTheme();
   const id = 'st' + useId().replace(/[^a-zA-Z0-9]/g, '');
@@ -240,13 +187,14 @@ export function PaceBar({
   const inBudget = Math.min(used, Math.max(available, 0));
   const spentIn = Math.min(Math.max(spent, 0), inBudget);
   const over = used - inBudget;
-  const col = paceColor(status, c);
+  const col = onField ? c.fieldLine : paceColor(status, c);
+  const stripe = onField ? c.fieldOver : c.negative;
   const pct = (v: number) => (v / scale) * 100;
   const tickAt = progress == null || available <= 0 ? null : pct(available * progress);
   const grow = useGrow(1);
   return (
     <View style={{ height: height + 8, justifyContent: 'center' }} {...hiddenFromA11y}>
-      <View style={[styles.track, { height, backgroundColor: c.backgroundSelected }]}>
+      <View style={[styles.track, { height, backgroundColor: onField ? c.fieldFill : c.backgroundSelected }]}>
         <Animated.View style={[styles.fill, { transform: [{ scaleX: grow }] }]}>
           <View style={{ width: `${pct(spentIn)}%`, backgroundColor: col }} />
           <View style={{ width: `${pct(inBudget - spentIn)}%`, backgroundColor: withAlpha(col, 0.4) }} />
@@ -255,8 +203,8 @@ export function PaceBar({
               <Svg width="100%" height={height}>
                 <Defs>
                   <Pattern id={id} width={6} height={6} patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-                    <Rect width={6} height={6} fill={withAlpha(c.negative, 0.35)} />
-                    <Rect width={3} height={6} fill={c.negative} />
+                    <Rect width={6} height={6} fill={withAlpha(stripe, 0.35)} />
+                    <Rect width={3} height={6} fill={stripe} />
                   </Pattern>
                 </Defs>
                 <Rect width="100%" height={height} fill={`url(#${id})`} />
@@ -266,7 +214,7 @@ export function PaceBar({
         </Animated.View>
       </View>
       {tickAt != null && progress! > 0 && progress! < 1 && (
-        <View style={[styles.tick, { left: `${tickAt}%`, height: height + 8, backgroundColor: c.text }]} />
+        <View style={[styles.tick, { left: `${tickAt}%`, height: height + 8, backgroundColor: c.gold }]} />
       )}
     </View>
   );
@@ -285,7 +233,7 @@ export interface StackPart {
 export function usePlanColors() {
   const c = useTheme();
   const dark = useColorScheme() === 'dark';
-  return { bills: dark ? '#8C98B8' : '#5E6B85', budgets: c.accent, goals: dark ? '#6EA8FF' : '#1E4FA8', free: c.backgroundSelected };
+  return { bills: dark ? '#8C98B8' : '#5E6B85', budgets: c.accent, goals: dark ? '#6EA8FF' : '#1E4FA8', free: c.gold };
 }
 
 /** One bar split into parts, with a thin gap between them. */
@@ -305,5 +253,5 @@ const styles = StyleSheet.create({
   track: { flexDirection: 'row', borderRadius: Radius.pill, overflow: 'hidden' },
   // Grows from the left edge (UX polish U1).
   fill: { flex: 1, flexDirection: 'row', transformOrigin: 'left' },
-  tick: { position: 'absolute', width: 3, marginLeft: -1.5, borderRadius: 2, top: 0 },
+  tick: { position: 'absolute', width: 4, marginLeft: -2, borderRadius: 2, top: 0 },
 });

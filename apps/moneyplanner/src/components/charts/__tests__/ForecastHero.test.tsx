@@ -34,8 +34,8 @@ const history: HistoryDay[] = Array.from({ length: 40 }, (_, i) => {
   return { date, balance: 1000000 + (39 - i) * 2000, events: rent ? [{ date, label: 'Rent', kind: 'cost' as const, amount: 650000, source: 'recurring' as const, refId: 'r' }] : [] };
 });
 
-async function setup(h?: HistoryDay[], chartStyle?: 'plain' | 'ocean') {
-  await render(<ForecastHero fc={fc} todayStr="2026-11-30" currency="AED" buffer={200000} history={h} chartStyle={chartStyle} />);
+async function setup(h?: HistoryDay[]) {
+  await render(<ForecastHero fc={fc} todayStr="2026-11-30" currency="AED" buffer={200000} history={h} />);
   await act(async () => {
     await fireEvent(screen.getByTestId('dashboard-balance-chart'), 'layout', { nativeEvent: { layout: { width: 340, height: 200 } } });
   });
@@ -46,7 +46,7 @@ const touch = (x: number) => ({ nativeEvent: { pageX: x + 20, locationX: x } });
 describe('ForecastHero chart', () => {
   it('shows the balance today and no tooltip until touched', async () => {
     await setup();
-    expect(screen.getByText('BALANCE TODAY')).toBeTruthy();
+    expect(screen.getByText('Balance today')).toBeTruthy();
     expect(screen.queryByTestId('dashboard-balance-chart-tooltip')).toBeNull();
   });
 
@@ -61,7 +61,7 @@ describe('ForecastHero chart', () => {
     expect(tip).toHaveTextContent(/12 Dec/);
     expect(tip).toHaveTextContent(/Rent/);
     expect(tip).toHaveTextContent(/−6,500/);
-    expect(screen.getByText('12 DEC')).toBeTruthy();
+    expect(screen.getByText('12 Dec')).toBeTruthy();
     await act(async () => {
       await fireEvent(chart, 'responderMove', touch(8 + (30 / 59) * 284));
       jest.advanceTimersByTime(100);
@@ -72,7 +72,7 @@ describe('ForecastHero chart', () => {
       jest.advanceTimersByTime(100);
     });
     expect(screen.queryByTestId('dashboard-balance-chart-tooltip')).toBeNull();
-    expect(screen.getByText('BALANCE TODAY')).toBeTruthy();
+    expect(screen.getByText('Balance today')).toBeTruthy();
     jest.useRealTimers();
   });
 
@@ -154,8 +154,8 @@ describe('ForecastHero chart', () => {
     expect(screen.getByTestId('dashboard-balance-chart-tooltip')).toHaveTextContent(/Forecast/);
   });
 
-  it('works on a gradient card and switches ranges with history (1Y: month-ends)', async () => {
-    await setup(history, 'ocean');
+  it('switches ranges with history (1Y: month-ends)', async () => {
+    await setup(history);
     expect(screen.getByTestId('dashboard-balance-chart-legend')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('dashboard-balance-chart-range-1Y'));
     expect(screen.getByTestId('dashboard-balance-chart').props.accessibilityLabel).toMatch(/Actual for the last year/);

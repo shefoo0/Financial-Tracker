@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { Alert, Platform, Pressable, Text, View } from 'react-native';
 
 import { Avatar, Button, Screen, Sheet, T, TextField } from '@/components/ui';
-import { Spacing } from '@/constants/theme';
+import { FontFamily, Spacing } from '@/constants/theme';
 import { useProfiles } from '@/data/profiles/ProfileProvider';
 import type { Profile } from '@/data/profiles/types';
 import { useTheme } from '@/hooks/use-theme';
@@ -140,7 +140,7 @@ export function LockScreen({ profile, onUnlocked }: { profile: Profile; onUnlock
                   accessibilityLabel="Unlock with Face ID or fingerprint"
                   testID="lock-biometric"
                   style={{ width: 72, height: 72, alignItems: 'center', justifyContent: 'center' }}>
-                  <Text style={{ color: c.accent, fontSize: 13, fontWeight: '700', textAlign: 'center' }}>
+                  <Text style={{ color: c.accent, fontSize: 13, fontFamily: FontFamily.semibold, textAlign: 'center' }}>
                     {Platform.OS === 'ios' ? 'Face ID' : 'Finger-\nprint'}
                   </Text>
                 </Pressable>

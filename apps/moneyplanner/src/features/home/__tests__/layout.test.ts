@@ -6,10 +6,10 @@ import { cardFor, FIXED_CARDS } from '../cards';
 const ids = (l: { id: string }[]) => l.map((e) => e.id);
 
 describe('Home layout', () => {
-  it('defaults to the current Home order with the year table and end-of-month list hidden', () => {
+  it('starts with alerts, bills and budget; what the Month tab shows too and the tables are hidden', () => {
     const l = defaultHomeLayout();
-    expect(ids(l)).toEqual(['balance', 'payday', 'budget', 'tiles', 'alerts', 'upcoming', 'reports', 'month', 'categories', 'endOfMonth', 'year', 'backup']);
-    expect(l.filter((e) => !e.visible).map((e) => e.id)).toEqual(['endOfMonth', 'year']);
+    expect(ids(l)).toEqual(['alerts', 'upcoming', 'budget', 'balance', 'categories', 'reports', 'backup', 'tiles', 'month', 'endOfMonth', 'year']);
+    expect(l.filter((e) => !e.visible).map((e) => e.id)).toEqual(['tiles', 'month', 'endOfMonth', 'year']);
     expect(settingsFromStored({}).homeLayout).toEqual(l);
   });
 
@@ -19,7 +19,8 @@ describe('Home layout', () => {
       { id: 'gone-card', visible: true },
       { id: 'balance', visible: false },
       { id: 'year', visible: false },
-      { id: 'payday', visible: 'yes' },
+      { id: 'budget', visible: 'yes' },
+      { id: 'payday', visible: true }, // a card until Safe to spend became the top of Home
       null,
       'balance',
       { id: 'chart:nope', visible: true },
@@ -31,6 +32,7 @@ describe('Home layout', () => {
     ]);
     expect(ids(out).filter((i) => i === 'year')).toHaveLength(1);
     expect(ids(out)).not.toContain('gone-card');
+    expect(ids(out)).not.toContain('payday');
     expect(ids(out)).not.toContain('chart:nope');
   });
 
@@ -60,23 +62,23 @@ describe('Home layout', () => {
 
   it('moves, toggles, adds once and removes charts', () => {
     const l = defaultHomeLayout();
-    expect(ids(moveCard(l, 'payday', -1)).slice(0, 2)).toEqual(['payday', 'balance']);
-    expect(ids(moveCard(l, 'payday', 1)).slice(0, 3)).toEqual(['balance', 'budget', 'payday']);
-    expect(moveCard(l, 'balance', -1)).toBe(l);
-    expect(moveCard(l, 'backup', 1)).toBe(l);
+    expect(ids(moveCard(l, 'upcoming', -1)).slice(0, 2)).toEqual(['upcoming', 'alerts']);
+    expect(ids(moveCard(l, 'upcoming', 1)).slice(0, 3)).toEqual(['alerts', 'budget', 'upcoming']);
+    expect(moveCard(l, 'alerts', -1)).toBe(l);
+    expect(moveCard(l, 'year', 1)).toBe(l);
     expect(toggleCard(l, 'year').find((e) => e.id === 'year')?.visible).toBe(true);
     const added = addChartCard(l, 'debt-payoff');
     expect(added[added.length - 1]).toEqual({ id: 'chart:debt-payoff', visible: true });
     expect(addChartCard(added, 'debt-payoff')).toBe(added);
     expect(addChartCard(l, 'balance')).toBe(l);
     expect(removeCard(added, 'chart:debt-payoff')).toEqual(l);
-    expect(removeCard(l, 'payday')).toEqual(l); // fixed cards cannot be removed
+    expect(removeCard(l, 'budget')).toEqual(l); // fixed cards cannot be removed
   });
 
   it('has a card definition for every id, and the addable chart ids match the chart registry', () => {
     expect(FIXED_CARDS.map((c) => c.id)).toEqual([...FIXED_CARD_IDS]);
     for (const c of FIXED_CARDS) expect(c.title.length).toBeGreaterThan(0);
-    expect(FIXED_CARDS.filter((c) => c.sheet).map((c) => `${c.id}:${c.sheet}`)).toEqual(['balance:balance', 'payday:payday', 'alerts:alerts', 'upcoming:reminders', 'categories:spending']);
+    expect(FIXED_CARDS.filter((c) => c.sheet).map((c) => `${c.id}:${c.sheet}`)).toEqual(['alerts:alerts', 'upcoming:reminders', 'balance:balance', 'categories:spending']);
     for (const chart of ADDABLE_CHARTS) {
       expect(cardFor(chartCardId(chart.id))?.chartId).toBe(chart.id);
       expect(validateHomeLayout([{ id: chartCardId(chart.id), visible: true }])?.[0].id).toBe(chartCardId(chart.id));

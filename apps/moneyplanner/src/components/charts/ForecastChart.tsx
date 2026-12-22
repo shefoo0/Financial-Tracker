@@ -1,8 +1,7 @@
 import { useMemo } from 'react';
 import { View } from 'react-native';
 
-import { Spacing, type ChartStyleName } from '@/constants/theme';
-import { useCardTone } from '@/hooks/use-card-tone';
+import { Spacing } from '@/constants/theme';
 import type { HistoryDay } from '@/engine/history';
 import type { Fils, ForecastDay, ForecastMonth } from '@/types';
 import { BalanceChart, ChartLegend } from './BalanceChart';
@@ -20,7 +19,6 @@ export function ForecastChart({
   range,
   onRangeChange,
   onScrub,
-  chartStyle = 'plain',
   testID,
 }: {
   days: ForecastDay[];
@@ -32,12 +30,8 @@ export function ForecastChart({
   range: Range;
   onRangeChange: (r: Range) => void;
   onScrub?: (p: SeriesPoint | null) => void;
-  /** Card style: 'plain' (solid white / near-black, theme colours) or a gradient (white ink). */
-  chartStyle?: ChartStyleName;
   testID?: string;
 }) {
-  const tone = useCardTone(chartStyle);
-  const { plain, lines: lineColors } = tone;
   const points = useMemo(() => balanceSeries(range, days, months, history)[0].points, [range, days, months, history]);
   const r0 = RANGES.find((r) => r.key === range);
   const spoken = r0?.spoken ?? '';
@@ -46,8 +40,6 @@ export function ForecastChart({
     <View style={{ gap: Spacing.two }}>
       <BalanceChart
         key={range}
-        variant={plain ? 'default' : 'onHero'}
-        lineColors={lineColors}
         points={points}
         buffer={buffer}
         currency={currency}
@@ -55,7 +47,7 @@ export function ForecastChart({
         onScrub={onScrub}
         testID={testID}
       />
-      {hasActual && <ChartLegend colors={lineColors} onHero={!plain} testID={testID ? `${testID}-legend` : undefined} />}
+      {hasActual && <ChartLegend testID={testID ? `${testID}-legend` : undefined} />}
       <RangeChips
         ranges={RANGES}
         value={range}
@@ -63,7 +55,6 @@ export function ForecastChart({
           onScrub?.(null);
           onRangeChange(r);
         }}
-        tone={tone}
         testID={testID}
       />
     </View>

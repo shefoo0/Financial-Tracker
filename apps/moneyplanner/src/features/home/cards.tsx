@@ -8,7 +8,6 @@ import { AlertsCard } from '@/features/alerts/AlertsCard';
 import { alertsFor } from '@/features/plan/memo';
 import { BudgetCard, hasBudget } from '@/features/budget/BudgetCard';
 import { BackupReminderCard } from '@/features/backup/BackupReminderCard';
-import { PaydayCard } from '@/features/payday/PaydayCard';
 import { ReportsCard } from '@/features/reports/ReportsCard';
 import { BalanceCard } from './BalanceCard';
 import type { HomeCtx, SheetKey } from './ctx';
@@ -33,10 +32,9 @@ export interface HomeCardDef {
 
 const FIXED: Record<(typeof FIXED_CARD_IDS)[number], Omit<HomeCardDef, 'id' | 'defaultVisible'>> = {
   balance: { title: 'Balance', description: 'Balance today and the forecast chart', component: BalanceCard, sheet: 'balance' },
-  payday: { title: 'Safe to spend', description: 'What is free until payday', component: ({ ctx }) => <PaydayCard input={ctx.input} today={ctx.model.todayStr} />, sheet: 'payday' },
   budget: {
     title: 'Budget',
-    description: 'What is left in your budget, and the categories closest to their limit',
+    description: 'What is left in your budget until payday',
     component: ({ ctx }) => <BudgetCard input={ctx.input} today={ctx.model.todayStr} />,
     sheet: null,
     hasContent: (ctx) => hasBudget(ctx.input, ctx.model.todayStr),

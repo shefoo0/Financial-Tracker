@@ -38,8 +38,8 @@ describe('Plan tab', () => {
       ],
     });
     expect(await screen.findByText('Salary')).toBeTruthy();
-    expect(screen.getByTestId('plan-total-income').props.children).toBe('Total ≈ AED 18,000.00 / month');
-    expect(screen.getByTestId('plan-total-cost').props.children).toBe('Total ≈ AED 9,800.00 / month');
+    expect(screen.getByTestId('plan-total-income').props.accessibilityLabel).toBe('In every month: AED 18,000.00');
+    expect(screen.getByTestId('plan-total-cost').props.accessibilityLabel).toBe('Bills every month: AED 9,800.00');
     await fireEvent.press(screen.getByTestId('plan-item-r'));
     expect(router.push).toHaveBeenCalledWith({ pathname: '/recurring/[id]', params: { id: 'r' } });
   });

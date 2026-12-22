@@ -62,7 +62,7 @@ describe('Recurring form', () => {
     expect(saved[0]).toMatchObject({ name: 'Rent', kind: 'cost', amount: 950000, schedule: { type: 'monthly', day: 1, everyMonths: 1 } });
     const row = await screen.findByTestId(`plan-item-${saved[0].id}`);
     expect(within(row).getByText('Rent')).toBeTruthy();
-    expect(screen.getByTestId('plan-total-cost').props.children).toBe('Total ≈ AED 9,500.00 / month');
+    expect(screen.getByTestId('plan-total-cost').props.accessibilityLabel).toBe('Bills every month: AED 9,500.00');
   });
 
   it('starts as income when opened with kind=income', async () => {

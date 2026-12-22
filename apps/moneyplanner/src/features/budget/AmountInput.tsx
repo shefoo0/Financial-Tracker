@@ -5,7 +5,7 @@ import { Platform, StyleSheet, TextInput, View } from 'react-native';
 
 import { T } from '@/components/ui';
 import { DoneBar } from '@/components/ui/KeyboardDoneBar';
-import { Radius, Spacing } from '@/constants/theme';
+import { FontFamily, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { formatAmount, parseAmount } from '@/lib/money';
 import type { Fils } from '@/types';
@@ -64,5 +64,5 @@ export function AmountInput({
 
 const styles = StyleSheet.create({
   box: { width: 136, flexShrink: 0, overflow: 'hidden', minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: Spacing.one, borderWidth: 1.5, borderRadius: Radius.sm, justifyContent: 'center', paddingHorizontal: Spacing.two },
-  input: { flex: 1, minWidth: 0, width: '100%', fontSize: 17, fontWeight: '700', textAlign: 'right', paddingVertical: Spacing.two, fontVariant: ['tabular-nums'] },
+  input: { flex: 1, minWidth: 0, width: '100%', fontSize: 17, fontFamily: FontFamily.medium, textAlign: 'right', paddingVertical: Spacing.two, fontVariant: ['tabular-nums'] },
 });

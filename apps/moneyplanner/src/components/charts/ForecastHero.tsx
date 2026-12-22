@@ -2,9 +2,7 @@ import { useState } from 'react';
 import { Pressable } from 'react-native';
 
 import { T } from '@/components/ui';
-import { useCardTone } from '@/hooks/use-card-tone';
 import type { HistoryDay } from '@/engine/history';
-import { type ChartStyleName } from '@/constants/theme';
 import { balanceLabel, shortDate } from '@/features/dashboard/helpers';
 import { formatMoney, formatMoneyTrim } from '@/lib/money';
 import type { Fils, Forecast, ISODate } from '@/types';
@@ -22,7 +20,6 @@ export function ForecastHero({
   currency,
   buffer,
   history,
-  chartStyle = 'plain',
   range: rangeProp,
   onRangeChange,
   onBalancePress,
@@ -33,7 +30,6 @@ export function ForecastHero({
   currency: string;
   buffer: Fils;
   history?: HistoryDay[];
-  chartStyle?: ChartStyleName;
   /** The chart's range (Home passes the saved setting); without it the card keeps its own. */
   range?: Range;
   /** Called when a range chip is tapped (Home saves it as the setting). */
@@ -43,7 +39,6 @@ export function ForecastHero({
   /** A visible "By account ›" link under the balance (it opens the same sheet as tapping the balance). */
   breakdownLabel?: string | null;
 }) {
-  const { ink, sub } = useCardTone(chartStyle);
   const [ownRange, setOwnRange] = useState<Range>('2M');
   const range = rangeProp ?? ownRange;
   const [scrub, setScrub] = useState<SeriesPoint | null>(null);
@@ -51,8 +46,8 @@ export function ForecastHero({
   const balance = scrub ? scrub.balance : fc.balanceAsOf;
   return (
     <>
-      <T variant="caption" style={{ color: sub, letterSpacing: 1, fontWeight: '700' }} testID="dashboard-balance-caption">
-        {label.toUpperCase()}
+      <T variant="label" tone="secondary" style={{ fontWeight: '400' }} testID="dashboard-balance-caption">
+        {label}
       </T>
       <Pressable
         onPress={onBalancePress}
@@ -62,13 +57,13 @@ export function ForecastHero({
         accessibilityHint={onBalancePress ? 'Opens the balance settings' : undefined}
         testID="dashboard-balance-value"
         style={{ minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' }}>
-        <T variant="title" maxFontSizeMultiplier={1.4} style={{ color: ink, fontSize: 36, lineHeight: 44, fontVariant: ['tabular-nums'] }}>
+        <T variant="title" maxFontSizeMultiplier={1.4} style={{ fontSize: 32, lineHeight: 40, fontVariant: ['tabular-nums'] }}>
           {formatMoneyTrim(balance, currency)}
         </T>
       </Pressable>
       {breakdownLabel && onBalancePress && !scrub ? (
         <Pressable onPress={onBalancePress} accessibilityRole="button" accessibilityHint="Shows the balance of each account and what you owe on each card" hitSlop={8} testID="dashboard-balance-breakdown" style={{ alignSelf: 'flex-start', minHeight: 32, justifyContent: 'center' }}>
-          <T variant="label" style={{ color: sub, fontWeight: '700' }}>
+          <T variant="label" tone="accent">
             {breakdownLabel}
           </T>
         </Pressable>
@@ -85,7 +80,6 @@ export function ForecastHero({
           onRangeChange?.(r);
         }}
         onScrub={setScrub}
-        chartStyle={chartStyle}
         testID="dashboard-balance-chart"
       />
     </>

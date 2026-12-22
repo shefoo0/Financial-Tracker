@@ -1,6 +1,6 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 
-import SettingsScreen from '@/app/(tabs)/settings';
+import SettingsScreen from '@/app/settings';
 import { AboutScreen } from '@/features/settings/AboutScreen';
 import { BackupsScreen } from '@/features/settings/BackupsScreen';
 import { defaultSettings } from '@/data/defaults';
@@ -11,6 +11,7 @@ import { renderWithRepo } from '../../../test-support/render';
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 jest.mock('expo-router', () => require('../../../test-support/expo-router-mock'));
 jest.mock('@/global.css', () => ({}));
+jest.mock('@/lib/pro', () => ({ usePro: () => ({ isPro: true, loading: false }), isProPreviewBuild: () => false }));
 
 beforeEach(() => {
   resetRouterMock();
@@ -24,7 +25,7 @@ describe('Settings (short list)', () => {
     await renderWithRepo(<SettingsScreen />, { settings: { ...settings, lockEnabled: true, notificationsOn: false } });
     const label = async (id: string) => (await screen.findByTestId(id)).props.accessibilityLabel as string;
     expect(await label('settings-profile')).toBe('Profile, Me');
-    expect(await label('settings-appearance-row')).toBe('Appearance, System · Plain');
+    expect(await label('settings-appearance-row')).toBe('Appearance, System · Green');
     expect(await label('settings-lock-row')).toBe('Lock, On');
     expect(await label('settings-notifications-row')).toBe('Notifications, Off · Bills 1 day before');
     expect(await label('settings-money-row')).toBe('Money, AED · AED 6,500.00 · Day 25');
@@ -43,6 +44,7 @@ describe('Settings (short list)', () => {
     await go('settings-lock-row', '/lock-settings');
     await go('settings-categories', '/categories');
     await go('settings-backups-row', '/backups');
+    await go('settings-pro-row', '/pro');
     await go('settings-about-row', '/about');
   });
 
@@ -56,15 +58,15 @@ describe('Settings (short list)', () => {
     await waitFor(() => expect(screen.getByTestId('settings-money-row').props.accessibilityLabel).toBe('Money, USD · USD 6,500.00 · Day 25'));
   });
 
-  it('opens the Appearance sheet: mode and card style apply at once, with a preview', async () => {
+  it('opens the Appearance sheet: mode and app colour apply at once, with a preview', async () => {
     const { repo } = await renderWithRepo(<SettingsScreen />, { settings });
     await fireEvent.press(await screen.findByTestId('settings-appearance-row'));
     expect(await screen.findByTestId('appearance-preview')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('settings-appearance-dark'));
     await waitFor(() => expect(screen.getByTestId('settings-appearance-dark').props.accessibilityState.checked).toBe(true));
-    await fireEvent.press(screen.getByTestId('chart-style-ocean'));
-    await waitFor(async () => expect((await repo.getSettings()).chartStyle).toBe('ocean'));
-    expect(screen.getByTestId('chart-style-ocean').props.accessibilityState.selected).toBe(true);
+    await fireEvent.press(screen.getByTestId('look-ocean'));
+    await waitFor(async () => expect((await repo.getSettings()).look).toBe('ocean'));
+    expect(screen.getByTestId('look-ocean').props.accessibilityState.selected).toBe(true);
   });
 
   it('opens Notifications with the bill reminders and alert levels', async () => {
@@ -78,7 +80,7 @@ describe('Settings (short list)', () => {
   it('fits on one screen: no Save buttons, no long sections', async () => {
     await renderWithRepo(<SettingsScreen />, { settings });
     const list = await screen.findByTestId('settings-list');
-    expect(within(list).getAllByRole('button')).toHaveLength(9); // Accounts joined in milestone 3b
+    expect(within(list).getAllByRole('button')).toHaveLength(10); // Accounts joined in milestone 3b, Pro with the new look
     expect(screen.queryByTestId('settings-balance-save')).toBeNull();
     expect(screen.queryByTestId('settings-delete-all')).toBeNull();
   });

@@ -13,6 +13,7 @@ import { renderWithRepo } from '../../../../test-support/render';
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 jest.mock('expo-router', () => require('../../../../test-support/expo-router-mock'));
 jest.mock('@/global.css', () => ({}));
+jest.mock('@/lib/pro', () => ({ usePro: () => ({ isPro: true, loading: false }), isProPreviewBuild: () => false }));
 
 const mockPermission = { granted: true, canAskAgain: true, status: 'granted' };
 jest.mock('expo-notifications', () => ({
@@ -71,15 +72,13 @@ describe('BalanceSheet', () => {
     await waitFor(async () => expect((await repo.getSettings()).startingBalance).toBe(-650000));
   });
 
-  it('saves the buffer, the chart range (default 2M) and the card style at once', async () => {
+  it('saves the buffer, the chart range (default 2M) at once', async () => {
     const { repo } = await renderWithRepo(<BalanceSheet visible onClose={noop} />, { settings: base });
     expect((await screen.findByTestId('settings-chart-range-2M')).props.accessibilityState.checked).toBe(true);
     await type('settings-buffer', '1500');
     await waitFor(async () => expect((await repo.getSettings()).buffer).toBe(150000));
     await fireEvent.press(screen.getByTestId('settings-chart-range-1Y'));
     await waitFor(async () => expect((await repo.getSettings()).chartRange).toBe('1Y'));
-    await fireEvent.press(screen.getByTestId('chart-style-sunset'));
-    await waitFor(async () => expect((await repo.getSettings()).chartStyle).toBe('sunset'));
   });
 
   it('saves a typed amount when the sheet closes without a blur', async () => {
@@ -192,11 +191,11 @@ describe('SpendingSheet', () => {
 });
 
 describe('AppearanceSheet', () => {
-  it('shows a live preview of the balance card in the chosen style', async () => {
+  it('shows a live preview in the chosen app colour', async () => {
     const { repo } = await renderWithRepo(<AppearanceSheet visible onClose={noop} />, { settings: base });
-    expect((await screen.findByTestId('appearance-preview')).props.accessibilityLabel).toBe('Preview of the balance card: AED 6,500.00');
-    await fireEvent.press(screen.getByTestId('chart-style-graphite'));
-    await waitFor(async () => expect((await repo.getSettings()).chartStyle).toBe('graphite'));
+    expect((await screen.findByTestId('appearance-preview')).props.accessibilityLabel).toBe('Preview of the app colour: AED 6,500.00');
+    await fireEvent.press(screen.getByTestId('look-graphite'));
+    await waitFor(async () => expect((await repo.getSettings()).look).toBe('graphite'));
     await fireEvent.press(screen.getByTestId('settings-appearance-light'));
     await waitFor(() => expect(screen.getByTestId('settings-appearance-light').props.accessibilityState.checked).toBe(true));
   });

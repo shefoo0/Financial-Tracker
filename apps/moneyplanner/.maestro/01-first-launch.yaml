@@ -40,5 +40,5 @@ name: First launch and setup wizard
 - assertVisible:
     id: dashboard-screen
 - assertVisible:
-    id: dashboard-forecast
-- assertVisible: "Balance today: AED 6,500.00"
+    id: payday-card
+- assertVisible: "Safe to spend until payday.*AED 5,500.00"

@@ -1,11 +1,11 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 
 import { DEFAULT_CATEGORIES, defaultSettings } from '@/data/defaults';
-import { QuickAddButton } from '@/features/quickadd/QuickAddButton';
 import { addDays, today } from '@/lib/dates';
 
 import { renderWithRepo } from '../../../../test-support/render';
 import { resetRouterMock, router } from '../../../../test-support/expo-router-mock';
+import { QuickAddButton } from '../../../../test-support/quick-add';
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 jest.mock('expo-router', () => require('../../../../test-support/expo-router-mock'));

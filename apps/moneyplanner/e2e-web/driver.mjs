@@ -104,6 +104,11 @@ Driver.prototype.recover = async function () {
 };
 
 Driver.prototype.tab = async function (name) {
+  // Screens above the tabs (Settings, Goals, ...) cover the tab bar: go back to it first.
+  const bar = this.page.locator('[data-testid="tab-index"]').and(this.page.locator(':not([inert] *)')).filter({ visible: true });
+  for (let i = 0; i < 4 && !(await bar.count()); i++) await this.back();
+  // Settings is behind the picture on Home.
+  if (name === 'Settings') { await this.tab('Home'); await this.tap('#home-settings'); await this.see('#settings-screen'); return; }
   const t = this.page.getByRole('tab', { name }).filter({ visible: true }).first();
   await t.waitFor({ state: 'visible', timeout: 5000 }).catch(() => { throw new Error(`tab "${name}" not found within 5s`); });
   await t.click();

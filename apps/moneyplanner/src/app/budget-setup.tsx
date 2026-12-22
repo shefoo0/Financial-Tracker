@@ -210,7 +210,7 @@ function SetupBody({ input, start }: { input: PlanInput; start: Step }) {
               accessibilityRole="button"
               accessibilityLabel={isPro ? 'Fill from my last 3 months. Averages rounded to 50.' : 'Fill from my last 3 months, a Pro feature. Opens Pro.'}
               testID="budget-setup-fill"
-              style={({ pressed }) => [styles.fill, { borderColor: withAlpha(c.accent, 0.5), backgroundColor: pressed ? c.backgroundSelected : c.glass }]}>
+              style={({ pressed }) => [styles.fill, { borderColor: withAlpha(c.accent, 0.5), backgroundColor: pressed ? c.backgroundSelected : c.soft }]}>
               <View style={styles.flex}>
                 <View style={styles.rowCenter}>
                   <T variant="label">Fill from my last 3 months</T>

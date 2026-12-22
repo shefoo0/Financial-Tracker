@@ -20,7 +20,7 @@ export const PRO_FEATURES = [
   { glyph: '↗', title: 'Charts and reports', text: 'Every chart on Home, including budget history, and quarterly and yearly reports with budget vs actual and a PDF you can share.' },
   { glyph: '⇣', title: 'Statement import', text: 'CSV, Excel, OFX, PDF, photos and shared text, read on your phone. Files never leave it. Your first import is free.' },
   { glyph: '⇄', title: 'Several accounts', text: 'More bank and cash accounts, moving money between them, the account of each item and a default account.' },
-  { glyph: '◐', title: 'Card styles', text: 'Four more colours for the balance card: Midnight, Rose, Desert and Lagoon.' },
+  { glyph: '◐', title: 'Your colours', text: 'Change the whole app: the calm white look, or Ocean, Sunset, Graphite, Midnight, Rose, Desert and Lagoon.' },
 ] as const;
 
 const FREE_NOTE =
@@ -114,8 +114,8 @@ function PlanRow({ offer, selected, save, onPress }: { offer: PlanOffer; selecte
       style={({ pressed }) => [
         styles.plan,
         {
-          backgroundColor: selected ? withAlpha(c.accent, 0.1) : c.glass,
-          borderColor: selected ? c.accent : c.glassBorder,
+          backgroundColor: selected ? withAlpha(c.accent, 0.1) : c.soft,
+          borderColor: selected ? c.accent : c.border,
           opacity: pressed ? 0.85 : 1,
         },
       ]}>
@@ -155,7 +155,7 @@ export default function ProScreen() {
   return (
     <Screen testID="pro-screen">
       <Stack.Screen options={{ title: 'Money Planner Pro' }} />
-      <HeroCard chartStyle="emerald" testID="pro-hero">
+      <HeroCard testID="pro-hero">
         <Pill label="MONEY PLANNER PRO" tone="onHero" />
         <T variant="title" tone="onHero" accessibilityRole="header">
           {pro.isPro ? 'Pro is unlocked' : 'Plan better. No ads.'}

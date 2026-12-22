@@ -1,12 +1,15 @@
 // One row of the short Settings list: title, the current value, and a chevron. Opens a sheet or a screen.
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { T } from '@/components/ui';
+import { LineIcon } from '@/features/budget/visuals';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 export function SettingsRow({ title, value, onPress, testID, hint }: { title: string; value?: string; onPress: () => void; testID: string; hint?: string }) {
   const c = useTheme();
+  // Tighter on a short phone, so the whole list stays on one screen (still above the 44 point touch size).
+  const short = useWindowDimensions().height < 700;
   return (
     <Pressable
       onPress={onPress}
@@ -14,26 +17,27 @@ export function SettingsRow({ title, value, onPress, testID, hint }: { title: st
       accessibilityLabel={value ? `${title}, ${value}` : title}
       accessibilityHint={hint}
       testID={testID}
-      style={({ pressed }) => [styles.row, { borderBottomColor: c.border }, pressed && { backgroundColor: c.backgroundSelected }]}>
+      style={({ pressed }) => [styles.row, short && styles.short, pressed && { opacity: 0.6 }]}>
       <T numberOfLines={2} style={styles.title}>
         {title}
       </T>
       <View style={styles.value}>
         {value ? (
-          <T tone="secondary" numberOfLines={2} style={{ textAlign: 'right' }}>
+          <T variant="label" tone="secondary" numberOfLines={2} style={{ textAlign: 'right', fontWeight: '400' }}>
             {value}
           </T>
         ) : null}
       </View>
       <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-        <T tone="secondary">›</T>
+        <LineIcon name="right" size={16} color={c.textSecondary} />
       </View>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, minHeight: 52, paddingVertical: Spacing.two, borderBottomWidth: StyleSheet.hairlineWidth },
-  title: { flexShrink: 0, maxWidth: '55%', fontWeight: '600' },
+  row: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, minHeight: 58, paddingVertical: Spacing.two },
+  short: { minHeight: 46, paddingVertical: 0 },
+  title: { flexShrink: 0, maxWidth: '55%', fontWeight: '500' },
   value: { flex: 1, alignItems: 'flex-end' },
 });

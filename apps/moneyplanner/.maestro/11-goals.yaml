@@ -14,7 +14,8 @@ name: Goals
           id: onboarding-next
 - tapOn:
     id: onboarding-start
-- tapOn: "Budget"
+- tapOn:
+    id: tab-budget
 - scrollUntilVisible:
     element:
       id: budget-goals-start

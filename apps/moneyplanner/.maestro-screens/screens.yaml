@@ -33,7 +33,8 @@ name: Screenshots of the main screens
     id: onboarding-start
 - assertVisible:
     id: dashboard-screen
-- tapOn: "Plan"
+- tapOn:
+    id: tab-plan
 - tapOn:
     id: plan-add-cost
 - tapOn:
@@ -56,11 +57,14 @@ name: Screenshots of the main screens
 - tapOn:
     id: recurring-save
 - takeScreenshot: shots/03-plan
-- tapOn: "Home"
+- tapOn:
+    id: tab-index
 - takeScreenshot: shots/04-dashboard
-- tapOn: "Month"
+- tapOn:
+    id: tab-month
 - takeScreenshot: shots/05-month
-- tapOn: "Budget"
+- tapOn:
+    id: tab-budget
 - takeScreenshot: shots/05b-budget
 - tapOn:
     id: quick-add
@@ -98,5 +102,8 @@ name: Screenshots of the main screens
       platform: iOS
     commands:
       - tapOn: "Budget"
-- tapOn: "Settings"
+- tapOn:
+    id: tab-index
+- tapOn:
+    id: home-settings
 - takeScreenshot: shots/06-settings

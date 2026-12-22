@@ -12,12 +12,12 @@ import { LockGate } from '@/features/lock/LockGate';
 import { lockStore } from '@/features/lock/lockStore';
 import { throttle } from '@/features/lock/throttle';
 import { ModuleCards } from '@/features/plan/ModuleCards';
-import { QuickAddButton } from '@/features/quickadd/QuickAddButton';
 import { readImport } from '@/import/read';
 import { readBytes } from '@/import/read/files';
 import type { PlanInput } from '@/types';
 
 import { resetRouterMock, router } from '../../../../test-support/expo-router-mock';
+import { QuickAddButton } from '../../../../test-support/quick-add';
 import { renderWithRepo } from '../../../../test-support/render';
 import ColumnsScreen from '../ColumnsScreen';
 import { IncomingShareHandler, resetSeenShare } from '../IncomingShareHandler';

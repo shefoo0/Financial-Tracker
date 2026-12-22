@@ -14,7 +14,8 @@ name: Delete profile returns to the wizard
           id: onboarding-next
 - tapOn:
     id: onboarding-start
-- tapOn: "Settings"
+- tapOn:
+    id: home-settings
 - assertVisible:
     id: settings-screen
 - tapOn:

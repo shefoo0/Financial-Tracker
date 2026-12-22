@@ -47,6 +47,11 @@ function SheetBody({ category, period, input, today, onClose }: { category: Cate
   const current = budgetAmount(category, period.start, input.budgets);
   const [amount, setAmount] = useState<Fils | null>(current);
   const groups = input.categoryGroups ?? DEFAULT_GROUPS;
+  // The Pro screen opens below a sheet, so close it first.
+  const unlock = () => {
+    onClose();
+    showPro();
+  };
   const [groupId, setGroupId] = useState(groupOf(category, groups));
   const [rollover, setRollover] = useState<Rollover>(category.rollover ?? 'off');
   const muted = input.settings.budgetAlertsMuted ?? [];
@@ -98,7 +103,7 @@ function SheetBody({ category, period, input, today, onClose }: { category: Cate
               <Pressable
                 key={s.label}
                 onPress={() => {
-                  if (locked) return showPro();
+                  if (locked) return unlock();
                   setAmount(s.value);
                   setFieldKey((k) => k + 1);
                 }}
@@ -156,7 +161,7 @@ function SheetBody({ category, period, input, today, onClose }: { category: Cate
         </>
       ) : (
         <Pressable
-          onPress={showPro}
+          onPress={unlock}
           accessibilityRole="button"
           accessibilityLabel="Carry over what's left, a Pro feature. Opens Pro."
           testID="budget-sheet-rollover-pro"

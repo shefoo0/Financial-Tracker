@@ -1,7 +1,7 @@
 import { useId, useState } from 'react';
 import { Platform, StyleSheet, TextInput } from 'react-native';
 
-import { Spacing } from '@/constants/theme';
+import { FontFamily, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { FieldShell } from './FieldShell';
 import { DoneBar } from './KeyboardDoneBar';
@@ -63,5 +63,5 @@ export function TextField({
 }
 
 const styles = StyleSheet.create({
-  input: { minHeight: 50, borderWidth: 1, borderRadius: 14, paddingHorizontal: Spacing.three, paddingVertical: Spacing.two, fontSize: 16 },
+  input: { minHeight: 50, borderWidth: 1, borderRadius: 14, paddingHorizontal: Spacing.three, paddingVertical: Spacing.two, fontSize: 16, fontFamily: FontFamily.regular },
 });

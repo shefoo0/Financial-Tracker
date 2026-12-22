@@ -2,7 +2,7 @@
 import { router, type Href } from 'expo-router';
 import { Pressable, View } from 'react-native';
 
-import { Button, Card, EmptyState, HeroCard, Pill, Screen, ScreenHeader, T } from '@/components/ui';
+import { Button, Card, EmptyState, Pill, Screen, ScreenHeader, T } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import type { ReportPeriod } from '@/engine';
 import { SampleBanner } from '@/features/reports/SampleBanner';
@@ -41,20 +41,20 @@ const rangeOf = (p: ReportPeriod) => `${formatDate(p.from)} to ${formatDate(p.to
 export default function ReportsScreen() {
   const { isPro, loading, error, reload, periods, samples } = useReportList();
 
-  const intro = (
-    <HeroCard testID="reports-hero">
-      <T variant="heading" tone="onHero" accessibilityRole="header">
+  const c = useTheme();
+  const hero = (
+    <View style={{ gap: Spacing.one }} testID="reports-hero">
+      <ScreenHeader onField title="Reports" />
+      <T variant="heading" style={{ color: c.fieldInk }} accessibilityRole="header">
         Your money, quarter by quarter
       </T>
-      <T tone="onHero">Income, spending, cash flow, debts and key figures for every quarter and year, with what changed since the one before. Facts only, never advice.</T>
-    </HeroCard>
+      <T style={{ color: c.fieldInk }}>Income, spending, cash flow, debts and key figures for every quarter and year, with what changed since the one before. Facts only, never advice.</T>
+    </View>
   );
 
   if (!isPro) {
     return (
-      <Screen testID="reports-screen">
-        <ScreenHeader title="Reports" />
-        {intro}
+      <Screen testID="reports-screen" hero={hero}>
         <SampleBanner />
         <Card>
           <T variant="heading" accessibilityRole="header">
@@ -69,9 +69,7 @@ export default function ReportsScreen() {
   }
 
   return (
-    <Screen testID="reports-screen">
-      <ScreenHeader title="Reports" />
-      {intro}
+    <Screen testID="reports-screen" hero={hero}>
       {error ? (
         <EmptyState title="Couldn't load your reports" message="Nothing has been lost. Try again." action={<Button label="Try again" onPress={reload} testID="reports-retry" />} />
       ) : loading ? (

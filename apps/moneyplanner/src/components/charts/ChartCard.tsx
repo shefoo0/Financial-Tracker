@@ -212,7 +212,7 @@ export function ChartCard({ def, input, today, testID = `chart-card-${def.id}` }
 
       <Sheet visible={rangeOpen} onClose={() => setRangeOpen(false)} title={`${def.title}: range`} testID={`${testID}-range-sheet`}>
         <View style={{ gap: Spacing.three, paddingBottom: Spacing.three }}>
-          <RangeChips ranges={def.ranges} value={range} onChange={setRange} tone={{ plain: true }} testID={testID} />
+          <RangeChips ranges={def.ranges} value={range} onChange={setRange} testID={testID} />
           <Button label="Done" variant="secondary" onPress={() => setRangeOpen(false)} testID={`${testID}-range-done`} />
         </View>
       </Sheet>

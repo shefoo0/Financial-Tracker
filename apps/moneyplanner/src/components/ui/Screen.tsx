@@ -1,30 +1,60 @@
-import { type ReactNode, useMemo, useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { createContext, type ReactNode, useContext, useMemo, useState } from 'react';
+import { type LayoutChangeEvent, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { MaxContentWidth, Spacing } from '@/constants/theme';
+import { MaxContentWidth, Radius, Spacing } from '@/constants/theme';
+import { useTheme } from '@/hooks/use-theme';
+import { hiddenFromA11y } from './internal';
 import { ScrollLockContext } from './scrollLock';
-import { AuroraBackground } from './surfaces';
 import { T } from './text';
 
+/** The height of the coloured top on screen now, for the opening to land on. */
+export const fieldNow = { height: 0 };
+
+/** Told the height of a tab's coloured top, so the tabs layout can keep one field behind the tabs and resize it. */
+export const FieldHeightContext = createContext<((height: number) => void) | null>(null);
+
 /**
- * A full screen with the aurora behind it, safe-area padding, optional scrolling and a centred max width. `footer`
- * stays below the scrolling part, always in view (a wizard's Next button on a small phone).
+ * A full screen: the status bar strip in the app colour, then the sheet, with optional scrolling and a centred max
+ * width. `hero` is content on the coloured field at the top (give text the field inks); the sheet then has round
+ * corners and slides up over it. `footer` stays below the scrolling part, always in view (a wizard's Next button).
  */
-export function Screen({ children, scroll = true, footer, testID }: { children: ReactNode; scroll?: boolean; footer?: ReactNode; testID?: string }) {
+export function Screen({
+  children,
+  scroll = true,
+  footer,
+  hero,
+  testID,
+}: {
+  children: ReactNode;
+  scroll?: boolean;
+  footer?: ReactNode;
+  hero?: ReactNode;
+  testID?: string;
+}) {
+  const c = useTheme();
   const insets = useSafeAreaInsets();
+  const reportHeight = useContext(FieldHeightContext);
   // How many children (charts being scrubbed) hold the scroll still; it scrolls again when none do.
   const [holds, setHolds] = useState(0);
   const lock = useMemo(() => ({ lock: () => setHolds((n) => n + 1), unlock: () => setHolds((n) => Math.max(0, n - 1)) }), []);
   const inner = (
     <ScrollLockContext.Provider value={lock}>
-      <View style={styles.screenInner}>{children}</View>
+      {hero ? (
+        <View style={{ backgroundColor: c.field }} onLayout={(e: LayoutChangeEvent) => reportHeight?.(e.nativeEvent.layout.height + insets.top)}>
+          {/* Pulling down past the top shows more of the same colour. */}
+          <View style={[styles.above, { backgroundColor: c.field }]} {...hiddenFromA11y} pointerEvents="none" />
+          <View style={styles.hero}>{hero}</View>
+        </View>
+      ) : null}
+      <View style={hero ? [styles.sheet, { backgroundColor: c.background }] : undefined}>
+        <View style={[styles.screenInner, hero ? styles.sheetInner : null]}>{children}</View>
+      </View>
     </ScrollLockContext.Provider>
   );
   return (
-    <View style={styles.screen}>
-      <AuroraBackground />
-      <SafeAreaView style={styles.screen} edges={['top', 'left', 'right']} testID={testID}>
+    <SafeAreaView style={[styles.screen, { backgroundColor: c.field }]} edges={['top', 'left', 'right']} testID={testID}>
+      <View style={[styles.screen, { backgroundColor: c.background }]}>
         {scroll ? (
           <ScrollView
             contentContainerStyle={styles.scrollContent}
@@ -39,22 +69,23 @@ export function Screen({ children, scroll = true, footer, testID }: { children: 
           inner
         )}
         {footer ? <View style={[styles.footer, { paddingBottom: Spacing.two + insets.bottom }]}>{footer}</View> : null}
-      </SafeAreaView>
-    </View>
+      </View>
+    </SafeAreaView>
   );
 }
 
-/** Big title row: small subtitle above the title (e.g. "Good morning" / "Sam") and an optional right element. */
-export function ScreenHeader({ title, subtitle, right, testID }: { title: string; subtitle?: string; right?: ReactNode; testID?: string }) {
+/** Big title row: small subtitle above the title and an optional right element. `onField` for use inside a hero. */
+export function ScreenHeader({ title, subtitle, right, testID, onField = false }: { title: string; subtitle?: string; right?: ReactNode; testID?: string; onField?: boolean }) {
+  const c = useTheme();
   return (
     <View style={styles.screenHeader} testID={testID}>
       <View style={{ flex: 1 }}>
         {subtitle ? (
-          <T variant="label" tone="secondary" numberOfLines={1}>
+          <T variant="label" tone="secondary" style={onField ? { color: c.fieldSub, fontWeight: '400' } : { fontWeight: '400' }} numberOfLines={1}>
             {subtitle}
           </T>
         ) : null}
-        <T variant="title" accessibilityRole="header" numberOfLines={2}>
+        <T variant="title" accessibilityRole="header" style={onField ? { color: c.fieldInk } : undefined} numberOfLines={2}>
           {title}
         </T>
       </View>
@@ -65,8 +96,28 @@ export function ScreenHeader({ title, subtitle, right, testID }: { title: string
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  screenHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: Spacing.two },
-  screenInner: { width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center', paddingHorizontal: Spacing.three, paddingTop: Spacing.two, gap: Spacing.three },
-  scrollContent: { flexGrow: 1, paddingBottom: 120 },
-  footer: { width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center', paddingHorizontal: Spacing.three, paddingTop: Spacing.two },
+  screenHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: Spacing.two, minHeight: 48 },
+  above: { position: 'absolute', left: 0, right: 0, top: -600, height: 600 },
+  hero: { width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center', paddingHorizontal: Spacing.gutter, paddingTop: Spacing.one, paddingBottom: Radius.sheet + Spacing.three },
+  sheet: { flexGrow: 1, marginTop: -Radius.sheet, borderTopLeftRadius: Radius.sheet, borderTopRightRadius: Radius.sheet },
+  screenInner: { width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center', paddingHorizontal: Spacing.gutter, paddingTop: Spacing.three, gap: Spacing.four },
+  sheetInner: { paddingTop: Spacing.four },
+  scrollContent: { flexGrow: 1, paddingBottom: 56 },
+  footer: { width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center', paddingHorizontal: Spacing.gutter, paddingTop: Spacing.two },
 });
+
+/** A round button on the coloured field. */
+export function FieldButton({ onPress, label, testID, children }: { onPress: () => void; label: string; testID?: string; children: ReactNode }) {
+  const c = useTheme();
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      testID={testID}
+      hitSlop={2}
+      style={({ pressed }) => ({ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: c.fieldFill, opacity: pressed ? 0.7 : 1 })}>
+      {children}
+    </Pressable>
+  );
+}

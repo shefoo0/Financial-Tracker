@@ -2,16 +2,15 @@
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { Button, Card, EmptyState, IconBadge, Screen, ScreenHeader, SectionHeader, T } from '@/components/ui';
-import { Palette, Radius, Spacing } from '@/constants/theme';
+import { Button, Card, EmptyState, Screen, ScreenHeader, SectionHeader, T } from '@/components/ui';
+import { Radius, Spacing } from '@/constants/theme';
 import { usePlanInput } from '@/data/DataProvider';
 import { expandRecurring, monthlyEquivalent } from '@/engine';
 import { ModuleCards } from '@/features/plan/ModuleCards';
-import { QuickAddButton, QuickAddSpacer } from '@/features/quickadd/QuickAddButton';
 import { describeEnd, describeSchedule } from '@/features/items/schedule';
 import { useTheme } from '@/hooks/use-theme';
 import { today } from '@/lib/dates';
-import { formatMoney } from '@/lib/money';
+import { formatCompact, formatMoney, formatMoneyTrim } from '@/lib/money';
 import type { Kind, RecurringItem } from '@/types';
 
 const openNew = (kind: Kind) => router.push({ pathname: '/recurring/[id]', params: { id: 'new', kind } });
@@ -21,8 +20,7 @@ export default function PlanScreen() {
 
   if (!data) {
     return (
-      <Screen>
-        <ScreenHeader title="Plan" />
+      <Screen hero={<ScreenHeader onField title="Plan" />}>
         {error ? (
           <EmptyState title="Couldn't load your plan" message="Nothing has been lost. Try again." action={<Button label="Try again" onPress={reload} testID="plan-retry" />} />
         ) : (
@@ -38,8 +36,7 @@ export default function PlanScreen() {
 
   if (recurring.length === 0) {
     return (
-      <Screen>
-        <ScreenHeader title="Plan" />
+      <Screen hero={<ScreenHeader onField title="Plan" />}>
         <EmptyState
           title="Plan your regular money"
           message="Recurring items are income and costs that repeat, like your salary, rent, subscriptions or insurance. Add them once and they appear in every month, the dashboard and the forecast."
@@ -70,53 +67,50 @@ export default function PlanScreen() {
     },
     {
       kind: 'cost',
-      title: 'Costs',
+      title: 'Bills',
       empty: 'No recurring costs yet.',
       testID: 'plan-add-cost',
     },
   ];
 
+  const monthly = (kind: Kind) => recurring.filter((r) => r.kind === kind).reduce((sum, r) => sum + monthlyEquivalent(r), 0);
+  const hero = (
+    <View>
+      <ScreenHeader onField title="Plan" />
+      <View style={styles.sums}>
+        <Sum label="In every month" fils={monthly('income')} currency={currency} testID="plan-total-income" />
+        <Sum label="Bills every month" fils={monthly('cost')} currency={currency} testID="plan-total-cost" />
+      </View>
+    </View>
+  );
+
   return (
-    <View style={styles.flex}>
-    <Screen testID="plan-screen">
-      <ScreenHeader title="Plan" subtitle="Income and costs that repeat" />
+    <Screen testID="plan-screen" hero={hero}>
       {sections.map((s) => {
         const items = recurring
           .filter((r) => r.kind === s.kind)
           .map((r) => ({ r, monthly: monthlyEquivalent(r) }))
           .sort((a, b) => b.monthly - a.monthly || a.r.name.localeCompare(b.r.name));
-        const total = items.reduce((sum, i) => sum + i.monthly, 0);
         return (
           <View key={s.kind} style={styles.section}>
             <SectionHeader title={s.title} />
-            <T variant="caption" tone="secondary" testID={`plan-total-${s.kind}`}>
-              {items.length ? `Total ≈ ${formatMoney(total, currency)} / month` : s.empty}
-            </T>
+            {items.length === 0 ? <T tone="secondary">{s.empty}</T> : null}
             {items.length > 0 && (
-              <Card style={styles.list}>
-                {items.map(({ r, monthly }, i) => (
+              <Card flat style={styles.list}>
+                {items.map(({ r, monthly }) => (
                   <PlanRow
                     key={r.id}
                     item={r}
                     monthly={monthly}
                     currency={currency}
                     category={categoryName(r.categoryId)}
-                    color={
-                      Palette[
-                        Math.max(
-                          0,
-                          categories.findIndex((cat) => cat.id === r.categoryId),
-                        ) % Palette.length
-                      ]
-                    }
-                    last={i === items.length - 1}
                   />
                 ))}
               </Card>
             )}
             <Button
               label={s.kind === 'income' ? 'Add income' : 'Add cost'}
-              variant={s.kind === 'income' ? 'primary' : 'secondary'}
+              variant="secondary"
               onPress={() => openNew(s.kind)}
               testID={s.testID}
             />
@@ -125,9 +119,20 @@ export default function PlanScreen() {
       })}
       {/* Your own income and costs first; debts, cheques and import below. */}
       <ModuleCards input={data} />
-      <QuickAddSpacer />
     </Screen>
-    <QuickAddButton testID="quick-add" />
+  );
+}
+
+function Sum({ label, fils, currency, testID }: { label: string; fils: number; currency: string; testID: string }) {
+  const c = useTheme();
+  return (
+    <View accessible accessibilityLabel={`${label}: ${formatMoney(fils, currency)}`} testID={testID}>
+      <T variant="label" style={{ color: c.fieldSub, fontWeight: '400', fontSize: 15 }}>
+        {label}
+      </T>
+      <T variant="title" maxFontSizeMultiplier={1.2} style={{ color: c.fieldInk, fontSize: 32, lineHeight: 42, fontVariant: ['tabular-nums'] }}>
+        {formatCompact(fils)}
+      </T>
     </View>
   );
 }
@@ -137,15 +142,11 @@ function PlanRow({
   monthly,
   currency,
   category,
-  color,
-  last,
 }: {
   item: RecurringItem;
   monthly: number;
   currency: string;
   category: string | null;
-  color: string;
-  last: boolean;
 }) {
   const c = useTheme();
   const schedule = describeSchedule(item.schedule, item.startDate);
@@ -163,24 +164,17 @@ function PlanRow({
       accessibilityLabel={`${item.name}, ${amount}, ${schedule}${end ? `, ${end}` : ''}, ${perMonth}`}
       accessibilityHint="Opens the item to edit"
       testID={`plan-item-${item.id}`}
-      style={({ pressed }) => [
-        styles.row,
-        !last && {
-          borderBottomColor: c.border,
-          borderBottomWidth: StyleSheet.hairlineWidth,
-        },
-        pressed && { backgroundColor: c.backgroundSelected },
-      ]}
-    >
-      <IconBadge glyph={item.kind === 'income' ? '↓' : '↑'} color={color} />
+      style={({ pressed }) => [styles.row, pressed && { opacity: 0.6 }]}>
       <View style={styles.rowText}>
-        <T numberOfLines={2}>{item.name}</T>
+        <T numberOfLines={2} style={{ fontWeight: '500' }}>
+          {item.name}
+        </T>
         <T variant="caption" tone="secondary">
           {lines}
         </T>
         {progress != null && (
           <View style={styles.progressRow} accessible accessibilityLabel={`${done} of ${item.count} payments made`}>
-            <View style={[styles.track, { backgroundColor: c.border }]}>
+            <View style={[styles.track, { backgroundColor: c.backgroundSelected }]}>
               <View
                 style={[
                   styles.fill,
@@ -198,33 +192,35 @@ function PlanRow({
         )}
       </View>
       <View style={styles.rowAmount}>
-        <T variant="number" tone={item.kind === 'income' ? 'positive' : 'negative'}>
-          {amount}
+        <T variant="number" tone={item.kind === 'income' ? 'positive' : 'default'}>
+          {item.kind === 'income' ? '+' : ''}
+          {formatMoneyTrim(item.amount, currency).slice(currency.length + 1)}
         </T>
-        <T variant="caption" tone="secondary">
-          {perMonth}
-        </T>
+        {/* Only when the item doesn't already say it: a monthly amount is its own monthly amount. */}
+        {monthly !== item.amount ? (
+          <T variant="caption" tone="secondary">{`${formatCompact(monthly)} a month`}</T>
+        ) : null}
       </View>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  flex: { flex: 1 },
+  sums: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 40, rowGap: Spacing.two, marginTop: Spacing.three },
   section: { gap: Spacing.two },
   emptyButtons: {
     alignSelf: 'stretch',
     gap: Spacing.two,
     marginTop: Spacing.two,
   },
-  list: { paddingVertical: Spacing.one },
+  list: { gap: 0 },
   progressRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   track: { flex: 1, height: 6, borderRadius: Radius.pill, overflow: 'hidden' },
   fill: { height: 6, borderRadius: Radius.pill },
   row: {
     flexDirection: 'row',
     gap: Spacing.three,
-    minHeight: 56,
+    minHeight: 62,
     paddingVertical: Spacing.two,
     alignItems: 'center',
   },

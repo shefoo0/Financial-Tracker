@@ -66,8 +66,10 @@ export function QuickCost({
   // Non-breaking spaces keep "AED 1,144.50" on one line when the snackbar wraps.
   const snack = (v: number) => money(v).replace(/ /g, '\u00a0');
 
+  const chosen = input.categories.find((x) => x.id === categoryId);
+
   const save = async () => {
-    const category = input.categories.find((x) => x.id === categoryId);
+    const category = chosen;
     if (amount <= 0) return setError('Type an amount first.');
     if (!category) return setError('Choose a category.');
     setError(null);
@@ -118,7 +120,7 @@ export function QuickCost({
           testID="quick-cost-amount">
           {`${refund ? '+' : ''}${currency} ${padDisplay(text)}`}
         </T>
-        <View style={[styles.sign, { borderColor: c.border }]} accessibilityRole="radiogroup" accessibilityLabel="Cost or money back">
+        <View style={[styles.sign, { backgroundColor: c.soft }]} accessibilityRole="radiogroup" accessibilityLabel="Cost or money back">
           {[false, true].map((r) => (
             <Pressable
               key={String(r)}
@@ -127,8 +129,8 @@ export function QuickCost({
               accessibilityState={{ checked: refund === r }}
               accessibilityLabel={r ? 'Money back (a refund)' : 'Cost'}
               testID={r ? 'quick-cost-refund' : 'quick-cost-cost'}
-              style={[styles.signBtn, refund === r && { backgroundColor: c.accent }]}>
-              <T variant="heading" style={{ color: refund === r ? c.background : c.text }}>
+              style={[styles.signBtn, refund === r && { backgroundColor: c.button }]}>
+              <T variant="heading" style={{ color: refund === r ? c.onHero.ink : c.text }}>
                 {r ? '+' : '−'}
               </T>
             </Pressable>
@@ -172,7 +174,7 @@ export function QuickCost({
               accessibilityState={{ checked: on }}
               accessibilityLabel={`${cat.name}${l == null ? '' : l < 0 ? `, ${money(-l)} over budget` : `, ${money(l)} left`}`}
               testID={`quick-cost-cat-${cat.id}`}
-              style={[styles.chip, { borderColor: on ? c.accent : c.border, borderWidth: on ? 2 : 1, backgroundColor: on ? withAlpha(c.accent, 0.1) : c.backgroundElement }]}>
+              style={[styles.chip, { borderColor: on ? c.accent : c.soft, backgroundColor: on ? c.backgroundSelected : c.soft }]}>
               <CategoryTile categoryId={cat.id} index={input.categories.indexOf(cat)} size={32} />
               <T variant="caption" numberOfLines={1} style={styles.chipName}>
                 {cat.name.split(/ & | and /)[0]}
@@ -193,7 +195,7 @@ export function QuickCost({
             accessibilityRole="button"
             accessibilityLabel={KEY_LABEL[k]}
             testID={`quick-key-${k === '.' ? 'dot' : k}`}
-            style={({ pressed }) => [styles.key, { borderColor: c.border, backgroundColor: pressed ? c.backgroundSelected : c.backgroundElement }]}>
+            style={({ pressed }) => [styles.key, { backgroundColor: pressed ? c.backgroundSelected : 'transparent' }]}>
             {k === 'back' ? <LineIcon name="left" size={22} color={c.text} /> : <T variant="heading" style={styles.keyText}>{k}</T>}
           </Pressable>
         ))}
@@ -203,7 +205,7 @@ export function QuickCost({
           {error}
         </T>
       ) : null}
-      <Button label={saving ? 'Saving…' : 'Save'} onPress={save} disabled={saving} testID="quick-cost-save" />
+      <Button label={saving ? 'Saving…' : chosen ? `Add to ${chosen.name}` : 'Add'} onPress={save} disabled={saving} testID="quick-cost-save" />
     </View>
   );
 }
@@ -212,16 +214,16 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   body: { gap: Spacing.two },
   row: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
-  amount: { flex: 1, fontSize: 38, lineHeight: 46, fontVariant: ['tabular-nums'] },
+  amount: { flex: 1, fontSize: 42, lineHeight: 52, fontVariant: ['tabular-nums'] },
   pill: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 36, paddingHorizontal: 12, borderRadius: Radius.pill },
-  sign: { flexDirection: 'row', borderWidth: 1, borderRadius: Radius.sm, overflow: 'hidden' },
-  signBtn: { width: 48, height: 44, alignItems: 'center', justifyContent: 'center' },
+  sign: { flexDirection: 'row', borderRadius: 22, overflow: 'hidden' },
+  signBtn: { width: 48, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   places: { gap: Spacing.two },
   chips: { gap: Spacing.two, paddingVertical: 2 },
-  chip: { width: 84, alignItems: 'center', gap: 2, paddingVertical: Spacing.two, paddingHorizontal: 4, borderRadius: Radius.md },
+  chip: { width: 84, alignItems: 'center', gap: 2, paddingVertical: Spacing.two, paddingHorizontal: 4, borderRadius: 20, borderWidth: 2 },
   chipName: { fontWeight: '700' },
   chipLeft: { fontSize: 11 },
-  pad: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
-  key: { width: '31.5%', flexGrow: 1, height: 50, borderRadius: Radius.sm, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
-  keyText: { fontSize: 22, lineHeight: 28 },
+  pad: { flexDirection: 'row', flexWrap: 'wrap', gap: 2 },
+  key: { width: '32%', flexGrow: 1, height: 54, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
+  keyText: { fontSize: 26, lineHeight: 32, fontWeight: '400' },
 });

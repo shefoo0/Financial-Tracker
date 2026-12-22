@@ -26,7 +26,7 @@ const open = () => renderWithRepo(<HomeEditRoute />, seed);
 const saved = async (repo: { getSettings: () => Promise<{ homeLayout: { id: string; visible: boolean }[] }> }) => (await repo.getSettings()).homeLayout;
 
 describe('Edit Home', () => {
-  it('lists every card with its switch, in the saved order, year table and month-end list hidden', async () => {
+  it('lists every card with its switch, in the saved order, with the tiles, month and tables hidden', async () => {
     await open();
     expect(await screen.findByTestId('home-edit-screen')).toBeTruthy();
     for (const e of defaultHomeLayout()) {
@@ -35,16 +35,16 @@ describe('Edit Home', () => {
     }
     expect(screen.getByLabelText('Show Year table on Home')).toBeTruthy();
     // Nothing to move above the first card or below the last.
-    expect(screen.getByTestId('home-edit-up-balance').props.accessibilityState.disabled).toBe(true);
-    expect(screen.getByTestId('home-edit-down-backup').props.accessibilityState.disabled).toBe(true);
+    expect(screen.getByTestId('home-edit-up-alerts').props.accessibilityState.disabled).toBe(true);
+    expect(screen.getByTestId('home-edit-down-year').props.accessibilityState.disabled).toBe(true);
     expect(screen.getByTestId('home-edit-reset').props.accessibilityState.disabled).toBe(true);
   });
 
   it('hides and shows a card and saves it at once', async () => {
     const { repo } = await open();
-    await fireEvent.press(await screen.findByTestId('home-edit-toggle-payday'));
-    await waitFor(async () => expect((await saved(repo)).find((e) => e.id === 'payday')?.visible).toBe(false));
-    expect(screen.getByTestId('home-edit-toggle-payday').props.accessibilityState.checked).toBe(false);
+    await fireEvent.press(await screen.findByTestId('home-edit-toggle-budget'));
+    await waitFor(async () => expect((await saved(repo)).find((e) => e.id === 'budget')?.visible).toBe(false));
+    expect(screen.getByTestId('home-edit-toggle-budget').props.accessibilityState.checked).toBe(false);
     await fireEvent.press(screen.getByTestId('home-edit-toggle-year'));
     await waitFor(async () => expect((await saved(repo)).find((e) => e.id === 'year')?.visible).toBe(true));
   });
@@ -52,17 +52,17 @@ describe('Edit Home', () => {
   it('moves a card up and down and saves the order', async () => {
     const { repo } = await open();
     await fireEvent.press(await screen.findByTestId('home-edit-up-upcoming'));
-    await waitFor(async () => expect((await saved(repo)).map((e) => e.id).slice(4, 6)).toEqual(['upcoming', 'alerts']));
-    await fireEvent.press(screen.getByTestId('home-edit-down-balance'));
-    await waitFor(async () => expect((await saved(repo)).map((e) => e.id).slice(0, 2)).toEqual(['payday', 'balance']));
-    expect(screen.getByTestId('home-edit-up-payday').props.accessibilityState.disabled).toBe(true);
+    await waitFor(async () => expect((await saved(repo)).map((e) => e.id).slice(0, 2)).toEqual(['upcoming', 'alerts']));
+    await fireEvent.press(screen.getByTestId('home-edit-down-alerts'));
+    await waitFor(async () => expect((await saved(repo)).map((e) => e.id).slice(0, 3)).toEqual(['upcoming', 'budget', 'alerts']));
+    expect(screen.getByTestId('home-edit-up-upcoming').props.accessibilityState.disabled).toBe(true);
   });
 
   it('two quick taps add up (the second one starts from the first)', async () => {
     const { repo } = await open();
-    await fireEvent.press(await screen.findByTestId('home-edit-down-balance'));
-    await fireEvent.press(screen.getByTestId('home-edit-down-balance'));
-    await waitFor(async () => expect((await saved(repo)).map((e) => e.id).slice(0, 3)).toEqual(['payday', 'budget', 'balance']));
+    await fireEvent.press(await screen.findByTestId('home-edit-down-alerts'));
+    await fireEvent.press(screen.getByTestId('home-edit-down-alerts'));
+    await waitFor(async () => expect((await saved(repo)).map((e) => e.id).slice(0, 3)).toEqual(['upcoming', 'budget', 'alerts']));
   });
 
   it('resets to the default order and visibility, and removes added charts', async () => {
@@ -96,7 +96,7 @@ describe('Edit Home', () => {
 
   it('removes an added chart (it can be added again) but fixed cards have no Remove', async () => {
     const { repo } = await open();
-    expect(screen.queryByTestId('home-edit-remove-payday')).toBeNull();
+    expect(screen.queryByTestId('home-edit-remove-budget')).toBeNull();
     await fireEvent.press(await screen.findByTestId('home-edit-add-savings-rate'));
     await fireEvent.press(await screen.findByTestId('home-edit-remove-chart-savings-rate'));
     await waitFor(async () => expect((await saved(repo)).some((e) => e.id === 'chart:savings-rate')).toBe(false));

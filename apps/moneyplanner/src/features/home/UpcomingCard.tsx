@@ -1,11 +1,12 @@
-// Home card "Coming up": the next payments and income, each with a reminder bell and a Paid button.
+// Home card "Coming up": the next payments and income, each with a round tick (paid) and a reminder bell.
 import { useRouter } from 'expo-router';
-import { Pressable, useWindowDimensions, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
-import { Card, IconBadge, SectionHeader, T } from '@/components/ui';
-import { Radius, Spacing } from '@/constants/theme';
-import { categoryColor, categoryEmoji } from '@/features/dashboard/upcoming';
+import { Card, SectionHeader, T } from '@/components/ui';
+import { Spacing } from '@/constants/theme';
+import { LineIcon } from '@/features/budget/visuals';
 import { useTheme } from '@/hooks/use-theme';
+import { formatMoneyTrim } from '@/lib/money';
 import type { HomeCtx } from './ctx';
 
 export function UpcomingCard({ ctx }: { ctx: HomeCtx }) {
@@ -14,10 +15,9 @@ export function UpcomingCard({ ctx }: { ctx: HomeCtx }) {
   const { upcoming } = ctx.model;
   const { input, money } = ctx;
   const reminders = input.settings.billReminders;
-  // On a narrow phone the amount goes under the name, so the bell and Paid buttons leave the name room.
-  const narrow = useWindowDimensions().width < 380;
+  const { currency } = input.settings;
   return (
-    <Card testID="dashboard-upcoming">
+    <Card flat testID="dashboard-upcoming" style={{ gap: 0 }}>
       {/* The pencil sits at the card's top right, so "See all" keeps clear of it. */}
       <View style={{ paddingRight: 52 }}>
         <SectionHeader
@@ -39,63 +39,65 @@ export function UpcomingCard({ ctx }: { ctx: HomeCtx }) {
       {upcoming.length === 0 ? (
         <T tone="secondary">Nothing planned in the next 90 days.</T>
       ) : (
-        upcoming.map((u, i) => (
-          <View key={u.key} style={{ flexDirection: 'row', alignItems: 'center', gap: Spacing.one }}>
-            <Pressable
-              onPress={() => router.push(u.href as never)}
-              accessibilityRole="button"
-              accessibilityLabel={`${u.title}, ${u.when}${u.progress ? `, ${u.progress}` : ''}, ${u.kind === 'income' ? 'income' : 'cost'} ${money(u.amount)}`}
-              testID={`dashboard-upcoming-${i}`}
-              style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: Spacing.two, minHeight: 52, paddingVertical: Spacing.one }}>
-              <IconBadge glyph={categoryEmoji(u.categoryId, u.kind)} color={categoryColor(u.categoryId, input.categories)} />
-              <View style={{ flex: 1 }}>
-                <T variant="label" numberOfLines={1}>
-                  {u.title}
-                </T>
-                {narrow ? (
-                  <T variant="label" tone={u.kind === 'income' ? 'positive' : 'negative'}>
-                    {u.kind === 'income' ? '+' : '-'}
-                    {money(u.amount)}
-                  </T>
-                ) : null}
-                <T variant="caption" tone="secondary">
-                  {u.when}
-                  {u.progress ? ` · ${u.progress}` : ''}
-                </T>
-              </View>
-              {narrow ? null : (
-                <T variant="number" tone={u.kind === 'income' ? 'positive' : 'negative'}>
-                  {u.kind === 'income' ? '+' : '-'}
-                  {money(u.amount)}
-                </T>
-              )}
-            </Pressable>
-            {reminders.on && u.kind === 'cost' ? (
+        upcoming.map((u, i) => {
+          const muted = reminders.muted.includes(u.refId);
+          return (
+            <View key={u.key} style={styles.row}>
               <Pressable
-                onPress={() => ctx.toggleReminder(u)}
-                accessibilityRole="switch"
-                accessibilityState={{ checked: !reminders.muted.includes(u.refId) }}
-                accessibilityLabel={`Reminder for ${u.title}`}
-                testID={`upcoming-bell-${i}`}
-                style={{ minHeight: 44, minWidth: 44, alignItems: 'center', justifyContent: 'center' }}>
-                <T maxFontSizeMultiplier={1.3} tone={reminders.muted.includes(u.refId) ? 'secondary' : 'default'}>
-                  {reminders.muted.includes(u.refId) ? '🔕' : '🔔'}
+                onPress={() => ctx.onPaid(u)}
+                accessibilityRole="button"
+                accessibilityLabel={`Mark ${u.title} as ${u.kind === 'income' ? 'received' : 'paid'}`}
+                testID={`upcoming-paid-${i}`}
+                style={styles.tick}>
+                {({ pressed }) => (
+                  <View style={[styles.ring, { borderColor: pressed ? c.button : c.textSecondary, backgroundColor: pressed ? c.button : 'transparent' }]}>
+                    {pressed ? <LineIcon name="check" size={16} color={c.onHero.ink} strokeWidth={3} /> : null}
+                  </View>
+                )}
+              </Pressable>
+              <Pressable
+                onPress={() => router.push(u.href as never)}
+                accessibilityRole="button"
+                accessibilityLabel={`${u.title}, ${u.when}${u.progress ? `, ${u.progress}` : ''}, ${u.kind === 'income' ? 'income' : 'cost'} ${money(u.amount)}`}
+                testID={`dashboard-upcoming-${i}`}
+                style={({ pressed }) => [styles.item, pressed && { opacity: 0.6 }]}>
+                <View style={{ flex: 1 }}>
+                  <T style={{ fontWeight: '500' }} numberOfLines={1}>
+                    {u.title}
+                  </T>
+                  <T variant="caption" tone="secondary">
+                    {u.when}
+                    {u.progress ? ` · ${u.progress}` : ''}
+                  </T>
+                </View>
+                <T variant="number" tone={u.kind === 'income' ? 'positive' : 'default'}>
+                  {u.kind === 'income' ? '+' : ''}
+                  {formatMoneyTrim(u.amount, currency).slice(currency.length + 1)}
                 </T>
               </Pressable>
-            ) : null}
-            <Pressable
-              onPress={() => ctx.onPaid(u)}
-              accessibilityRole="button"
-              accessibilityLabel={`Mark ${u.title} as ${u.kind === 'income' ? 'received' : 'paid'}`}
-              testID={`upcoming-paid-${i}`}
-              style={{ minHeight: 44, minWidth: 56, alignItems: 'center', justifyContent: 'center', paddingHorizontal: Spacing.two, borderRadius: Radius.pill, borderWidth: 1, borderColor: c.border }}>
-              <T variant="label" tone="accent" maxFontSizeMultiplier={1.3}>
-                {u.kind === 'income' ? 'Got it' : 'Paid'}
-              </T>
-            </Pressable>
-          </View>
-        ))
+              {reminders.on && u.kind === 'cost' ? (
+                <Pressable
+                  onPress={() => ctx.toggleReminder(u)}
+                  accessibilityRole="switch"
+                  accessibilityState={{ checked: !muted }}
+                  accessibilityLabel={`Reminder for ${u.title}`}
+                  testID={`upcoming-bell-${i}`}
+                  style={styles.bell}>
+                  <LineIcon name={muted ? 'bellOff' : 'bell'} size={20} color={muted ? c.border : c.textSecondary} strokeWidth={1.8} />
+                </Pressable>
+              ) : null}
+            </View>
+          );
+        })
       )}
     </Card>
   );
 }
+
+const styles = StyleSheet.create({
+  row: { flexDirection: 'row', alignItems: 'center', minHeight: 62 },
+  tick: { width: 44, height: 44, marginLeft: -9, marginRight: 5, alignItems: 'center', justifyContent: 'center' },
+  ring: { width: 26, height: 26, borderRadius: 13, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
+  item: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: Spacing.two, minHeight: 56 },
+  bell: { width: 40, height: 44, marginRight: -10, alignItems: 'center', justifyContent: 'center' },
+});

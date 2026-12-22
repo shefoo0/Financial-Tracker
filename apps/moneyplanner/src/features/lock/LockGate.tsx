@@ -7,6 +7,7 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from '
 import { useRouter } from 'expo-router';
 import { AppState, StyleSheet, View } from 'react-native';
 
+import { openingPlayed, OpeningStill, skipOpening } from '@/components/ui';
 import { useData, useRepoQuery } from '@/data/DataProvider';
 import { useProfiles } from '@/data/profiles/ProfileProvider';
 import { useTheme } from '@/hooks/use-theme';
@@ -78,11 +79,20 @@ export function LockGate({ children }: { children: ReactNode }) {
   const loading = settings === undefined || (lockEnabled === true && !pinChecked && !unlocked);
   const locked = !loading && lockEnabled === true && pin?.has !== false && !unlocked;
 
+  // The lock screen comes first: no opening after it.
+  useEffect(() => {
+    if (locked) skipOpening();
+  }, [locked]);
+
   return (
     <LockContext.Provider value={{ markUnlocked: () => setUnlocked(true) }}>
       <View style={{ flex: 1 }}>
         {loading ? (
-          <View style={[StyleSheet.absoluteFill, { backgroundColor: c.background }]} testID="lock-cover" accessible accessibilityLabel="Opening Money Planner" />
+          openingPlayed() ? (
+            <View style={[StyleSheet.absoluteFill, { backgroundColor: c.background }]} testID="lock-cover" accessible accessibilityLabel="Opening Money Planner" />
+          ) : (
+            <OpeningStill testID="lock-cover" />
+          )
         ) : locked ? (
           <LockScreen profile={active} onUnlocked={() => setUnlocked(true)} />
         ) : (

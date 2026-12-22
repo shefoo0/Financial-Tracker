@@ -3,12 +3,13 @@ import { router, Stack } from 'expo-router';
 import { useState } from 'react';
 import { Alert, Pressable, StyleSheet, View } from 'react-native';
 
-import { Button, EmptyState, HeroCard, Screen, ScreenHeader, SectionHeader, T } from '@/components/ui';
+import { Button, EmptyState, Screen, ScreenHeader, SectionHeader, T } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { usePlanInput, useRepoMutation } from '@/data/DataProvider';
 import { ChequeRow } from '@/features/cheques/ChequeRow';
 import { chequeCoverage, groupCheques, inDaysLabel } from '@/features/cheques/logic';
 import { useToday } from '@/features/dashboard/useToday';
+import { useTheme } from '@/hooks/use-theme';
 import { formatDate } from '@/lib/dates';
 import { formatMoney } from '@/lib/money';
 import type { Cheque } from '@/types';
@@ -17,6 +18,7 @@ const open = (id: string) => router.push({ pathname: '/cheques/[id]', params: { 
 const openNew = (series: boolean) => router.push({ pathname: '/cheques/[id]', params: series ? { id: 'new', series: '1' } : { id: 'new' } });
 
 export default function ChequesScreen() {
+  const theme = useTheme();
   const { data, error, reload } = usePlanInput();
   const today = useToday();
   const [showCancelled, setShowCancelled] = useState(false);
@@ -64,10 +66,31 @@ export default function ChequesScreen() {
       />
     ));
 
+  const hero = (
+    <View style={{ gap: Spacing.one }}>
+      <ScreenHeader onField title="Cheques" />
+      {data.cheques.length === 0 ? null : (
+          <View
+            accessible
+            testID="cheques-hero"
+            accessibilityLabel={`Upcoming cheques: ${formatMoney(total, currency)} in ${upcoming.length} cheques${next ? `. Next: ${next.payee}, ${formatMoney(next.amount, currency)}, ${formatDate(next.date)}` : ''}`}>
+            <T variant="caption" style={{ color: theme.fieldSub }}>
+              Upcoming cheques
+            </T>
+            <T variant="title" style={{ color: theme.fieldInk }}>
+              {formatMoney(total, currency)}
+            </T>
+            <T style={{ color: theme.fieldInk }}>
+              {next ? `Next: ${next.payee}, ${formatMoney(next.amount, currency)}, ${inDaysLabel(next.date, today)}` : 'No upcoming cheques'}
+            </T>
+          </View>
+      )}
+    </View>
+  );
+
   return (
-    <Screen testID="cheques-screen">
-      <Stack.Screen options={{ title: 'Cheques' }} />
-      <ScreenHeader title="Cheques" />
+    <Screen testID="cheques-screen" hero={hero}>
+      <Stack.Screen options={{ title: '' }} />
       {data.cheques.length === 0 ? (
         <EmptyState
           title="No cheques yet"
@@ -81,19 +104,6 @@ export default function ChequesScreen() {
         />
       ) : (
         <>
-          <HeroCard
-            testID="cheques-hero"
-            accessibilityLabel={`Upcoming cheques: ${formatMoney(total, currency)} in ${upcoming.length} cheques${next ? `. Next: ${next.payee}, ${formatMoney(next.amount, currency)}, ${formatDate(next.date)}` : ''}`}>
-            <T variant="caption" tone="onHero">
-              Upcoming cheques
-            </T>
-            <T variant="title" tone="onHero">
-              {formatMoney(total, currency)}
-            </T>
-            <T tone="onHero">
-              {next ? `Next: ${next.payee}, ${formatMoney(next.amount, currency)}, ${inDaysLabel(next.date, today)}` : 'No upcoming cheques'}
-            </T>
-          </HeroCard>
           <View style={styles.buttons}>
             <Button label="Add cheque" onPress={() => openNew(false)} testID="cheques-add" />
             <Button label="Add a series" variant="secondary" onPress={() => openNew(true)} testID="cheques-add-series" />
