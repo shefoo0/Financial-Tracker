@@ -1,3 +1,4 @@
+import { HeaderShownContext } from 'expo-router/react-navigation';
 import { createContext, type ReactNode, useContext, useMemo, useState } from 'react';
 import { type LayoutChangeEvent, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -35,6 +36,9 @@ export function Screen({
   const c = useTheme();
   const insets = useSafeAreaInsets();
   const reportHeight = useContext(FieldHeightContext);
+  // A header above the screen already fills the status bar strip: adding it again left an empty band under the header
+  // that hid the top of the list.
+  const underHeader = useContext(HeaderShownContext);
   // How many children (charts being scrubbed) hold the scroll still; it scrolls again when none do.
   const [holds, setHolds] = useState(0);
   const lock = useMemo(() => ({ lock: () => setHolds((n) => n + 1), unlock: () => setHolds((n) => Math.max(0, n - 1)) }), []);
@@ -53,7 +57,7 @@ export function Screen({
     </ScrollLockContext.Provider>
   );
   return (
-    <SafeAreaView style={[styles.screen, { backgroundColor: c.field }]} edges={['top', 'left', 'right']} testID={testID}>
+    <SafeAreaView style={[styles.screen, { backgroundColor: c.field }]} edges={underHeader ? ['left', 'right'] : ['top', 'left', 'right']} testID={testID}>
       <View style={[styles.screen, { backgroundColor: c.background }]}>
         {scroll ? (
           <ScrollView

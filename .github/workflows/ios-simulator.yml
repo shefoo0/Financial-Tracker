@@ -235,6 +235,12 @@ jobs:
             cp "$f" "shots/$(echo "${f#./}" | tr '/' '_')"
           done || true
           ls -la shots
+          # Small copies as text in the log (base64 -d turns them back): the artifact can't be opened everywhere.
+          for f in shots/[0-9]*.png shots/*maestro-screens*[0-9]*.png; do
+            [ -f "$f" ] || continue
+            sips -Z 900 -s format jpeg -s formatOptions 35 "$f" --out small.jpg >/dev/null 2>&1 || continue
+            echo "PICTURE $(basename "$f" .png | tr ' ' '_') $(base64 < small.jpg | tr -d '\n')"
+          done | head -20
 
       - uses: actions/upload-artifact@v4
         if: always()

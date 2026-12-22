@@ -407,7 +407,8 @@ function ReviewBody({ session, data }: { session: ImportSession; data: ReviewDat
   return (
     <View style={{ flex: 1 }}>
       <View style={{ flex: 1 }}>
-        <SafeAreaView style={{ flex: 1 }} edges={['top', 'left', 'right']} testID="review-screen">
+        {/* No 'top': the header above already fills the status bar strip. */}
+        <SafeAreaView style={{ flex: 1 }} edges={['left', 'right']} testID="review-screen">
           <SectionList
             sections={groups.map((g) => ({ date: g.date, data: g.rows }))}
             keyExtractor={(r) => String(r.index)}

@@ -71,12 +71,12 @@ name: Add a cheque series
     direction: DOWN
 - assertNotVisible:
     id: cheque-item-4
-# Mark the first one cleared: three remain upcoming.
+# Mark the first one cleared: three remain upcoming. Go right to the top first: a row half under the header counts as
+# visible, but a tap on it lands on the header.
 - scrollUntilVisible:
     element:
-      id: cheque-clear-0
+      id: cheques-add
     direction: UP
-# On iPhone a tap on a list that is still moving only stops it.
 - waitForAnimationToEnd:
     timeout: 3000
 - tapOn:

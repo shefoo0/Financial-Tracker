@@ -30,12 +30,17 @@ function HideSplash() {
   return null;
 }
 
+/** Only the calm look has a light top, where the clock must be dark. */
+function useLightTop(): boolean {
+  const scheme = useColorScheme();
+  return useLook() === "calm" && scheme === "light";
+}
+
 /** Navigation colours follow the Appearance setting and the app colour (read inside the providers). */
 function Themed({ children }: { children: ReactNode }) {
   const scheme = useColorScheme();
   const c = useTheme();
-  // Only the calm look has a light top, where the clock must be dark.
-  const lightTop = useLook() === "calm" && scheme === "light";
+  const lightTop = useLightTop();
   const base = scheme === "dark" ? DarkTheme : DefaultTheme;
   const theme = {
     ...base,
@@ -61,9 +66,12 @@ const form = { presentation: "modal", animation: "slide_from_bottom" } as const;
 
 function AppStack() {
   const c = useTheme();
+  const lightTop = useLightTop();
   return (
     <Stack
       screenOptions={{
+        // On iPhone the screens decide the clock's colour, not <StatusBar>: without this it is black on the green top.
+        ...(Platform.OS === "ios" ? { statusBarStyle: lightTop ? ("dark" as const) : ("light" as const) } : {}),
         headerBackTitle: "Back",
         headerShadowVisible: false,
         headerStyle: { backgroundColor: c.field },
