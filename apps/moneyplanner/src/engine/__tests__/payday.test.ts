@@ -85,4 +85,43 @@ describe('paydayView', () => {
     expect(v.goalsToAdd).toBe(160000);
     expect(v.safeToSpend).toBe(1000000 - 120000 - 160000);
   });
+
+  describe('the choice to keep budget money out', () => {
+    const cat = (id: string, sort: number) => ({ id, name: id, kind: 'cost' as const, color: '#000', icon: '', sort, archived: false });
+    const plan = (safeAfterBudgets: boolean) =>
+      input({
+        settings: settings({ ...base, buffer: 0, payday: null, budgetPeriod: 'month', safeAfterBudgets }),
+        categories: [cat('groceries', 0), cat('dining', 1)] as never,
+        budgets: [
+          { categoryId: 'groceries', periodStart: '2026-11-01', amount: 150000 },
+          { categoryId: 'dining', periodStart: '2026-11-01', amount: 50000 },
+        ],
+        transactions: [
+          // Groceries: 400 spent, 200 planned (already a bill), so 900 left. Dining is 100 over: it holds nothing.
+          tx({ id: 'a', categoryId: 'groceries', planned: false, date: '2026-11-10', amount: 40000 }),
+          tx({ id: 'b', categoryId: 'groceries', planned: true, date: '2026-11-26', amount: 20000 }),
+          tx({ id: 'c', categoryId: 'dining', planned: false, date: '2026-11-11', amount: 60000 }),
+        ],
+      });
+
+    it('is off by default: budgets change nothing', () => {
+      const v = paydayView(plan(false), '2026-11-22');
+      expect(v.budgetsLeft).toBe(0);
+      expect(v.safeToSpend).toBe(1000000 - 40000 - 60000 - 20000);
+    });
+
+    it('takes off what the budgets still hold, a planned bill only once', () => {
+      const v = paydayView(plan(true), '2026-11-22');
+      expect(v.billsBeforePayday).toBe(20000);
+      expect(v.budgetsLeft).toBe(90000);
+      expect(v.safeToSpend).toBe(1000000 - 40000 - 60000 - 20000 - 90000);
+    });
+
+    it('spending inside a budget leaves safe to spend as it was', () => {
+      const p = plan(true);
+      const before = paydayView(p, '2026-11-22').safeToSpend;
+      const after = paydayView({ ...p, transactions: [...p.transactions, tx({ id: 'd', categoryId: 'groceries', planned: false, date: '2026-11-22', amount: 30000 })] }, '2026-11-22');
+      expect(after.safeToSpend).toBe(before);
+    });
+  });
 });

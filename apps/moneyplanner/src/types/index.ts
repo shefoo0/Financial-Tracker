@@ -186,6 +186,8 @@ export interface Settings {
   budgetPeriod: BudgetPeriodKind;
   /** Categories whose 80% / over-budget alerts are turned off (category ids). */
   budgetAlertsMuted: string[];
+  /** Safe to spend also takes off what is left in this period's budgets (the user's choice; off by default). */
+  safeAfterBudgets: boolean;
 }
 
 export type BudgetPeriodKind = 'payday' | 'month';

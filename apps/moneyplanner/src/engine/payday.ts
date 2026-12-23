@@ -1,9 +1,9 @@
-// "Safe to spend until payday": what is left after the bills that fall before the next salary, the buffer and the
-// money set aside for goals.
+// "Safe to spend until payday": what is left after the bills that fall before the next salary, the buffer, the
+// money set aside for goals and, if the user chose so, what is left in the budgets.
 import type { Fils, ISODate, PlanInput } from '@/types';
 import { addDays, compareDates, daysInMonth, diffDays, monthEnd, monthKey, parseISODate, toISODate } from '@/lib/dates';
 
-import { goalSetAside } from './budget';
+import { budgetSetAside, goalSetAside } from './budget';
 import { forecast } from './forecast';
 import { monthlyEquivalent, occurrencesInRange } from './recurring';
 
@@ -27,7 +27,9 @@ export interface PaydayView {
   goalsSaved: Fils;
   /** What the goals still ask for this budget period. */
   goalsToAdd: Fils;
-  /** Balance today minus the bills before payday, the buffer and the goal money. Can be negative. */
+  /** What is left in this period's budgets; 0 unless the user chose to take it off (safeAfterBudgets). */
+  budgetsLeft: Fils;
+  /** Balance today minus the bills before payday, the buffer, the goal money and budgetsLeft. Can be negative. */
   safeToSpend: Fils;
   /** Safe to spend per day, rounded down, never below 0. */
   perDay: Fils;
@@ -84,7 +86,8 @@ export function paydayView(input: PlanInput, today: ISODate): PaydayView {
     }
   }
   const goals = goalSetAside(input, today);
-  const safeToSpend = fc.balanceAsOf - bills - buffer - goals.saved - goals.toAdd;
+  const budgetsLeft = input.settings.safeAfterBudgets ? budgetSetAside(input, today) : 0;
+  const safeToSpend = fc.balanceAsOf - bills - buffer - goals.saved - goals.toAdd - budgetsLeft;
   return {
     nextPayday,
     daysLeft,
@@ -94,6 +97,7 @@ export function paydayView(input: PlanInput, today: ISODate): PaydayView {
     buffer,
     goalsSaved: goals.saved,
     goalsToAdd: goals.toAdd,
+    budgetsLeft,
     safeToSpend,
     perDay: Math.max(0, Math.floor(safeToSpend / daysLeft)),
     items,

@@ -123,6 +123,20 @@ export function BudgetPeriodEditor({ settings }: { settings: Settings }) {
   );
 }
 
+/** The choice whether Safe to spend also takes off the money left in the budgets. */
+export function SafeAfterBudgetsEditor({ settings, testID = 'settings-safe-after-budgets' }: { settings: Settings; testID?: string }) {
+  const { set } = useSettingSetter();
+  return (
+    <ToggleRow
+      label="Set budget money aside"
+      description="On: Safe to spend leaves out what is still in your budgets. Off: it counts that money too."
+      value={settings.safeAfterBudgets}
+      onChange={(safeAfterBudgets) => void set({ safeAfterBudgets })}
+      testID={testID}
+    />
+  );
+}
+
 export function ChartRangeEditor({ settings }: { settings: Settings }) {
   const { set } = useSettingSetter();
   const spoken: Record<ChartRange, string> = { '1M': '1 month', '2M': '2 months', '6M': '6 months', '1Y': '1 year' };

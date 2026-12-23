@@ -603,6 +603,14 @@ export function goalSetAside(input: PlanInput, today: ISODate): GoalSetAside {
 }
 
 /**
+ * What this period's budgets still hold: the money left in every category, bills already planned in it not counted (safe
+ * to spend takes those off by themselves). A category that is over holds nothing; it does not free up another one's money.
+ */
+export function budgetSetAside(input: PlanInput, today: ISODate): Fils {
+  return periodBudget(input, today).categories.reduce((s, c) => s + Math.max(0, c.left), 0);
+}
+
+/**
  * An emergency fund of `months` months of bills: recurring costs (monthly equivalent), loan and plan payments, rounded
  * up to AED 100.
  */

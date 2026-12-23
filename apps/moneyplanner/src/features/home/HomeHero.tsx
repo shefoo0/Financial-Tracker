@@ -32,14 +32,15 @@ export function HomeHero({ hello, input, fc, today, onExplain }: { hello: string
   const { currency } = input.settings;
   const days = `${v.daysLeft} ${v.daysLeft === 1 ? 'day' : 'days'}`;
   const until = v.nextPayday ? `until payday on ${shortDate(v.nextPayday)}` : 'until the end of the month (no payday set)';
+  const after = v.budgetsLeft > 0 ? ', after budgets' : '';
   const end = v.nextPayday ?? addDays(monthEnd(monthKey(today)), 1);
   return (
     <View testID="payday-card" onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
       <HomeHello hello={hello} />
       <T variant="label" style={{ color: c.fieldSub, fontWeight: '400', fontSize: 15, marginTop: 20 }}>
-        {v.nextPayday ? 'Safe to spend until payday' : 'Safe to spend this month'}
+        {`${v.nextPayday ? 'Safe to spend until payday' : 'Safe to spend this month'}${after}`}
       </T>
-      <HeroAmount fils={v.safeToSpend} currency={currency} size={58} accessibilityLabel={`Safe to spend ${until}: ${formatMoney(v.safeToSpend, currency)}`} testID="payday-safe" />
+      <HeroAmount fils={v.safeToSpend} currency={currency} size={58} accessibilityLabel={`Safe to spend ${until}${after}: ${formatMoney(v.safeToSpend, currency)}`} testID="payday-safe" />
       <View style={styles.row}>
         <T style={{ flex: 1, color: c.fieldInk, fontSize: 15 }} testID="payday-summary">
           {v.safeToSpend > 0 ? `${formatMoneyTrim(Math.floor(v.perDay / 100) * 100, currency)} a day for ${days}` : `${days} to go`}

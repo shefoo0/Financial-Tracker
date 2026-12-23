@@ -913,7 +913,14 @@ add('15 Budget (B2)', async (d, step) => {
   await step('setup step 3: done, then the Budget tab shows what is left', async () => {
     await d.tap('#budget-setup-next'); await d.see('Step 3 of 3'); await d.see('#budget-setup-done');
     await d.seeText('#budget-setup-done', /3 categories have a budget: AED 2,300\.00/);
+    await d.see('#budget-setup-safe'); await d.seeText('#budget-setup-safe-now', /Safe to spend now: /);
+    const safeText = () => d.page.locator('[data-testid="budget-setup-safe-now"]').filter({ visible: true }).first().textContent();
+    const off = await safeText();
+    await d.tap('#budget-setup-safe-toggle'); await d.settle(400);
+    if ((await safeText()) === off) throw new Error('Safe to spend did not follow the choice');
     await d.shot('budget-setup-done');
+    // Back to the default: the later sections read Safe to spend without the budgets.
+    await d.tap('#budget-setup-safe-toggle'); await d.settle(400);
     await d.tap('#budget-setup-next'); await d.see('#budget-screen'); await d.see('#budget-hero');
     await d.seeText('#budget-hero', /of (AED )?2,300/);
   });

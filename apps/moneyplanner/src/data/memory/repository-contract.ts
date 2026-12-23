@@ -82,6 +82,7 @@ export const SETTING_SAMPLES: Settings = {
   defaultAccountId: 'acc-2',
   budgetPeriod: 'month',
   budgetAlertsMuted: ['dining'],
+  safeAfterBudgets: true,
 };
 
 export function runRepositoryContract(name: string, make: () => Promise<Repository>) {

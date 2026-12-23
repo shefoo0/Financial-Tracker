@@ -5,6 +5,7 @@ import { View } from 'react-native';
 import { HeroAmount, Sheet, T } from '@/components/ui';
 import { lookOf, Radius, Spacing } from '@/constants/theme';
 import { usePlanInputIfAny } from '@/data/DataProvider';
+import { periodBudget } from '@/engine';
 import { AlertsSettings, BillRemindersEditor } from '@/features/alerts/AlertsSettings';
 import { AppearanceSetting } from '@/features/profiles/AppearanceSetting';
 import { useToday } from '@/features/dashboard/useToday';
@@ -14,7 +15,7 @@ import { useTheme } from '@/hooks/use-theme';
 import { formatMoney } from '@/lib/money';
 import { usePro } from '@/lib/pro';
 import type { Settings } from '@/types';
-import { BalanceEditor, BudgetPeriodEditor, BufferEditor, LookEditor, ChartRangeEditor, CurrencyEditor, PaydayEditor, SpendingPeriodEditor } from './editors';
+import { BalanceEditor, BudgetPeriodEditor, BufferEditor, LookEditor, SafeAfterBudgetsEditor, ChartRangeEditor, CurrencyEditor, PaydayEditor, SpendingPeriodEditor } from './editors';
 import { SheetBody } from './SheetBody';
 import { AccountBreakdown } from '@/features/accounts/AccountBreakdown';
 
@@ -50,6 +51,7 @@ export function PaydaySheet({ visible, onClose }: EditSheetProps) {
         {(s) => (
           <>
             {input ? <PaydayDetails input={input} today={today} /> : null}
+            {input && (s.safeAfterBudgets || periodBudget(input, today).categories.length > 0) ? <SafeAfterBudgetsEditor settings={s} testID="payday-safe-after-budgets" /> : null}
             <PaydayEditor settings={s} />
           </>
         )}

@@ -10,7 +10,8 @@ import { withAlpha } from '@/components/ui/internal';
 import { Radius, Spacing } from '@/constants/theme';
 import { usePlanInput, useRepoMutation } from '@/data/DataProvider';
 import { DEFAULT_GROUPS } from '@/data/defaults';
-import { budgetAmount, budgetPeriodFor, groupOf, periodBudget, periodStartDay, suggestBudget, type BudgetPeriod } from '@/engine';
+import { budgetAmount, budgetPeriodFor, groupOf, paydayView, periodBudget, periodStartDay, suggestBudget, type BudgetPeriod } from '@/engine';
+import { SafeAfterBudgetsEditor } from '@/features/edit/editors';
 import { AmountInput } from '@/features/budget/AmountInput';
 import { ProBadge } from '@/features/budget/CategorySheet';
 import { periodLabel } from '@/features/budget/labels';
@@ -271,8 +272,28 @@ function SetupBody({ input, start }: { input: PlanInput; start: Step }) {
             </T>
           </Card>
         )}
+        {step === 3 && preview.categories.length > 0 && <SafeChoice input={input} />}
       </View>
     </Screen>
+  );
+}
+
+/** Asked once the budgets exist: does Safe to spend on Home keep this money apart? Shows the number it gives. */
+function SafeChoice({ input }: { input: PlanInput }) {
+  const today = useToday();
+  const safe = useMemo(() => paydayView(input, today).safeToSpend, [input, today]);
+  return (
+    <Card testID="budget-setup-safe">
+      <SafeAfterBudgetsEditor settings={input.settings} testID="budget-setup-safe-toggle" />
+      <View accessibilityLiveRegion="polite">
+        <T variant="label" testID="budget-setup-safe-now">
+          {`Safe to spend now: ${formatMoney(safe, input.settings.currency)}`}
+        </T>
+      </View>
+      <T variant="caption" tone="secondary">
+        You can change this any time on Home, in How it adds up.
+      </T>
+    </Card>
   );
 }
 

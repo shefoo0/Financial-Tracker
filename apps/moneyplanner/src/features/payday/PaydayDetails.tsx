@@ -24,6 +24,7 @@ export function PaydayDetails({ input, today }: { input: PlanInput; today: ISODa
       <Line label="Buffer" value={`- ${money(v.buffer)}`} />
       {v.goalsSaved > 0 ? <Line label="Saved in goals" value={`- ${money(v.goalsSaved)}`} /> : null}
       {v.goalsToAdd > 0 ? <Line label="Still to add to goals this period" value={`- ${money(v.goalsToAdd)}`} /> : null}
+      {v.budgetsLeft > 0 ? <Line label="Left in your budgets" value={`- ${money(v.budgetsLeft)}`} /> : null}
       <View style={{ height: 1, backgroundColor: c.border }} />
       <Line label="Safe to spend" value={money(v.safeToSpend)} bold negative={negative} />
       {v.items.length === 0 ? (

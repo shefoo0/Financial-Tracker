@@ -173,6 +173,13 @@ describe('Budget setup', () => {
     expect(await screen.findByText('Step 3 of 3')).toBeTruthy();
     expect(await repo.listBudgets()).toEqual([{ categoryId: 'dining', periodStart: periodStart(), amount: 60000 }]);
     expect(screen.getByText(/2 categories have a budget: AED 1,800\.00/)).toBeTruthy();
+    // The choice: keep the budgets out of Safe to spend. Off until chosen; the number follows at once.
+    const now = () => screen.getByTestId('budget-setup-safe-now').props.children as string;
+    const off = now();
+    expect(screen.getByTestId('budget-setup-safe-toggle').props.accessibilityState).toMatchObject({ checked: false });
+    await fireEvent.press(screen.getByTestId('budget-setup-safe-toggle'));
+    await waitFor(async () => expect((await repo.getSettings()).safeAfterBudgets).toBe(true));
+    await waitFor(() => expect(now()).not.toBe(off));
     await fireEvent.press(screen.getByTestId('budget-setup-next'));
     expect(router.back).toHaveBeenCalled();
   });
