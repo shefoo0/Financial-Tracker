@@ -37,7 +37,10 @@ export function periodStartDay(input: Pick<PlanInput, 'settings' | 'recurring'>)
   if (input.settings.budgetPeriod === 'month') return null;
   const day = input.settings.payday;
   if (day != null && day >= 1 && day <= 31) return day;
-  const monthly = input.recurring.filter((r) => r.kind === 'income' && r.schedule.type === 'monthly' && (r.schedule.everyMonths ?? 1) === 1);
+  const all = input.recurring.filter((r) => r.kind === 'income' && r.schedule.type === 'monthly' && (r.schedule.everyMonths ?? 1) === 1);
+  // A salary that has ended (its day changed, a new job) no longer sets the periods when another one runs.
+  const open = all.filter((r) => r.endDate == null);
+  const monthly = open.length ? open : all;
   if (monthly.length === 0) return null;
   const salary = monthly.reduce((best, r) => (monthlyEquivalent(r) > monthlyEquivalent(best) ? r : best));
   const d = (salary.schedule as { day: number | 'last' }).day;
@@ -141,12 +144,15 @@ function add(map: Map<string, Fils>, key: string, amount: Fils) {
   map.set(key, (map.get(key) ?? 0) + amount);
 }
 
+/** Paid ahead of its due date (a salary that came early): it still belongs to the period it was due in. */
+const onDueDates = (input: PlanInput) => input.overrides.map((o) => (o.paid && o.newDate && compareDates(o.newDate, o.originalDate) < 0 ? { ...o, newDate: null } : o));
+
 function periodFlows(period: BudgetPeriod, input: PlanInput, today: ISODate): Flows {
   const costIds = new Set(input.categories.filter((c) => c.kind === 'cost').map((c) => c.id));
   const f: Flows = { spent: new Map(), upcoming: new Map(), uncategorisedKnown: 0, uncategorisedSpent: 0, income: 0, debtAndCheques: 0 };
   const happened = (date: ISODate) => compareDates(date, today) <= 0;
 
-  for (const o of occurrencesInRange(input.recurring, input.overrides, period.start, period.end)) {
+  for (const o of occurrencesInRange(input.recurring, onDueDates(input), period.start, period.end)) {
     if (o.kind === 'income') {
       f.income += o.amount;
       continue;
@@ -405,7 +411,7 @@ function plannedMonthlyIncome(input: PlanInput, period: BudgetPeriod): Fils {
 /** Known costs (recurring and planned items) of one category in the period, refunds not included. */
 function knownIn(categoryId: string, period: BudgetPeriod, input: PlanInput, today: ISODate): Fils {
   let total = 0;
-  for (const o of occurrencesInRange(input.recurring, input.overrides, period.start, period.end)) {
+  for (const o of occurrencesInRange(input.recurring, onDueDates(input), period.start, period.end)) {
     if (o.kind === 'cost' && o.categoryId === categoryId) total += o.amount;
   }
   for (const t of input.transactions) {
@@ -616,7 +622,7 @@ export function budgetSetAside(input: PlanInput, today: ISODate): Fils {
  */
 export function emergencyTarget(input: PlanInput, months = 3): Fils {
   let monthly = 0;
-  for (const r of input.recurring) if (r.kind === 'cost') monthly += monthlyEquivalent(r);
+  for (const r of input.recurring) if (r.kind === 'cost' && r.endDate == null) monthly += monthlyEquivalent(r);
   for (const d of input.debts) {
     if (d.archived) continue;
     if (d.type === 'loan') monthly += d.monthlyPayment;

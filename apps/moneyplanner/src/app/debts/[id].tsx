@@ -15,6 +15,7 @@ import { pctText, progressOf, whenLabel } from '@/features/debts/helpers';
 import { Bar, type DebtStat } from '@/features/debts/Parts';
 import { useDebtData, type DebtData } from '@/features/debts/useDebtData';
 import { useToday } from '@/features/dashboard/useToday';
+import { keepBankBalances } from '@/features/payday/early';
 import { useDiscardGuard } from '@/features/items/useDiscardGuard';
 import { formatDate } from '@/lib/dates';
 import { newId } from '@/lib/id';
@@ -66,7 +67,7 @@ function DebtEditor({ data, debt, initialType }: { data: DebtData; debt: Debt | 
   const guard = useDiscardGuard(dirty);
   const [errors, setErrors] = useState<DebtErrors>({});
   const [saving, setSaving] = useState(false);
-  const save = useRepoMutation((r, d: Debt) => r.upsertDebt(d));
+  const save = useRepoMutation((r, d: Debt) => (debt ? keepBankBalances(r, now, () => r.upsertDebt(d)) : r.upsertDebt(d)));
   const remove = useRepoMutation((r, id: string) => r.deleteDebt(id));
   const currency = input.settings.currency;
   const money = (n: number) => formatMoney(n, currency);

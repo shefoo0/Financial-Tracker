@@ -68,6 +68,9 @@ function regularMonths(logs: DebtPayment[]): Set<string> {
   return new Set(logs.filter((p) => p.kind === 'regular').map((p) => monthKey(p.date)));
 }
 
+/** What partial payments already paid of a month's payment. */
+const partlyPaid = (logs: DebtPayment[], month: string): Fils => sum(logs.filter((p) => p.kind === 'partial' && monthKey(p.date) === month));
+
 /** Something that adds to what a card owes (a refund is negative). */
 export interface CardCharge {
   date: ISODate;
@@ -107,7 +110,7 @@ function loanSim(loan: Loan, input: PlanInput, to: ISODate): Sim {
     if (replaced.has(month)) continue;
     const o = ov.get(orig);
     if (o?.skip) continue;
-    const amount = Math.min(o?.newAmount ?? loan.monthlyPayment, remaining);
+    const amount = Math.min((o?.newAmount ?? loan.monthlyPayment) - partlyPaid(logs, month), remaining);
     if (amount <= 0) continue;
     remaining -= amount;
     payments.push({ debtId: loan.id, date: o?.newDate ?? orig, originalDate: orig, amount, kind: 'loan', label: `${loan.name} payment` });
@@ -226,7 +229,9 @@ function cardSim(card: CreditCard, input: PlanInput, to: ISODate): Sim {
     if (balance < 0) balance = 0;
     const o = ov.get(orig);
     if (!replaced.has(month) && !o?.skip) {
-      const pay = Math.min(o?.newAmount ?? cardPaymentFor(card, balance), balance);
+      const planned = o?.newAmount ?? cardPaymentFor(card, balance);
+      // The whole balance is already lower by what was paid; a set amount is not.
+      const pay = Math.min(planned - (card.plan === 'full' && o?.newAmount == null ? 0 : partlyPaid(logs, month)), balance);
       if (pay > 0) {
         balance -= pay;
         payments.push({ debtId: card.id, date: o?.newDate ?? orig, originalDate: orig, amount: pay, kind: 'card', label: `${card.name} payment` });

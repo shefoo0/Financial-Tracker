@@ -1,0 +1,118 @@
+// Money that comes or goes before its due date: it is dated the day it happened, so today's balance moves at once.
+import type { Repository } from '@/data/repository';
+import { accountBalances } from '@/engine/balances';
+import { accountOf, cardOf, startOf } from '@/engine/accounts';
+import { applyOverridePatch, type OverrideAction } from '@/features/items/overrides';
+import { compareDates } from '@/lib/dates';
+import { MAIN_ACCOUNT_ID, type Cheque, type DebtPayment, type Fils, type ISODate, type OccurrenceOverride, type PlanInput, type RecurringItem, type Transaction } from '@/types';
+
+interface Place {
+  accountId?: string | null;
+  cardId?: string | null;
+}
+
+/**
+ * A known balance holds everything up to the end of its day, so money that moves later on that same day is added to the
+ * balance itself. Does nothing when the balance is from an earlier day (the item's date then does the work).
+ * `net` is what the bank account gains; on a card it is what the card owes less.
+ */
+export async function addToTodaysBalance(repo: Repository, place: Place, date: ISODate, net: Fils): Promise<void> {
+  if (place.cardId) {
+    const card = (await repo.listDebts()).find((d) => d.id === place.cardId && d.type === 'card' && !d.archived);
+    if (card && card.type === 'card') {
+      if (compareDates(date, card.balanceDate) <= 0) await repo.upsertDebt({ ...card, balance: card.balance - net });
+      return;
+    }
+  }
+  const account = place.accountId && place.accountId !== MAIN_ACCOUNT_ID ? (await repo.listAccounts()).find((a) => a.id === place.accountId) : undefined;
+  if (account) {
+    if (compareDates(date, account.startingBalanceDate) <= 0) await repo.upsertAccount({ ...account, startingBalance: account.startingBalance + net });
+    return;
+  }
+  const s = await repo.getSettings();
+  if (compareDates(date, s.startingBalanceDate) > 0) return;
+  const balance = s.startingBalance + net;
+  await repo.updateSettings({ startingBalance: balance });
+  // The balance chart starts from this day's snapshot when there is one.
+  const snapshot = (await repo.listBalanceSnapshots()).find((x) => x.date === s.startingBalanceDate);
+  if (snapshot) await repo.upsertBalanceSnapshot({ ...snapshot, balance: snapshot.balance + net });
+}
+
+export const signed = (x: { kind: 'income' | 'cost'; amount: Fils }): Fils => (x.kind === 'income' ? x.amount : -x.amount);
+
+async function write(repo: Repository, action: OverrideAction) {
+  if (action.type === 'upsert') await repo.upsertOverride(action.override);
+  else if (action.type === 'delete') await repo.deleteOverride(action.id);
+}
+
+/**
+ * Marks one payment of a recurring item paid or unpaid. Paid before its date, it moves to today; unpaid, back to its
+ * due date. `inBalance`: the user said the balance they typed today already holds it.
+ */
+export async function setOccurrencePaid(
+  repo: Repository,
+  args: { item: RecurringItem; originalDate: ISODate; existing: OccurrenceOverride | undefined; paid: boolean; today: ISODate; makeId: () => string; inBalance?: boolean },
+): Promise<OverrideAction> {
+  const { item, originalDate, existing, paid, today } = args;
+  const date = existing?.newDate ?? originalDate;
+  const net = signed({ kind: item.kind, amount: existing?.newAmount ?? item.amount });
+  const early = paid && compareDates(date, today) > 0;
+  // Received or paid ahead of its due date, and that is now taken back.
+  const back = !paid && !!existing?.paid && !!existing.newDate && compareDates(existing.newDate, originalDate) < 0 && compareDates(existing.newDate, today) <= 0;
+  const action = applyOverridePatch(existing, { recurringId: item.id, originalDate }, { paid, ...(early ? { newDate: today } : back ? { newDate: null } : {}) }, args.makeId);
+  await write(repo, action);
+  if (paid && !args.inBalance && compareDates(date, today) >= 0) await addToTodaysBalance(repo, item, today, net);
+  if (back || (!paid && existing?.paid && date === today)) await addToTodaysBalance(repo, item, date, -net);
+  return action;
+}
+
+/** Marks a cheque cleared; one cleared before its date leaves the account today. Returns the saved cheque. */
+export async function clearCheque(repo: Repository, cheque: Cheque, today: ISODate, inBalance = false): Promise<Cheque> {
+  const early = compareDates(cheque.date, today) > 0;
+  const cleared: Cheque = { ...cheque, status: 'cleared', date: early ? today : cheque.date };
+  await repo.upsertCheques([cleared]);
+  if (!inBalance && compareDates(cheque.date, today) >= 0) await addToTodaysBalance(repo, {}, today, -cheque.amount);
+  return cleared;
+}
+
+/** The part of an item dated today that a balance typed today does not hold yet: what the user records now is new. */
+const newToday = (t: Transaction | null, today: ISODate): Fils => (t && t.date === today && !t.planned && !t.transferId ? signed(t) : 0);
+
+/** Saves (`next`) or deletes (`next` null) a one-time item, so that one dated today moves a balance typed today as well. */
+export async function saveOneTime(repo: Repository, next: Transaction | null, before: Transaction | null, today: ISODate): Promise<void> {
+  if (next) await repo.upsertTransaction(next);
+  else if (before) await repo.deleteTransaction(before.id);
+  const was = newToday(before, today);
+  const is = newToday(next, today);
+  if (before && was) await addToTodaysBalance(repo, before, today, -was);
+  if (next && is) await addToTodaysBalance(repo, next, today, is);
+}
+
+/** The same for a payment in a debt's log (it leaves the main account). */
+export async function saveDebtPayment(repo: Repository, p: DebtPayment, action: 'add' | 'delete', today: ISODate): Promise<void> {
+  if (action === 'add') await repo.upsertDebtPayment(p);
+  else await repo.deleteDebtPayment(p.id);
+  if (p.date === today) await addToTodaysBalance(repo, {}, today, action === 'add' ? -p.amount : p.amount);
+}
+
+/** True when the balance of the item's account was typed in today: only the user knows whether it holds the item. */
+export function balanceIsFromToday(input: PlanInput, place: Place, today: ISODate): boolean {
+  if (place.cardId && cardOf(place, input)) return false;
+  return startOf(accountOf(place, input), input).date === today;
+}
+
+/**
+ * Runs a change to a debt (new figures, paid off, opened again) without moving the bank balances: the payments made
+ * so far stay paid even when the debt no longer lists them.
+ */
+export async function keepBankBalances(repo: Repository, today: ISODate, change: () => Promise<void>): Promise<void> {
+  const load = async () => repo.exportAll();
+  const before = accountBalances(await load(), today);
+  await change();
+  const after = accountBalances(await load(), today);
+  for (const a of before) {
+    const diff = a.balance - (after.find((x) => x.id === a.id)?.balance ?? a.balance);
+    // Straight into the known balance, whatever its date.
+    if (diff !== 0) await addToTodaysBalance(repo, { accountId: a.id }, '0000-01-01', diff);
+  }
+}

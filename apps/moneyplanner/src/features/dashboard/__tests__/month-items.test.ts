@@ -16,10 +16,14 @@ describe('buildMonthItems', () => {
     expect(items.map((i) => i.href)).toEqual(['/transaction/t1', '/recurring/r1']);
     expect(items[0].badges).toEqual(['Planned']);
     expect(items[0].title).toBe('Income');
-    expect(items[1].badges).toEqual(['Paid', 'Moved']);
+    expect(items[1].badges).toEqual(['Paid']);
+    const badges = (o: object) => buildMonthItems([occ(o)], [], '2026-03-01', '2026-03-31')[0].badges;
+    expect(badges({ paid: false })).toEqual(['Moved']);
+    expect(badges({ paid: false, date: '2026-03-01' })).toEqual(['Changed']);
+    expect(badges({ paid: false, date: '2026-03-01', overridden: false })).toEqual([]);
   });
 
-  it('includes debt payments and upcoming cheques when given the plan input', () => {
+  it('includes debt payments, upcoming cheques and cleared ones when given the plan input', () => {
     const i = input({
       debts: [loan({ paymentDay: 15 })],
       cheques: [cheque({ date: '2026-02-01' }), cheque({ id: 'x', status: 'cleared', date: '2026-02-02' })],
@@ -28,6 +32,7 @@ describe('buildMonthItems', () => {
     const items = buildMonthItems([], [], '2026-02-01', '2026-02-28', i);
     expect(items.map((x) => [x.date, x.title, x.href, x.kind, x.amount, x.badges])).toEqual([
       ['2026-02-01', 'Cheque to Landlord', '/cheques/Q1', 'cost', 500000, ['Rent']],
+      ['2026-02-02', 'Cheque to Landlord', '/cheques/x', 'cost', 500000, ['Paid', 'Rent']],
       ['2026-02-17', 'Car loan payment', '/debts/L1', 'cost', 30000, ['Moved']],
     ]);
   });

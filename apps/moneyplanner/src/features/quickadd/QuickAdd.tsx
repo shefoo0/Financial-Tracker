@@ -8,8 +8,10 @@ import { IconBadge, Sheet, T } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { usePlanInputIfAny, useRepoMutation } from '@/data/DataProvider';
 import { useToday } from '@/features/dashboard/useToday';
+import { saveOneTime } from '@/features/payday/early';
 import { UndoBar } from '@/features/payday/UndoBar';
 import { useTheme } from '@/hooks/use-theme';
+import { today } from '@/lib/dates';
 import { usePro } from '@/lib/pro';
 
 import { loadLastChoice, QUICK_ADD_DEFAULT, saveLastChoice } from './lastChoice';
@@ -117,7 +119,7 @@ export function QuickAddHost({ children }: { children: ReactNode }) {
 
 // The writes live in children that render only with plan data, so the sheet also works outside <DataProvider>.
 function SavingQuickCost({ onSaved, ...props }: Omit<ComponentProps<typeof QuickCost>, 'onSave'> & { onSaved: (id: string, message: string) => void }) {
-  const saveItem = useRepoMutation((r, t: Transaction) => r.upsertTransaction(t));
+  const saveItem = useRepoMutation((r, t: Transaction) => saveOneTime(r, t, null, today()));
   return (
     <QuickCost
       {...props}
@@ -131,7 +133,7 @@ function SavingQuickCost({ onSaved, ...props }: Omit<ComponentProps<typeof Quick
 }
 
 function QuickUndo({ id, message, onDone }: { id: string; message: string; onDone: () => void }) {
-  const deleteItem = useRepoMutation((r, itemId: string) => r.deleteTransaction(itemId));
+  const deleteItem = useRepoMutation(async (r, itemId: string) => saveOneTime(r, null, (await r.listTransactions()).find((t) => t.id === itemId) ?? null, today()));
   return (
     <UndoBar
       message={message}

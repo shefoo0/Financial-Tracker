@@ -1,6 +1,6 @@
 // The planning engine: pure TypeScript on 'YYYY-MM-DD' strings and integer fils.
 // No React, no storage, no Date objects in outputs.
-export { expandRecurring, occurrencesInRange, monthlyEquivalent } from './recurring';
+export { expandRecurring, occurrencesInRange, monthlyEquivalent, salaryOf, stillRunning } from './recurring';
 export { UNCATEGORIZED, forecast, monthSummary, yearSummary } from './forecast';
 export { balanceHistory } from './history';
 export type { HistoryDay } from './history';
@@ -8,7 +8,7 @@ export { categoryLimits, monthBalances } from './limits';
 export type { CategoryLimitRow, MonthBalances } from './limits';
 export { debtSchedule, planInstalments, debtProgress, remainingOf, allDebtPayments, debtOutflows } from './debts/schedule';
 export type { DebtScheduledPayment } from './debts/schedule';
-export { chequesInRange } from './debts/cheques';
+export { chequeOutflows, chequesInRange } from './debts/cheques';
 export { debtStats } from './debts/stats';
 export type { DebtStats, DebtStatsItem } from './debts/stats';
 export { buildAlerts, alertId, ALERT_DAYS } from './alerts';

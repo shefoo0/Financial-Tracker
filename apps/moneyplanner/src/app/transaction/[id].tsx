@@ -23,6 +23,7 @@ import { AmountField } from '@/features/items/AmountField';
 import { RecentChips } from '@/features/items/RecentChips';
 import { lastTransactionCategory, recentTransactionSuggestions, usableCategory, type Suggestion } from '@/features/items/suggestions';
 import { useDiscardGuard } from '@/features/items/useDiscardGuard';
+import { saveOneTime } from '@/features/payday/early';
 import { isValidISODate, parseISODate, today } from '@/lib/dates';
 import { newId } from '@/lib/id';
 import type { Kind, PlanInput, Transaction } from '@/types';
@@ -88,8 +89,8 @@ function TransactionEditor({ input, item, initialKind, initialDate }: { input: P
   const [plannedTouched, setPlannedTouched] = useState(!!item);
   const [errors, setErrors] = useState<FormErrors<TransactionField>>({});
   const [saving, setSaving] = useState(false);
-  const save = useRepoMutation((r, t: Transaction) => r.upsertTransaction(t));
-  const remove = useRepoMutation((r, id: string) => r.deleteTransaction(id));
+  const save = useRepoMutation((r, t: Transaction) => saveOneTime(r, t, item, today()));
+  const remove = useRepoMutation((r, t: Transaction) => saveOneTime(r, null, t, today()));
   const currency = input.settings.currency;
   const set = <K extends keyof TransactionForm>(key: K, value: TransactionForm[K]) => setForm((f) => ({ ...f, [key]: value }));
   const categories = useMemo(() => categoryOptions(input.categories, form.kind, form.categoryId), [input.categories, form.kind, form.categoryId]);
@@ -133,7 +134,7 @@ function TransactionEditor({ input, item, initialKind, initialDate }: { input: P
         onPress: async () => {
           guard.begin();
           try {
-            await remove(item.id);
+            await remove(item);
             await guard.leave();
           } catch {
             guard.cancel();

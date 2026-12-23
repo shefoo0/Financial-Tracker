@@ -5,6 +5,7 @@ import { Alert, Pressable, StyleSheet, View } from 'react-native';
 import { Button, Card, DateField, MoneyField, SectionHeader, Segmented, T } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { useRepoMutation } from '@/data/DataProvider';
+import { saveDebtPayment } from '@/features/payday/early';
 import { useTheme } from '@/hooks/use-theme';
 import { formatDate, today } from '@/lib/dates';
 import { newId } from '@/lib/id';
@@ -14,8 +15,8 @@ import { PAYMENT_KIND_LABEL } from './helpers';
 
 export function PaymentLog({ debtId, payments, currency }: { debtId: string; payments: DebtPayment[]; currency: string }) {
   const c = useTheme();
-  const add = useRepoMutation((r, p: DebtPayment) => r.upsertDebtPayment(p));
-  const remove = useRepoMutation((r, id: string) => r.deleteDebtPayment(id));
+  const add = useRepoMutation((r, p: DebtPayment) => saveDebtPayment(r, p, 'add', today()));
+  const remove = useRepoMutation((r, p: DebtPayment) => saveDebtPayment(r, p, 'delete', today()));
   const [open, setOpen] = useState(false);
   const [kind, setKind] = useState<DebtPayment['kind']>('regular');
   const [amount, setAmount] = useState<number | null>(null);
@@ -55,7 +56,7 @@ export function PaymentLog({ debtId, payments, currency }: { debtId: string; pay
         style: 'destructive',
         onPress: async () => {
           try {
-            await remove(p.id);
+            await remove(p);
           } catch {
             Alert.alert("Couldn't delete", 'Please try again.');
           }

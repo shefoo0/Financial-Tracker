@@ -55,3 +55,43 @@ export function dedupe(rows: ParsedRow[], existing: Transaction[]): DedupedRow[]
     return { ...row, duplicateOf: best.id };
   });
 }
+
+/** Something the plan already counts: a recurring payment, a debt payment or a cheque. */
+export interface PlannedFlow {
+  name: string;
+  /** What the review screen says (the name when missing). */
+  label?: string;
+  date: string;
+  kind: Transaction['kind'];
+  amount: number;
+}
+
+/** `duplicateOf` of a row the plan already counts. */
+export const PLAN_PREFIX = 'plan:';
+
+/**
+ * Marks rows that are a payment the plan already counts, so a statement does not add the salary or the rent a second
+ * time: same kind, within 5 days, and the same amount (or a description that names it). Each payment matches one row.
+ */
+export function matchPlan(rows: DedupedRow[], plan: PlannedFlow[]): DedupedRow[] {
+  const taken = new Set<PlannedFlow>();
+  return rows.map((row) => {
+    if (row.duplicateOf) return row;
+    let best: { flow: PlannedFlow; score: number } | null = null;
+    for (const flow of plan) {
+      if (taken.has(flow) || flow.kind !== row.kind) continue;
+      const gap = Math.abs(diffDays(flow.date, row.date));
+      if (gap > 5) continue;
+      const named = descriptionSimilarity(flow.name, row.description) >= 0.5;
+      // A small round amount says little on its own (AED 50 at any shop).
+      const same = flow.amount === row.amount && (named || flow.amount >= 20000);
+      // A name alone is enough for a bill that varies a little, not for any purchase at the same place.
+      if (!same && !(named && Math.abs(flow.amount - row.amount) <= flow.amount * 0.25)) continue;
+      const score = (same ? 20 : 0) + (named ? 10 : 0) - gap;
+      if (!best || score > best.score) best = { flow, score };
+    }
+    if (!best) return row;
+    taken.add(best.flow);
+    return { ...row, duplicateOf: `${PLAN_PREFIX}${best.flow.label ?? best.flow.name}` };
+  });
+}

@@ -7,12 +7,14 @@ import { Spacing } from '@/constants/theme';
 import { useRepoMutation } from '@/data/DataProvider';
 import { expandRecurring } from '@/engine';
 import { applyOverridePatch, type OverridePatch } from '@/features/items/overrides';
+import { askInBalance } from '@/features/payday/askInBalance';
+import { setOccurrencePaid } from '@/features/payday/early';
 import { describeSchedule } from '@/features/items/schedule';
 import { useTheme } from '@/hooks/use-theme';
 import { addMonths, compareDates, formatDate, today } from '@/lib/dates';
 import { newId } from '@/lib/id';
 import { formatMoney } from '@/lib/money';
-import type { Fils, OccurrenceOverride, RecurringItem } from '@/types';
+import type { Fils, OccurrenceOverride, PlanInput, RecurringItem } from '@/types';
 
 interface Row {
   originalDate: string;
@@ -23,8 +25,9 @@ interface Row {
   override?: OccurrenceOverride;
 }
 
-export function UpcomingOccurrences({ item, overrides, currency }: { item: RecurringItem; overrides: OccurrenceOverride[]; currency: string }) {
+export function UpcomingOccurrences({ input, item, overrides, currency }: { input: PlanInput; item: RecurringItem; overrides: OccurrenceOverride[]; currency: string }) {
   const c = useTheme();
+  const pay = useRepoMutation((r, row: Row, inBalance: boolean) => setOccurrencePaid(r, { item, originalDate: row.originalDate, existing: row.override, paid: !row.paid, today: today(), makeId: newId, inBalance }));
   const upsert = useRepoMutation((r, o: OccurrenceOverride) => r.upsertOverride(o));
   const del = useRepoMutation((r, id: string) => r.deleteOverride(id));
   const [editing, setEditing] = useState<{
@@ -64,6 +67,14 @@ export function UpcomingOccurrences({ item, overrides, currency }: { item: Recur
     return out;
   }, [item, overrides]);
 
+  const notSaved = () => Alert.alert("Couldn't save", 'The change was not saved. Please try again.');
+
+  const togglePaid = (row: Row) => {
+    const run = (inBalance: boolean) => void pay(row, inBalance).catch(notSaved);
+    if (row.paid) run(false);
+    else askInBalance(input, { title: item.name, kind: item.kind, date: row.date, accountId: item.accountId, cardId: item.cardId }, today(), run);
+  };
+
   const apply = async (row: Row, patch: OverridePatch): Promise<boolean> => {
     const action = applyOverridePatch(
       row.override,
@@ -80,7 +91,7 @@ export function UpcomingOccurrences({ item, overrides, currency }: { item: Recur
       else if (action.type === 'delete') await del(action.id);
       return true;
     } catch {
-      Alert.alert("Couldn't save", 'The change was not saved. Please try again.');
+      notSaved();
       return false;
     }
   };
@@ -109,7 +120,7 @@ export function UpcomingOccurrences({ item, overrides, currency }: { item: Recur
                   <T style={row.skipped && styles.struck}>{formatDate(row.date)}</T>
                   <T variant="caption" tone="secondary">
                     {row.skipped ? 'Skipped' : row.paid ? 'Paid' : compareDates(row.date, today()) < 0 ? 'Overdue' : 'Planned'}
-                    {moved ? ` · moved from ${formatDate(row.originalDate)}` : ''}
+                    {moved ? ` · ${row.paid && compareDates(row.date, row.originalDate) < 0 ? 'was due' : 'moved from'} ${formatDate(row.originalDate)}` : ''}
                     {changedAmount && !row.skipped ? ' · amount changed' : ''}
                   </T>
                 </View>
@@ -128,7 +139,7 @@ export function UpcomingOccurrences({ item, overrides, currency }: { item: Recur
               ) : (
                 <View style={styles.actions}>
                   <SmallAction label="Skip" onPress={() => apply(row, { skip: true })} testID={`occurrence-skip-${i}`} />
-                  <SmallAction label={row.paid ? 'Mark unpaid' : 'Mark paid'} onPress={() => apply(row, { paid: !row.paid })} testID={`occurrence-paid-${i}`} />
+                  <SmallAction label={row.paid ? 'Mark unpaid' : 'Mark paid'} onPress={() => togglePaid(row)} testID={`occurrence-paid-${i}`} />
                   <SmallAction
                     label="Change amount"
                     onPress={() => {

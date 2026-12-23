@@ -1,5 +1,7 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 
+import { Alert } from 'react-native';
+
 import DashboardScreen from '@/app/(tabs)/index';
 import { DEFAULT_CATEGORIES, defaultSettings } from '@/data/defaults';
 
@@ -214,7 +216,13 @@ describe('Dashboard', () => {
       await fireEvent.press(screen.getByTestId('payday-toggle'));
       expect(await screen.findByTestId('payday-details')).toBeTruthy();
       await fireEvent(screen.getByTestId('payday-sheet'), 'requestClose');
+      // The balance was typed in today: the app asks whether it already holds the gift.
+      const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
       await fireEvent.press(screen.getByTestId('upcoming-paid-0'));
+      expect(alert.mock.calls[0][0]).toBe('Is Gift already in your balance?');
+      expect(screen.getByTestId('dashboard-upcoming-0')).toBeTruthy();
+      (alert.mock.calls[0][2] as { text: string; onPress?: () => void }[]).find((b) => b.text === 'No, take it off')!.onPress!();
+      alert.mockRestore();
       await waitFor(() => expect(screen.queryByTestId('dashboard-upcoming-0')).toBeNull());
       expect(screen.getByTestId('undo-bar')).toBeTruthy();
       await fireEvent.press(screen.getByTestId('undo-button'));

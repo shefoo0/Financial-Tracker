@@ -9,6 +9,7 @@ import { usePlanInput, useRepoMutation } from '@/data/DataProvider';
 import { ChequeRow } from '@/features/cheques/ChequeRow';
 import { chequeCoverage, groupCheques, inDaysLabel } from '@/features/cheques/logic';
 import { useToday } from '@/features/dashboard/useToday';
+import { clearCheque } from '@/features/payday/early';
 import { useTheme } from '@/hooks/use-theme';
 import { formatDate } from '@/lib/dates';
 import { formatMoney } from '@/lib/money';
@@ -22,7 +23,7 @@ export default function ChequesScreen() {
   const { data, error, reload } = usePlanInput();
   const today = useToday();
   const [showCancelled, setShowCancelled] = useState(false);
-  const save = useRepoMutation((r, c: Cheque) => r.upsertCheques([c]));
+  const save = useRepoMutation((r, c: Cheque) => clearCheque(r, c, today));
 
   if (!data) {
     return (
@@ -46,7 +47,7 @@ export default function ChequesScreen() {
 
   const clear = async (c: Cheque) => {
     try {
-      await save({ ...c, status: 'cleared' });
+      await save(c);
     } catch {
       Alert.alert("Couldn't update", 'The cheque was not changed. Please try again.');
     }

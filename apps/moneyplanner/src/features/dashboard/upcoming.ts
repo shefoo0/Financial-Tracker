@@ -7,7 +7,7 @@ import type { Category, Fils, ISODate, Kind, PlanInput } from '@/types';
 /** What "Paid" writes for an upcoming row: the kind and the ids/date/amount needed to record it. */
 export type MarkPaid =
   | { kind: 'recurring'; recurringId: string; originalDate: ISODate; amount: Fils }
-  | { kind: 'debt'; debtId: string; date: ISODate; amount: Fils }
+  | { kind: 'debt'; debtId: string; date: ISODate; originalDate: ISODate; amount: Fils }
   | { kind: 'cheque'; chequeId: string }
   | { kind: 'planned'; transactionId: string };
 
@@ -121,7 +121,7 @@ export function listUpcoming(input: PlanInput, todayStr: ISODate, days = 90): Up
       progress: prog ? `${Math.min(prog.paid, prog.total)} of ${prog.total} paid` : null,
       href: `/debts/${p.debtId}`,
       refId: p.debtId,
-      markPaid: { kind: 'debt', debtId: p.debtId, date: p.date, amount: p.amount },
+      markPaid: { kind: 'debt', debtId: p.debtId, date: p.date, originalDate: p.originalDate, amount: p.amount },
     });
   }
   for (const c of chequesInRange(input, todayStr, to)) {

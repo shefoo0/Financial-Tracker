@@ -117,10 +117,19 @@ add('2 Plan: recurring items', async (d, step) => {
     await d.page.mouse.click(box.x + box.width * 0.4, y2); await d.settle(200); await d.notSee('#dashboard-balance-chart-tooltip');
     await d.tap('#dashboard-balance-chart-range-2M');
   });
+  await step('a salary that comes early is in the balance as soon as it is marked paid, and Undo takes it out', async () => {
+    await d.seeText('#dashboard-balance-value', /6,500/);
+    await d.alertPick('No, add it'); await d.page.locator('[aria-label^="Mark Salary as "]').filter({ visible: true }).first().click();
+    await d.seeText('#undo-bar', /Salary marked as received/); await d.seeText('#dashboard-balance-value', /24,500/); await d.shot('home-salary-early');
+    await d.tap('#undo-button'); await d.seeText('#dashboard-balance-value', /[^\d]6,500/);
+    // Already in the balance typed today: the row goes, the balance stays.
+    await d.alertPick('Yes, already in it'); await d.page.locator('[aria-label^="Mark Salary as "]').filter({ visible: true }).first().click();
+    await d.see('#undo-bar'); await d.seeText('#dashboard-balance-value', /[^\d]6,500/); await d.tap('#undo-button'); await d.settle(300);
+  });
   await step('Coming up: Paid on Rent records it (row moves to the next month), Undo brings it back', async () => {
     const rentRow = () => d.page.locator('[data-testid^="dashboard-upcoming-"]').filter({ hasText: 'Rent' }).filter({ visible: true }).first();
     const before = (await rentRow().innerText()).replace(/\s+/g, ' ');
-    await d.page.locator('[aria-label^="Mark Rent as paid"]').filter({ visible: true }).first().click();
+    await d.alertPick('No, take it off'); await d.page.locator('[aria-label^="Mark Rent as paid"]').filter({ visible: true }).first().click();
     await d.see('#undo-bar'); await d.shot('home-marked-paid');
     await d.settle(300);
     const after = (await rentRow().innerText()).replace(/\s+/g, ' ');
@@ -152,7 +161,7 @@ add('2 Plan: recurring items', async (d, step) => {
     await d.tap('#recurring-save-bottom'); await d.see('Gym');
     await d.seeText('#plan-total-cost', /9,800/);
     await d.tap('Gym'); await d.see('#recurring-screen');
-    await d.alertPick('Delete'); await d.tap('#recurring-delete');
+    await d.alertPick('Delete everything'); await d.tap('#recurring-delete');
     await d.see('#plan-screen'); await d.notSee('Gym', { exact: true }); await d.seeText('#plan-total-cost', /9,600/);
     await d.clearAlerts(); await d.shot('plan-after-delete');
   });
@@ -171,7 +180,8 @@ add('2 Plan: recurring items', async (d, step) => {
     await d.see('Moved'); await d.shot('rent-moved');
     await d.tap('#occurrence-amount-1'); await d.type('#occurrence-amount-input-1', '9000'); await d.tap('#occurrence-amount-apply-1');
     await d.see('9,000.00');
-    await d.tap('#occurrence-paid-0'); await d.see('Mark unpaid');
+    await d.tap('#occurrence-move-1'); await d.type('#occurrence-date-input-1', dayOfMonth(2, 3)); await d.tap('#occurrence-date-apply-1');
+    await d.alertPick('No, take it off'); await d.tap('#occurrence-paid-0'); await d.see('Mark unpaid'); await d.see('was due'); await d.shot('rent-paid-early');
   });
   await step('leave the form without a prompt (nothing unsaved)', async () => {
     await d.clearAlerts(); await d.back(); await d.see('#plan-screen');
@@ -181,7 +191,7 @@ add('2 Plan: recurring items', async (d, step) => {
 
 add('3 One-time items and Month', async (d, step) => {
   await step('Month tab shows this month with Rent', async () => {
-    await d.tab('Month'); await d.see('#month-screen'); await d.see(monthLabel(0)); await d.shot('month-now');
+    await d.tab('Month'); await d.see('#month-screen'); await d.see(monthLabel(0)); await d.see('Paid', { exact: true }); await d.shot('month-now');
   });
   await step('the balance at the start and the end of the month', async () => {
     await d.seeText('#month-opening', /Balance at the start.*AED/s); await d.seeText('#month-closing', /Expected at the end.*AED/s);
@@ -239,8 +249,8 @@ add('3 One-time items and Month', async (d, step) => {
     await d.notSee('Coffee', { exact: true }); await d.clearAlerts();
   });
   await step('month stepper: next, next, previous, Today', async () => {
-    await d.notSee('#month-today'); await d.tap('#month-next'); await d.see(monthLabel(1)); await d.see('Rent'); await d.see('Paid', { exact: true }); await d.see('Moved', { exact: true }); await d.shot('month-next');
-    await d.tap('#month-next'); await d.see(monthLabel(2));
+    await d.notSee('#month-today'); await d.tap('#month-next'); await d.see(monthLabel(1)); await d.shot('month-next');
+    await d.tap('#month-next'); await d.see(monthLabel(2)); await d.see('Rent'); await d.see('Moved', { exact: true });
     await d.tap('#month-prev'); await d.see(monthLabel(1));
     await d.tap('#month-today'); await d.see(monthLabel(0));
   });

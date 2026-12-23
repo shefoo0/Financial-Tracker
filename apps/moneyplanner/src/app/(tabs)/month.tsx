@@ -8,7 +8,7 @@ import { Button, Card, FieldButton, Pill, Screen, ScreenHeader, T } from '@/comp
 import { hiddenFromA11y } from '@/components/ui/internal';
 import { Radius, Spacing } from '@/constants/theme';
 import { usePlanInput } from '@/data/DataProvider';
-import { categoryLimits, monthBalances, monthlyEquivalent, monthSummary, occurrencesInRange } from '@/engine';
+import { categoryLimits, monthBalances, monthSummary, occurrencesInRange, salaryOf } from '@/engine';
 import { LineIcon, StackBar, usePlanColors } from '@/features/budget/visuals';
 import { buildMonthItems } from '@/features/dashboard/month-items';
 import { ErrorScreen, LoadingScreen } from '@/features/dashboard/Parts';
@@ -85,9 +85,8 @@ function MonthBody({ input }: { input: PlanInput }) {
 
   // Payday: the days the biggest regular income arrives.
   const paydays = useMemo(() => {
-    const incomes = input.recurring.filter((r) => r.kind === 'income');
-    if (incomes.length === 0) return new Set<ISODate>();
-    const salary = incomes.reduce((best, r) => (monthlyEquivalent(r) > monthlyEquivalent(best) ? r : best));
+    const salary = salaryOf(input.recurring, monthEnd(month)) ?? salaryOf(input.recurring, monthStart(month));
+    if (!salary) return new Set<ISODate>();
     return new Set(occurrencesInRange([salary], input.overrides, monthStart(month), monthEnd(month)).map((o) => o.date));
   }, [input, month]);
   const busy = useMemo(() => new Set(items.map((it) => it.date)), [items]);

@@ -5,7 +5,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { Button, Card, EmptyState, Screen, ScreenHeader, SectionHeader, T } from '@/components/ui';
 import { Radius, Spacing } from '@/constants/theme';
 import { usePlanInput } from '@/data/DataProvider';
-import { expandRecurring, monthlyEquivalent } from '@/engine';
+import { expandRecurring, monthlyEquivalent, stillRunning } from '@/engine';
 import { ModuleCards } from '@/features/plan/ModuleCards';
 import { describeEnd, describeSchedule } from '@/features/items/schedule';
 import { useTheme } from '@/hooks/use-theme';
@@ -73,7 +73,7 @@ export default function PlanScreen() {
     },
   ];
 
-  const monthly = (kind: Kind) => recurring.filter((r) => r.kind === kind).reduce((sum, r) => sum + monthlyEquivalent(r), 0);
+  const monthly = (kind: Kind) => recurring.filter((r) => r.kind === kind && stillRunning(r, today())).reduce((sum, r) => sum + monthlyEquivalent(r), 0);
   const hero = (
     <View>
       <ScreenHeader onField title="Plan" />
@@ -90,7 +90,7 @@ export default function PlanScreen() {
         const items = recurring
           .filter((r) => r.kind === s.kind)
           .map((r) => ({ r, monthly: monthlyEquivalent(r) }))
-          .sort((a, b) => b.monthly - a.monthly || a.r.name.localeCompare(b.r.name));
+          .sort((a, b) => Number(stillRunning(b.r, today())) - Number(stillRunning(a.r, today())) || b.monthly - a.monthly || a.r.name.localeCompare(b.r.name));
         return (
           <View key={s.kind} style={styles.section}>
             <SectionHeader title={s.title} />
@@ -164,7 +164,7 @@ function PlanRow({
       accessibilityLabel={`${item.name}, ${amount}, ${schedule}${end ? `, ${end}` : ''}, ${perMonth}`}
       accessibilityHint="Opens the item to edit"
       testID={`plan-item-${item.id}`}
-      style={({ pressed }) => [styles.row, pressed && { opacity: 0.6 }]}>
+      style={({ pressed }) => [styles.row, (pressed || !stillRunning(item, today())) && { opacity: 0.6 }]}>
       <View style={styles.rowText}>
         <T numberOfLines={2} style={{ fontWeight: '500' }}>
           {item.name}

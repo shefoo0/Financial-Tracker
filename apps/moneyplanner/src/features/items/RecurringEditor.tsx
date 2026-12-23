@@ -16,6 +16,8 @@ import { scheduleChanged } from '@/features/items/overrides';
 import { RecentChips } from '@/features/items/RecentChips';
 import { ScheduleSection } from '@/features/items/ScheduleSection';
 import { lastRecurringCategory, lastTransactionCategory, recentRecurringSuggestions, usableCategory, type Suggestion } from '@/features/items/suggestions';
+import { stillRunning } from '@/engine';
+import { changeAmountFromNow, changeScheduleFromNow, editTouchesPast, happened, stopFromNow } from '@/features/items/change';
 import { UpcomingOccurrences } from '@/features/items/UpcomingOccurrences';
 import { useDiscardGuard } from '@/features/items/useDiscardGuard';
 import { today } from '@/lib/dates';
@@ -55,19 +57,27 @@ export function RecurringEditor({ input, item, initialKind, prefill }: { input: 
   const [saving, setSaving] = useState(false);
   const save = useRepoMutation((r, i: RecurringItem) => r.upsertRecurring(i));
   const remove = useRepoMutation((r, id: string) => r.deleteRecurring(id));
+  const changeAmount = useRepoMutation((r, before: RecurringItem, after: RecurringItem, mine: OccurrenceOverride[]) => changeAmountFromNow(r, before, after, mine, today(), newId));
+  const changeSchedule = useRepoMutation((r, before: RecurringItem, after: RecurringItem, mine: OccurrenceOverride[]) => changeScheduleFromNow(r, before, after, mine, today(), newId));
+  const stop = useRepoMutation((r, i: RecurringItem, mine: OccurrenceOverride[]) => stopFromNow(r, i, mine, today()));
   const removeOverride = useRepoMutation((r, id: string) => r.deleteOverride(id));
   const currency = input.settings.currency;
   const set = <K extends keyof RecurringForm>(key: K, value: RecurringForm[K]) => setForm((f) => ({ ...f, [key]: value }));
 
   const categories = useMemo(() => categoryOptions(input.categories, form.kind, form.categoryId), [input.categories, form.kind, form.categoryId]);
 
-  const persist = async (next: RecurringItem, resetOverrides: OccurrenceOverride[]) => {
-    setSaving(true);
-    guard.begin();
-    try {
+  const persist = (next: RecurringItem, resetOverrides: OccurrenceOverride[]) =>
+    write(async () => {
       await save(next);
       // The item is saved first; payments changed one by one no longer match its dates, so they go.
       for (const o of resetOverrides) await removeOverride(o.id);
+    });
+
+  const write = async (change: () => Promise<unknown>) => {
+    setSaving(true);
+    guard.begin();
+    try {
+      await change();
       await guard.leave();
     } catch {
       setSaving(false);
@@ -88,6 +98,16 @@ export function RecurringEditor({ input, item, initialKind, prefill }: { input: 
     if (!result.item) return;
     const next = result.item;
     const mine = item ? input.overrides.filter((o) => o.recurringId === item.id) : [];
+    const touches = item ? editTouchesPast(item, next, mine, today()) : 'no';
+    if (item && touches !== 'no') {
+      const fromNow = touches === 'amount' ? changeAmount : changeSchedule;
+      Alert.alert('Change past payments too?', `Payments of "${item.name}" that already happened are in your balance. Keep them as they were, or change them too if they were wrong.`, [
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'From now on', onPress: () => write(() => fromNow(item, next, mine)) },
+        { text: 'Past ones too', style: 'destructive', onPress: () => persist(next, touches === 'payments' ? mine : []) },
+      ]);
+      return;
+    }
     if (item && mine.length > 0 && scheduleChanged(item, next)) {
       Alert.alert('Reset changes to individual payments?', 'Changing the schedule resets changes you made to individual payments (skipped, moved, paid or changed amounts).', [
         { text: 'Cancel', style: 'cancel' },
@@ -104,6 +124,15 @@ export function RecurringEditor({ input, item, initialKind, prefill }: { input: 
 
   const onDelete = () => {
     if (!item) return;
+    const mine = input.overrides.filter((o) => o.recurringId === item.id);
+    if (stillRunning(item, today()) && happened(item, mine, today()).length > 0) {
+      Alert.alert('Stop or delete?', `Stop "${item.name}" to keep its past payments in your balance and reports. Delete it if it never happened: its past payments are taken out too.`, [
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'Stop from now on', onPress: () => write(() => stop(item, mine)) },
+        { text: 'Delete everything', style: 'destructive', onPress: () => write(() => remove(item.id)) },
+      ]);
+      return;
+    }
     Alert.alert('Delete this item?', `"${item.name}" and all changes to its individual payments will be removed. This can't be undone.`, [
       { text: 'Cancel', style: 'cancel' },
       {
@@ -186,7 +215,7 @@ export function RecurringEditor({ input, item, initialKind, prefill }: { input: 
         <Button label={item ? 'Save changes' : `Add ${noun}`} onPress={onSave} disabled={saving} testID="recurring-save-bottom" />
         {item && <Button label="Delete" variant="destructive" onPress={onDelete} testID="recurring-delete" />}
 
-        {item && <UpcomingOccurrences item={item} overrides={input.overrides.filter((o) => o.recurringId === item.id)} currency={currency} />}
+        {item && <UpcomingOccurrences input={input} item={item} overrides={input.overrides.filter((o) => o.recurringId === item.id)} currency={currency} />}
       </Screen>
     </KeyboardAvoidingView>
   );

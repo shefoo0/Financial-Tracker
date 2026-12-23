@@ -18,6 +18,7 @@ import {
 } from '@/features/cheques/logic';
 import { useToday } from '@/features/dashboard/useToday';
 import { useDiscardGuard } from '@/features/items/useDiscardGuard';
+import { clearCheque } from '@/features/payday/early';
 import { newId } from '@/lib/id';
 import type { Cheque, ChequeStatus } from '@/types';
 
@@ -85,7 +86,12 @@ function ChequeEditor({ item, all, currency, today }: { item: Cheque | null; all
   const [errors, setErrors] = useState<Partial<Record<ChequeField, string>>>({});
   const [saving, setSaving] = useState(false);
   const guard = useDiscardGuard(JSON.stringify(form) !== initial);
-  const save = useRepoMutation((r, list: Cheque[]) => r.upsertCheques(list));
+  const save = useRepoMutation(async (r, list: Cheque[]) => {
+    const [edited] = list;
+    await r.upsertCheques(list);
+    // Cleared before its date: it leaves the account today.
+    if (edited.status === 'cleared' && item?.status !== 'cleared' && edited.date > today) await clearCheque(r, edited, today);
+  });
   const remove = useRepoMutation((r, id: string) => r.deleteCheque(id));
   const set = <K extends keyof ChequeForm>(k: K, v: ChequeForm[K]) => setForm((f) => ({ ...f, [k]: v }));
   const later = item ? laterInSeries(all, item) : [];

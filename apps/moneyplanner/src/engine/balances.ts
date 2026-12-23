@@ -4,7 +4,7 @@ import { addDays, compareDates } from '@/lib/dates';
 import { MAIN_ACCOUNT_ID, type CreditCard, type Fils, type ISODate, type PlanInput } from '@/types';
 
 import { accountOf, cardOf, cashAccounts, isTransfer, startOf } from './accounts';
-import { chequesInRange } from './debts/cheques';
+import { chequeOutflows } from './debts/cheques';
 import { cardOwedAt, debtOutflows } from './debts/schedule';
 import { occurrencesInRange } from './recurring';
 
@@ -20,7 +20,7 @@ export function cashIn(input: PlanInput, accountId: string, from: ISODate, to: I
   for (const t of input.transactions) if (compareDates(t.date, from) >= 0 && compareDates(t.date, to) <= 0) take(t);
   if (accountId === MAIN_ACCOUNT_ID) {
     net -= debtOutflows(input, from, to).reduce((s, p) => s + p.amount, 0);
-    net -= chequesInRange(input, from, to).reduce((s, c) => s + c.amount, 0);
+    net -= chequeOutflows(input, from, to).reduce((s, c) => s + c.amount, 0);
   }
   return net;
 }

@@ -8,14 +8,16 @@ import { Button, Card, DateField, EmptyState, Pill, Screen, ScreenHeader, Sheet,
 import { MaxContentWidth, Radius, Spacing } from '@/constants/theme';
 import { useRepoMutation, useRepoQuery } from '@/data/DataProvider';
 import { useTheme } from '@/hooks/use-theme';
-import { learnRule, type CategoryRule } from '@/import/parse';
-import { formatDate } from '@/lib/dates';
+import { learnRule, PLAN_PREFIX, type CategoryRule, type PlannedFlow } from '@/import/parse';
+import type { Repository } from '@/data/repository';
+import { addDays, formatDate, today } from '@/lib/dates';
 import { newId } from '@/lib/id';
 import { formatMoney, formatMoneyTrim } from '@/lib/money';
 import { MAIN_ACCOUNT_ID, type Account, type Category, type Debt, type DebtPayment, type ImportRecord, type ImportTemplate, type Transaction } from '@/types';
 
 import { usePro } from '@/lib/pro';
 import { announceFreeImportSpent, spendFreeImport, useImportAccess } from './access';
+import { plannedFlows } from './planned';
 import { ImportProLocked } from './ProLocked';
 import {
   applyCategoryToSimilar,
@@ -142,6 +144,10 @@ function RowView({
         <T variant="caption" tone="secondary" testID={`review-payment-logged-${i}`}>
           This card payment is already logged (from the card statement), so this row is unticked.
         </T>
+      ) : row.duplicateOf?.startsWith(PLAN_PREFIX) ? (
+        <T variant="caption" tone="secondary" testID={`review-in-plan-${i}`}>
+          {`Your plan already has ${row.duplicateOf.slice(PLAN_PREFIX.length)}, so this row is unticked.`}
+        </T>
       ) : row.duplicateOf ? (
         <T variant="caption" tone="secondary">
           A matching item is already saved, so this row is unticked.
@@ -233,7 +239,7 @@ function ReviewBody({ session, data }: { session: ImportSession; data: ReviewDat
   });
   /** Points the rows at a target and pairs transfers with the user's other accounts. */
   const aim = (rs: ReviewRow[], t: ImportTarget) => pairTransfers(applyTarget(rs, t, data.debts, data.debtPayments), t, data.transactions, data.accounts);
-  const [rows, setRows] = useState<ReviewRow[]>(() => aim(buildReviewRows(session.result?.rows ?? [], data.transactions, rules, categories), target));
+  const [rows, setRows] = useState<ReviewRow[]>(() => aim(buildReviewRows(session.result?.rows ?? [], data.transactions, rules, categories, data.planned), target));
   const [cardSheet, setCardSheet] = useState(false);
   const [targetSheet, setTargetSheet] = useState(false);
   const accountName = (id: string | undefined | null) => (!id || id === MAIN_ACCOUNT_ID ? mainName : (data.accounts.find((a) => a.id === id)?.name ?? mainName));
@@ -555,6 +561,8 @@ function ReviewBody({ session, data }: { session: ImportSession; data: ReviewDat
 
 export interface ReviewData {
   transactions: Transaction[];
+  /** What the plan already counts around the statement (recurring payments, debts, cheques). */
+  planned: PlannedFlow[];
   debts: Debt[];
   debtPayments: DebtPayment[];
   accounts: Account[];
@@ -565,11 +573,17 @@ export interface ReviewData {
   settings: { currency: string; mainAccountName?: string; defaultAccountId: string | null };
 }
 
+async function planned(r: Repository, session: ImportSession): Promise<PlannedFlow[]> {
+  const dates = (session.result?.rows ?? []).map((x) => x.date).sort();
+  return dates.length ? plannedFlows(await r.exportAll(), addDays(dates[0], -5), today()) : [];
+}
+
 export default function ReviewScreen() {
   const { allowed } = useImportAccess();
   const session = useSession();
   const { data, error, reload } = useRepoQuery(async (r) => ({
     transactions: await r.listTransactions(),
+    planned: await planned(r, session),
     debts: await r.listDebts(),
     debtPayments: await r.listDebtPayments(),
     accounts: await r.listAccounts(),

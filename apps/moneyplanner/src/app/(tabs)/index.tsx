@@ -13,6 +13,7 @@ import { HomeCards } from '@/features/home/HomeCards';
 import { HomeHello, HomeHero } from '@/features/home/HomeHero';
 import type { HomeCtx, SheetKey } from '@/features/home/ctx';
 import { useHomeTips } from '@/features/home/tips';
+import { askInBalance } from '@/features/payday/askInBalance';
 import { markPaid } from '@/features/payday/markPaid';
 import { UndoBar } from '@/features/payday/UndoBar';
 import { useQuickAdd } from '@/features/quickadd/QuickAdd';
@@ -53,11 +54,17 @@ function DashboardBody({ input }: { input: PlanInput }) {
   const { currency } = input.settings;
   const money = (v: number) => formatMoney(v, currency);
 
-  const onPaid = async (u: UpcomingItem) => {
+  const onPaid = (u: UpcomingItem) => {
+    const what = u.markPaid;
+    const item = what.kind === 'recurring' ? input.recurring.find((r) => r.id === what.recurringId) : what.kind === 'planned' ? input.transactions.find((t) => t.id === what.transactionId) : undefined;
+    if (item && 'transferId' in item && item.transferId) return void pay(u, false);
+    askInBalance(input, { title: u.title, kind: u.kind, date: u.date, accountId: item?.accountId, cardId: item?.cardId }, todayStr, (inBalance) => void pay(u, inBalance));
+  };
+  const pay = async (u: UpcomingItem, inBalance: boolean) => {
     try {
-      const run = await markPaid(repo, input, u.markPaid, todayStr);
+      const run = await markPaid(repo, input, u.markPaid, todayStr, undefined, inBalance);
       if (run) haptic.tap();
-      if (run) setUndo({ message: `${u.title} marked as paid`, run });
+      if (run) setUndo({ message: `${u.title} marked as ${u.kind === 'income' ? 'received' : 'paid'}`, run });
     } catch {
       Alert.alert("Couldn't save", 'The payment was not recorded. Please try again.');
     } finally {

@@ -43,7 +43,7 @@ describe('markPaid', () => {
     const undo = await markPaid(repo, input, row.markPaid, today(), ids);
     const ovs = await repo.listOverrides('rent');
     expect(ovs).toHaveLength(1);
-    expect(ovs[0]).toMatchObject({ paid: true, skip: false, newDate: null, newAmount: null });
+    expect(ovs[0]).toMatchObject({ paid: true, skip: false, newDate: today(), newAmount: null });
     await undo!();
     expect(await repo.listOverrides('rent')).toHaveLength(0);
   });
@@ -70,7 +70,7 @@ describe('markPaid', () => {
     const undo = await markPaid(repo, input, row.markPaid, today(), ids);
     const pays = await repo.listDebtPayments('L1');
     expect(pays).toHaveLength(1);
-    expect(pays[0]).toMatchObject({ kind: 'regular', amount: 30000, date: soon() });
+    expect(pays[0]).toMatchObject({ kind: soon().slice(0, 7) === today().slice(0, 7) ? 'regular' : 'extra', amount: 30000, date: today() });
     // This month's payment is gone from Coming up (the next month's takes its place).
     expect(buildUpcoming(await planInput(repo), today(), 20).some((u) => u.key === row.key)).toBe(false);
     await undo!();
@@ -79,7 +79,7 @@ describe('markPaid', () => {
 
   it('debt payment: a date that has passed is logged today', async () => {
     const repo = await setup();
-    await markPaid(repo, await planInput(repo), { kind: 'debt', debtId: 'L1', date: addDays(today(), -3), amount: 5000 }, today(), ids);
+    await markPaid(repo, await planInput(repo), { kind: 'debt', debtId: 'L1', date: addDays(today(), -3), originalDate: addDays(today(), -3), amount: 5000 }, today(), ids);
     expect((await repo.listDebtPayments('L1'))[0].date).toBe(today());
   });
 

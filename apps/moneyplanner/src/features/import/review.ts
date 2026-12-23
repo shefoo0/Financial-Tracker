@@ -1,6 +1,6 @@
 // Pure logic of the review screen: rows with their suggested category, duplicates, fixes and the totals.
 import type { CategoryRule, ParsedRow } from '@/import/parse';
-import { dedupe, merchantKey, suggestCategory } from '@/import/parse';
+import { dedupe, matchPlan, merchantKey, suggestCategory, type PlannedFlow } from '@/import/parse';
 import { MAIN_ACCOUNT_ID, type Category, type Debt, type DebtPayment, type Fils, type ISODate, type Kind, type Transaction } from '@/types';
 
 /** Rows below this confidence are shown with "Check this". */
@@ -92,8 +92,8 @@ export function suggestFor(description: string, kind: Kind, rules: CategoryRule[
 }
 
 /** Rows from a parser, checked against what is already saved. Duplicates and card payments start unticked. */
-export function buildReviewRows(rows: ParsedRow[], existing: Transaction[], rules: CategoryRule[], categories: Category[]): ReviewRow[] {
-  return dedupe(rows, existing).map((r, index) => ({
+export function buildReviewRows(rows: ParsedRow[], existing: Transaction[], rules: CategoryRule[], categories: Category[], plan: PlannedFlow[] = []): ReviewRow[] {
+  return matchPlan(dedupe(rows, existing), plan).map((r, index) => ({
     cardPayment: isCardPayment(r.description, r.kind),
     index,
     date: r.date,

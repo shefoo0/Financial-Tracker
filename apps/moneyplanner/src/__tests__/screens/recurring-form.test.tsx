@@ -80,9 +80,18 @@ describe('Recurring form', () => {
     expect((await screen.findByLabelText('Name')).props.value).toBe('Rent');
     expect(screen.getByLabelText('Amount (AED)').props.value).toBe('9500.00');
     await fireEvent.changeText(screen.getByLabelText('Amount (AED)'), '9800');
+    // It has been paid before: the past keeps its amount unless the user says otherwise.
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
     await fireEvent.press(screen.getByTestId('recurring-save-bottom'));
+    await waitFor(() => expect(alert).toHaveBeenCalled());
+    const buttons = alert.mock.calls.at(-1)![2] as { text: string; onPress?: () => void }[];
+    expect(buttons.map((b) => b.text)).toEqual(['Cancel', 'From now on', 'Past ones too']);
+    await buttons[1].onPress!();
     await waitFor(() => expect(router.back).toHaveBeenCalled());
     expect((await repo.listRecurring())[0].amount).toBe(980000);
+    const kept = await repo.listOverrides('r');
+    expect(kept.length).toBeGreaterThan(0);
+    expect(kept.every((o) => o.newAmount === 950000)).toBe(true);
   });
 
   it('shows upcoming payments for an existing item', async () => {
@@ -103,8 +112,9 @@ describe('Recurring form', () => {
     });
     await fireEvent.press(await screen.findByTestId('recurring-delete'));
     expect(await repo.listRecurring()).toHaveLength(1);
-    const buttons = alert.mock.calls[0][2] as { text: string; onPress?: () => void }[];
-    await buttons.find((b) => b.text === 'Delete')!.onPress!();
+    const buttons = alert.mock.calls.at(-1)![2] as { text: string; onPress?: () => void }[];
+    expect(buttons.map((b) => b.text)).toEqual(['Cancel', 'Stop from now on', 'Delete everything']);
+    await buttons.find((b) => b.text === 'Delete everything')!.onPress!();
     await waitFor(async () => expect(await repo.listRecurring()).toHaveLength(0));
     await waitFor(() => expect(router.back).toHaveBeenCalled());
   });

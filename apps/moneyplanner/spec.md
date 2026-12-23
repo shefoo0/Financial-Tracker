@@ -35,6 +35,8 @@ Currency label (AED), salary amount and payday, current bank balance, a "buffer"
 ### 2. Recurring items (the spreadsheet's Setup sheet, improved)
 - Income or cost; name; category; amount; schedule: **monthly (day N, or last day)**, **weekly**, **every 2 weeks**, **every N months**, **yearly**; start date; optional end date or number of payments.
 - **Per-occurrence overrides:** skip one, move one's date, change one's amount, mark one as paid.
+- **Paid early or late (developer, 2026-12):** money counts on the day it moved. Marked paid before its due date, an item, debt payment, cheque or planned item is dated today and moves the balance at once; it stays in the budget period it was due in. What is recorded today counts even when the balance was typed in today; for a planned payment the app then asks whether that balance already holds it.
+- **Changing or stopping an item** asks whether the payments that already happened change too ("From now on" / "Past ones too"; "Stop from now on" / "Delete everything"). Marking a debt paid off or updating its figures never moves the bank balance. A cleared cheque stays off the balance.
 - Screen: list grouped by income and costs, with monthly totals; add and edit forms.
 
 ### 3. One-time items (the month tabs, without copying tabs)
@@ -78,6 +80,7 @@ Currency label (AED), salary amount and payday, current bank balance, a "buffer"
 - **Sources:** a CSV file; an OFX/QFX file; a PDF statement (text read on the device); and a photo or scanned PDF read with **free on-device OCR** (Google ML Kit on Android, Apple Vision on iOS, via `expo-text-extractor` or `@react-native-ml-kit/text-recognition`; chosen in a spike). Files never leave the phone.
 - **Parser:** finds transaction lines (date, description, amount, debit or credit) in AED, using common UAE statement formats (DD/MM/YYYY, DD MMM YYYY, "Cr/Dr", "AED 1,234.50"). Remembers the column or line layout per statement source (user-named, no bank names built in).
 - **Review screen:** every row is editable before saving (date, description, amount, direction, category); suggested categories from saved rules ("description contains X → category Y"); likely duplicates flagged; transfers between own accounts can be excluded; "import selected".
+- Rows the plan already counts (salary, rent, loan payments, cheques: same amount within 5 days, or the same name and nearly the same amount) start unticked, so nothing counts twice.
 - Imported rows become one-time items marked "imported", and are counted in the dashboard and forecast.
 
 ### 10. Settings and data safety

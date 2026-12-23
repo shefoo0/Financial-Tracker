@@ -117,6 +117,15 @@ export function occurrencesInRange(
   );
 }
 
+/** False once an item's end date has passed on `date`. */
+export const stillRunning = (r: Pick<RecurringItem, 'endDate'>, date: ISODate): boolean => r.endDate == null || compareDates(r.endDate, date) >= 0;
+
+/** The biggest regular income that still runs on `date` (the salary), or null. */
+export function salaryOf(items: RecurringItem[], date: ISODate): RecurringItem | null {
+  const incomes = items.filter((r) => r.kind === 'income' && stillRunning(r, date));
+  return incomes.length ? incomes.reduce((best, r) => (monthlyEquivalent(r) > monthlyEquivalent(best) ? r : best)) : null;
+}
+
 /** Monthly equivalent of a recurring item's amount, rounded to whole fils. */
 export function monthlyEquivalent(item: RecurringItem): Fils {
   const s = item.schedule;

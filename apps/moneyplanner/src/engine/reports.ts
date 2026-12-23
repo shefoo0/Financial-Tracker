@@ -10,7 +10,7 @@ import { activeDebts, debtLifetime, debtOutflows, debtSchedule, interestFor } fr
 import { isTransfer } from './accounts';
 import { totalBalanceAt } from './balances';
 import { cardsWithPurchases, UNCATEGORIZED } from './forecast';
-import { chequesInRange } from './debts/cheques';
+import { chequeOutflows } from './debts/cheques';
 import { debtStats } from './debts/stats';
 import { budgetPeriodFor, periodBudget, shiftPeriod } from './budget';
 
@@ -318,7 +318,7 @@ function flowsIn(input: PlanInput, from: ISODate, to: ISODate): Flows {
   f.debt = debtOutflows(input, from, to)
     .filter((p) => !cards.has(p.debtId))
     .reduce((s, p) => s + p.amount, 0);
-  f.cheques = chequesInRange(input, from, to).reduce((s, c) => s + c.amount, 0);
+  f.cheques = chequeOutflows(input, from, to).reduce((s, c) => s + c.amount, 0);
   if (f.debt > 0) f.costBy.set('debts', { name: 'Debt payments', amount: f.debt });
   if (f.cheques > 0) f.costBy.set('cheques', { name: 'Cheques', amount: f.cheques });
   f.income = f.recurringIncome + f.oneTimeIncome;

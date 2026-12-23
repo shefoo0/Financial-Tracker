@@ -5,7 +5,7 @@ import { addDays, compareDates, daysInMonth, diffDays, monthEnd, monthKey, parse
 
 import { budgetSetAside, goalSetAside } from './budget';
 import { forecast } from './forecast';
-import { monthlyEquivalent, occurrencesInRange } from './recurring';
+import { occurrencesInRange, salaryOf } from './recurring';
 
 export interface PaydayItem {
   date: ISODate;
@@ -54,9 +54,8 @@ function nextDayOfMonth(day: number, today: ISODate): ISODate {
 
 /** Next occurrence of the biggest monthly income (the salary) after today, else the usual payday setting. */
 function findNextPayday(input: PlanInput, today: ISODate): ISODate | null {
-  const incomes = input.recurring.filter((r) => r.kind === 'income');
-  if (incomes.length > 0) {
-    const salary = incomes.reduce((best, r) => (monthlyEquivalent(r) > monthlyEquivalent(best) ? r : best));
+  const salary = salaryOf(input.recurring, addDays(today, 1));
+  if (salary) {
     const next = occurrencesInRange([salary], input.overrides, addDays(today, 1), addDays(today, 400))[0];
     if (next) return next.date;
   }

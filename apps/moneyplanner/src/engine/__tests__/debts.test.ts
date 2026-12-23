@@ -259,7 +259,7 @@ describe('forecast, summaries and cheques', () => {
     debts: [loan(), card({ id: 'C1', balance: 50000 })],
     cheques: [
       cheque({ id: 'up', date: '2026-02-05', amount: 200000, payee: 'Landlord' }),
-      cheque({ id: 'cl', date: '2026-02-06', status: 'cleared' }),
+      cheque({ id: 'cl', date: '2026-02-06', status: 'cleared', amount: 5000 }),
       cheque({ id: 'ca', date: '2026-02-07', status: 'cancelled' }),
     ],
   });
@@ -271,11 +271,13 @@ describe('forecast, summaries and cheques', () => {
       // No "Visa payment": what the card owes is already off the balance (below); paying it only moves money
       // from the bank to the card (milestone 3b).
       ['2026-02-05', 'cheque', 'up', 200000, 'Cheque to Landlord'],
+      // A cleared cheque has left the bank: it stays off the balance.
+      ['2026-02-06', 'cheque', 'cl', 5000, 'Cheque to Landlord'],
       ['2026-02-15', 'debt', 'L1', 30000, 'Car loan payment'],
       ['2026-03-15', 'debt', 'L1', 30000, 'Car loan payment'],
     ].filter((e) => e[0] <= '2026-03-02'));
     expect(f.balanceAsOf).toBe(1000000 - 50000);
-    expect(f.days[f.days.length - 1].balance).toBe(1000000 - 30000 - 50000 - 200000 - 30000);
+    expect(f.days[f.days.length - 1].balance).toBe(1000000 - 30000 - 50000 - 200000 - 5000 - 30000);
   });
 
   it('payments before today are folded into the starting point', () => {
@@ -286,19 +288,19 @@ describe('forecast, summaries and cheques', () => {
   it('month and year summaries include debts and cheques in spend and free money', () => {
     const m = monthSummary('2026-02', i);
     expect(m.debtPayments).toBe(30000);
-    expect(m.cheques).toBe(200000);
-    expect(m.totalSpend).toBe(230000);
-    expect(m.freeMoney).toBe(-230000);
+    expect(m.cheques).toBe(205000);
+    expect(m.totalSpend).toBe(235000);
+    expect(m.freeMoney).toBe(-235000);
     const y = yearSummary(2026, i);
     expect(y.months[0].debtPayments).toBe(80000);
-    expect(y.months[1].cheques).toBe(200000);
-    expect(y.totalSpend).toBe(80000 + 230000 + 30000 + 10000);
+    expect(y.months[1].cheques).toBe(205000);
+    expect(y.totalSpend).toBe(80000 + 235000 + 30000 + 10000);
     expect(y.highestSpendMonth).toBe('2026-02');
   });
 
-  it('cleared and cancelled cheques are ignored', () => {
-    const only = input({ cheques: [cheque({ status: 'cleared' }), cheque({ id: 'x', status: 'cancelled' })] });
-    expect(monthSummary('2026-03', only).cheques).toBe(0);
+  it('cancelled cheques are ignored, cleared ones are spending', () => {
+    const only = input({ cheques: [cheque({ status: 'cleared', amount: 7000 }), cheque({ id: 'x', status: 'cancelled' })] });
+    expect(monthSummary('2026-03', only).cheques).toBe(7000);
   });
 });
 

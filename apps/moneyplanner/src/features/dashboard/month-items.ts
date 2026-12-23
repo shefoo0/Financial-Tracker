@@ -1,4 +1,4 @@
-import { debtOutflows, chequesInRange } from '@/engine';
+import { chequeOutflows, debtOutflows } from '@/engine';
 import type { Fils, ISODate, Kind, Occurrence, PlanInput, Transaction } from '@/types';
 
 export interface MonthItem {
@@ -29,7 +29,7 @@ export function buildMonthItems(
       title: o.name,
       kind: o.kind,
       amount: o.amount,
-      badges: [...(o.paid ? ['Paid'] : []), ...(o.overridden ? ['Moved'] : [])],
+      badges: o.paid ? ['Paid'] : o.date !== o.originalDate ? ['Moved'] : o.overridden ? ['Changed'] : [],
       href: `/recurring/${o.recurringId}`,
     })),
     ...transactions
@@ -55,13 +55,13 @@ export function buildMonthItems(
         }))
       : []),
     ...(input
-      ? chequesInRange(input, from, to).map((c) => ({
+      ? chequeOutflows(input, from, to).map((c) => ({
           key: `c-${c.id}`,
           date: c.date,
           title: `Cheque to ${c.payee}`,
           kind: 'cost' as Kind,
           amount: c.amount,
-          badges: c.purpose ? [c.purpose] : [],
+          badges: [...(c.status === 'cleared' ? ['Paid'] : []), ...(c.purpose ? [c.purpose] : [])],
           href: `/cheques/${c.id}`,
         }))
       : []),
