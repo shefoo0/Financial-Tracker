@@ -141,6 +141,7 @@ Legend: `[ ]` to do · `[~]` in progress · `[x]` done
   - One chart on Home (developer, 2026-12: the balance chart repeated the payday line and looked bad; drawing approved before building). The Balance card is now the amount, the lowest point ahead and "See ahead", which opens `src/app/ahead.tsx` ("Your balance ahead", `features/ahead/`): the payday line for 1W, 1M, 3M, 6M or 1Y with labelled axes like a stock chart, slide for any day, lowest point, end of each month. Free for everyone. The old chart, its legend and the range setting in the balance sheet are gone; a saved 2M becomes 3M. Balance now comes before Coming up in the default order.
   - Android runs 51362179270 on 6581b93 (early salary, ask on payday) and 51368788953 on 266c2dd (one chart, Your balance ahead): pre-flight passed, 11 of 11 on both. No phone flow opens the new screen yet (the web walkthrough does). iPhone not run since f8aab8c.
   - Cheque that did not clear (developer's report, 2026-12: dated the day the balance was typed, it counted nowhere): Delayed in Coming up, see spec. `features/payday/delayed.ts`; `Cheque.movesOn` (schema v8, optional in backups) keeps the day it really cleared.
+  - Android run 51445426596 on c7a86cd: pre-flight passed; first attempt 10 of 11 (01, the emulator went offline 3 times before the app opened), second attempt on the same APK 11 of 11. iPhone not run since f8aab8c.
   - [ ] Developer looks at it on the phone
 
 - [ ] UX polish (developer, 2026-12-21: "looks very good and smooth"; in this order, after P5 and P4)
