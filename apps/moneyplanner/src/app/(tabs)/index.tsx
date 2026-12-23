@@ -13,12 +13,15 @@ import { HomeCards } from '@/features/home/HomeCards';
 import { HomeHello, HomeHero } from '@/features/home/HomeHero';
 import type { HomeCtx, SheetKey } from '@/features/home/ctx';
 import { useHomeTips } from '@/features/home/tips';
+import { ArrivedCard } from '@/features/payday/ArrivedCard';
 import { askInBalance } from '@/features/payday/askInBalance';
 import { markPaid } from '@/features/payday/markPaid';
+import { incomeArrived, incomeNotYet } from '@/features/payday/waiting';
 import { UndoBar } from '@/features/payday/UndoBar';
 import { useQuickAdd } from '@/features/quickadd/QuickAdd';
 import type { UpcomingItem } from '@/features/dashboard/upcoming';
 import { haptic } from '@/lib/haptics';
+import { newId } from '@/lib/id';
 import { formatMoney } from '@/lib/money';
 import type { PlanInput } from '@/types';
 
@@ -67,6 +70,17 @@ function DashboardBody({ input }: { input: PlanInput }) {
       if (run) setUndo({ message: `${u.title} marked as ${u.kind === 'income' ? 'received' : 'paid'}`, run });
     } catch {
       Alert.alert("Couldn't save", 'The payment was not recorded. Please try again.');
+    } finally {
+      bump();
+    }
+  };
+  const answer = async (save: () => Promise<{ message: string; run: () => Promise<void> }>) => {
+    try {
+      const done = await save();
+      haptic.tap();
+      setUndo(done);
+    } catch {
+      Alert.alert("Couldn't save", 'Your answer was not saved. Please try again.');
     } finally {
       bump();
     }
@@ -135,6 +149,12 @@ function DashboardBody({ input }: { input: PlanInput }) {
       <Screen
         testID="dashboard-screen"
         hero={<HomeHero hello={hello} input={input} fc={model.fc} today={todayStr} onExplain={() => setSheet('payday')} />}>
+        <ArrivedCard
+          waiting={input.waiting ?? []}
+          currency={currency}
+          onYes={(w, inBalance) => void answer(async () => ({ message: `${w.name} marked as received`, run: await incomeArrived(repo, input, w, todayStr, newId, inBalance) }))}
+          onNotYet={(w) => void answer(async () => ({ message: `OK, asking about ${w.name} again tomorrow`, run: await incomeNotYet(repo, w, todayStr, newId) }))}
+        />
         <HomeCards ctx={ctx} editHomeTip={tips.editHome} />
       </Screen>
       {undo ? <UndoBar message={undo.message} onUndo={onUndo} onDismiss={dismissUndo} /> : null}

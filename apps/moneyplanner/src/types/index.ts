@@ -509,6 +509,24 @@ export interface PlanInput {
   budgets?: Budget[];
   goals?: Goal[];
   goalMoves?: GoalMove[];
+  /** Regular income that is due and that the user has not said arrived. `overrides` then expect it tomorrow. */
+  waiting?: WaitingIncome[];
+}
+
+/** One payment of a regular income the app asks about ("Did your salary arrive?"). */
+export interface WaitingIncome {
+  recurringId: string;
+  name: string;
+  amount: Fils;
+  originalDate: ISODate;
+  /** When it was last expected (the due date unless it was moved). */
+  date: ISODate;
+  /** The user already said "Not yet" (or moved it later). */
+  postponed: boolean;
+  /** The day the balance of its account was set. */
+  balanceDate: ISODate;
+  /** The saved change to this payment, if any. */
+  override: OccurrenceOverride | null;
 }
 
 /** The balance the user said they had at the end of `date`. Anchors the balance history. */

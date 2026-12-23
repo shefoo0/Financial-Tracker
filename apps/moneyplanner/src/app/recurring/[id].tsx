@@ -13,7 +13,7 @@ export default function RecurringScreen() {
   const params = useLocalSearchParams<{ id: string; kind?: string; name?: string; amount?: string; category?: string; day?: string }>();
   const id = first(params.id) ?? 'new';
   const isNew = id === 'new';
-  const { data, error, reload } = usePlanInput();
+  const { raw: data, error, reload } = usePlanInput();
   const [cached, setCached] = useState<RecurringItem | null>(null);
   const existing = data?.recurring.find((r) => r.id === id) ?? null;
   // Keep showing the item while it is being deleted (the list refreshes before we leave).

@@ -3,6 +3,8 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 
 import type { Repository } from '@/data/repository';
+import { useDay } from '@/features/alerts/useDay';
+import { waitForIncome } from '@/features/payday/waiting';
 import type { PlanInput } from '@/types';
 
 interface DataContextValue {
@@ -16,7 +18,10 @@ const DataContext = createContext<DataContextValue | null>(null);
 
 /** The everything-the-engine-needs snapshot, loaded once per write for the whole app. */
 export interface PlanInputState {
+  /** For balances and lists: income that is due and not confirmed is expected tomorrow. */
   data: PlanInput | undefined;
+  /** Exactly what is saved, for editing an item's payments. */
+  raw: PlanInput | undefined;
   error: Error | null;
   loading: boolean;
   reload: () => void;
@@ -27,7 +32,10 @@ export function DataProvider({ repo, children }: { repo: Repository; children: R
   const [version, setVersion] = useState(0);
   const bump = useCallback(() => setVersion((v) => v + 1), []);
   const value = useMemo(() => ({ repo, version, bump }), [repo, version, bump]);
-  const plan = useLoad(repo, version, loadPlanInput, []);
+  const { data: raw, error, loading, reload } = useLoad(repo, version, loadPlanInput, []);
+  const day = useDay();
+  const data = useMemo(() => raw && waitForIncome(raw, day), [raw, day]);
+  const plan = { data, raw, error, loading, reload };
   return (
     <DataContext.Provider value={value}>
       <PlanInputContext.Provider value={plan}>{children}</PlanInputContext.Provider>

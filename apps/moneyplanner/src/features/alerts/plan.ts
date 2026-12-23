@@ -33,6 +33,16 @@ export function buildBills(input: PlanInput, todayStr: ISODate): BillDue[] {
     .map((u) => ({ key: u.key, refId: u.refId, date: u.date, title: u.title, amount: formatMoneyTrim(u.amount, cur) }));
 }
 
+/** Regular income due from today on, for the question on the day itself. */
+export function buildIncome(input: PlanInput, todayStr: ISODate): BillDue[] {
+  const cur = input.settings.currency;
+  const due = (input.waiting ?? []).map((w) => ({ key: `r-${w.recurringId}-${w.originalDate}`, refId: w.recurringId, date: todayStr, title: w.name, amount: formatMoneyTrim(w.amount, cur) }));
+  const next = listUpcoming(input, todayStr, BILL_HORIZON_DAYS)
+    .filter((u) => u.kind === 'income' && u.markPaid.kind === 'recurring')
+    .map((u) => ({ key: u.key, refId: u.refId, date: u.date, title: u.title, amount: formatMoneyTrim(u.amount, cur) }));
+  return [...due, ...next];
+}
+
 /** "due today", "due tomorrow", "due in 3 days". */
 export function dueLabel(due: ISODate, from: ISODate): string {
   const n = diffDays(from, due);
@@ -63,6 +73,7 @@ export function planNotifications(
   now: Date,
   bills: BillDue[] = [],
   reminders: BillReminders | null = null,
+  income: BillDue[] = [],
 ): PlannedNotification[] {
   const seen = new Set<string>();
   const out: PlannedNotification[] = [];
@@ -88,6 +99,15 @@ export function planNotifications(
         body: locked ? BILL_GENERIC_BODY : `${b.title} ${b.amount} ${dueLabel(b.date, today(now))}`,
       });
     }
+  }
+  for (const i of income) {
+    const { year, month, day } = parseISODate(i.date);
+    const at = new Date(year, month - 1, day, NOTIFY_HOUR, 0, 0, 0);
+    // Later that day the question on Home is enough.
+    if (at.getTime() <= now.getTime()) continue;
+    const id = `income:${i.key}`;
+    priority.add(id);
+    out.push({ alertId: id, at, title: locked ? GENERIC_TITLE : `Did ${i.title} arrive?`, body: locked ? GENERIC_BODY : `${i.amount} is due today. Open Money Planner to add it to your balance.` });
   }
   for (const a of alerts) {
     if (!a.notifyOn || seen.has(a.id)) continue;

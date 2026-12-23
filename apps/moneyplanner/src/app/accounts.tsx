@@ -9,11 +9,13 @@ import { usePlanInput, useRepoMutation } from '@/data/DataProvider';
 import { useSettingSetter } from '@/data/useSettingSetter';
 import { accountBalances, cardsOwed } from '@/engine';
 import { buildAccount, canAddAccount, pickableAccounts, validateAccountName } from '@/features/accounts/helpers';
+import { keepWaiting } from '@/features/payday/waiting';
 import { showPro } from '@/features/pro/showPro';
 import { ScreenTitle } from '@/features/settings/ScreenTitle';
 import { useBigText } from '@/hooks/use-big-text';
 import { useTheme } from '@/hooks/use-theme';
 import { today } from '@/lib/dates';
+import { newId } from '@/lib/id';
 import { formatMoney } from '@/lib/money';
 import { usePro } from '@/lib/pro';
 import { MAIN_ACCOUNT_ID, type Account, type AccountType, type Fils, type ISODate } from '@/types';
@@ -31,6 +33,7 @@ export default function Accounts() {
   const { isPro } = usePro();
   const { data: input, error, reload } = usePlanInput();
   const saveAccount = useRepoMutation((r, a: Account) => r.upsertAccount(a));
+  const waitOn = useRepoMutation(async (r, id: string) => (input ? keepWaiting(r, input, id, today(), newId) : undefined));
   const removeAccount = useRepoMutation((r, id: string) => r.removeAccount(id));
   const { set: setSetting } = useSettingSetter();
   const submitting = useRef(false);
@@ -104,7 +107,11 @@ export default function Accounts() {
       // An overdrawn account has a negative balance.
       const signed = (overdrawn ? -1 : 1) * Math.abs(balance ?? 0);
       if (editing.mode === 'add') await saveAccount(buildAccount({ name, type: kind as AccountType, balance: signed, date, existing: accounts, today: today() }));
-      else if (editingAccount) await saveAccount({ ...editingAccount, name: name.trim(), type, startingBalance: signed, startingBalanceDate: date });
+      else if (editingAccount) {
+        // Only a balance that is set again can swallow income still waited for.
+        if (signed !== editingAccount.startingBalance || date !== editingAccount.startingBalanceDate) await waitOn(editingAccount.id);
+        await saveAccount({ ...editingAccount, name: name.trim(), type, startingBalance: signed, startingBalanceDate: date });
+      }
       setEditing(null);
     } catch (e) {
       setFormError(e instanceof Error ? e.message : String(e));

@@ -68,7 +68,7 @@ export function listUpcoming(input: PlanInput, todayStr: ISODate, days = 90): Up
   const to = addDays(todayStr, days);
   const byId = new Map(input.recurring.map((r) => [r.id, r]));
   const items: UpcomingItem[] = occurrencesInRange(input.recurring, input.overrides, todayStr, to)
-    .filter((o) => !o.paid)
+    .filter((o) => !o.paid && !input.waiting?.some((w) => w.recurringId === o.recurringId && w.originalDate === o.originalDate))
     .map((o) => {
       const item = byId.get(o.recurringId);
       let progress: string | null = null;

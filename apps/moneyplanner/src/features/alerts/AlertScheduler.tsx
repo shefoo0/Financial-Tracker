@@ -8,7 +8,7 @@ import { AppState } from 'react-native';
 import { usePlanInput } from '@/data/DataProvider';
 import { alertsFor } from '@/features/plan/memo';
 import { cancelAll, getPermission, installForegroundHandler, scheduleAt, ensureChannel } from './notifications';
-import { buildBills, planNotifications } from './plan';
+import { buildBills, buildIncome, planNotifications } from './plan';
 import { useDay } from './useDay';
 
 const DEBOUNCE_MS = 1000;
@@ -41,7 +41,7 @@ export function AlertScheduler() {
             await cancelAll();
             return;
           }
-          const planned = planNotifications(alertsFor(data, day), data.settings.lockEnabled, new Date(), buildBills(data, day), data.settings.billReminders);
+          const planned = planNotifications(alertsFor(data, day), data.settings.lockEnabled, new Date(), buildBills(data, day), data.settings.billReminders, buildIncome(data, day));
           await ensureChannel();
           await cancelAll();
           for (const n of planned) {

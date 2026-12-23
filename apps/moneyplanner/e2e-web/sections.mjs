@@ -126,6 +126,27 @@ add('2 Plan: recurring items', async (d, step) => {
     await d.alertPick('Yes, already in it'); await d.page.locator('[aria-label^="Mark Salary as "]').filter({ visible: true }).first().click();
     await d.see('#undo-bar'); await d.seeText('#dashboard-balance-value', /[^\d]6,500/); await d.tap('#undo-button'); await d.settle(300);
   });
+  await step('on payday the app asks if the salary arrived: it counts after Yes, not after Not yet', async () => {
+    const now = new Date(); const pay = new Date(now.getFullYear(), now.getMonth() + (now.getDate() >= 25 ? 1 : 0), 25);
+    const days = Math.round((pay - new Date(now.getFullYear(), now.getMonth(), now.getDate())) / 86400000);
+    const goTo = async (n) => {
+      await d.page.evaluate((k) => {
+        const Real = (window.__RealDate ??= Date); const ms = k * 86400000;
+        window.Date = k === 0 ? Real : class extends Real { constructor(...a) { if (a.length) super(...a); else super(Real.now() + ms); } static now() { return Real.now() + ms; } };
+      }, n);
+      await d.backgroundFor(10); await d.settle(400);
+    };
+    const balance = async () => Number((await d.text('#dashboard-balance-value')).replace(/[^\d-]/g, ''));
+    await d.notSee('#arrived-card'); await goTo(days);
+    await d.seeText('#arrived-card', /Did Salary arrive\?.*18,000/); const before = await balance(); await d.shot('home-did-it-arrive');
+    await d.tap('#arrived-yes'); await d.notSee('#arrived-card'); await d.settle(300);
+    if ((await balance()) - before !== 18000) throw new Error(`Yes moved the balance from ${before} to ${await balance()}`);
+    await d.tap('#undo-button'); await d.see('#arrived-card');
+    await d.tap('#arrived-not-yet'); await d.notSee('#arrived-card'); await d.settle(300);
+    if ((await balance()) !== before) throw new Error('Not yet moved the balance');
+    await d.tap('#undo-button'); await d.see('#arrived-card');
+    await goTo(0); await d.notSee('#arrived-card');
+  });
   await step('Coming up: Paid on Rent records it (row moves to the next month), Undo brings it back', async () => {
     const rentRow = () => d.page.locator('[data-testid^="dashboard-upcoming-"]').filter({ hasText: 'Rent' }).filter({ visible: true }).first();
     const before = (await rentRow().innerText()).replace(/\s+/g, ' ');
@@ -718,7 +739,7 @@ add('11 Settings: money, exports and backup', async (d, step) => {
   });
   await step('Money sheet: balance 7000 saves on blur and shows "Saved"', async () => {
     await d.tap('#settings-money-row'); await d.see('#money-sheet');
-    await d.type('#settings-balance', '7000'); await commit(d); await d.see('✓ Saved', { exact: false }); await d.seeText('#settings-balance-current', /7,000\.00/);
+    await d.alertPick('I have it'); await d.type('#settings-balance', '7000'); await commit(d); await d.see('✓ Saved', { exact: false }); await d.seeText('#settings-balance-current', /7,000\.00/);
   });
   await step('buffer 2500 saves', async () => {
     await d.type('#settings-buffer', '2500'); await commit(d);

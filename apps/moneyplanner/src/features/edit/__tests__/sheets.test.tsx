@@ -72,6 +72,17 @@ describe('BalanceSheet', () => {
     await waitFor(async () => expect((await repo.getSettings()).startingBalance).toBe(-650000));
   });
 
+  it.each([['I have it', 700000], ['I owe it', -700000]])('below zero, a typed balance asks which one is meant: %s', async (answer, saved) => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+    const { repo } = await renderWithRepo(<BalanceSheet visible onClose={noop} />, { settings: { ...base, startingBalance: -310000 } });
+    await type('settings-balance', '7000');
+    await waitFor(() => expect(alert).toHaveBeenCalled());
+    expect((await repo.getSettings()).startingBalance).toBe(-310000);
+    (alert.mock.calls.at(-1)![2] as { text: string; onPress?: () => void }[]).find((b) => b.text === answer)!.onPress!();
+    await waitFor(async () => expect((await repo.getSettings()).startingBalance).toBe(saved));
+    alert.mockRestore();
+  });
+
   it('saves the buffer, the chart range (default 2M) at once', async () => {
     const { repo } = await renderWithRepo(<BalanceSheet visible onClose={noop} />, { settings: base });
     expect((await screen.findByTestId('settings-chart-range-2M')).props.accessibilityState.checked).toBe(true);

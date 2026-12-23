@@ -29,7 +29,7 @@ export function buildMonthItems(
       title: o.name,
       kind: o.kind,
       amount: o.amount,
-      badges: o.paid ? ['Paid'] : o.date !== o.originalDate ? ['Moved'] : o.overridden ? ['Changed'] : [],
+      badges: input?.waiting?.some((w) => w.recurringId === o.recurringId && w.originalDate === o.originalDate) ? ['Waiting'] : o.paid ? ['Paid'] : o.date !== o.originalDate ? ['Moved'] : o.overridden ? ['Changed'] : [],
       href: `/recurring/${o.recurringId}`,
     })),
     ...transactions

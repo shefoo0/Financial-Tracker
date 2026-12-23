@@ -5,14 +5,16 @@ import { Alert, View } from 'react-native';
 
 import { SelectField, Segmented, T, TextField, ToggleRow } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
-import { useData } from '@/data/DataProvider';
+import { useData, usePlanInput } from '@/data/DataProvider';
 import { useSettingSetter } from '@/data/useSettingSetter';
 import { CHART_RANGES } from '@/data/settingsSchema';
 import { LookSetting } from '@/features/settings/LookSetting';
 import { PAYDAY_OPTIONS, choiceToPayday, paydayForSettings, paydayToChoice, signedBalance, validateCurrency } from '@/features/settings/helpers';
+import { keepWaiting } from '@/features/payday/waiting';
 import { formatDate, today } from '@/lib/dates';
+import { newId } from '@/lib/id';
 import { formatMoney } from '@/lib/money';
-import type { ChartRange, Settings, SpendingPeriod } from '@/types';
+import { MAIN_ACCOUNT_ID, type ChartRange, type Settings, type SpendingPeriod } from '@/types';
 import { InstantMoneyField } from './InstantMoneyField';
 import { SAVED_TEXT, useSavedTick } from './useSavedTick';
 
@@ -48,6 +50,7 @@ export function CurrencyEditor({ settings }: { settings: Settings }) {
 export function BalanceEditor({ settings }: { settings: Settings }) {
   const { repo } = useData();
   const { set } = useSettingSetter();
+  const input = usePlanInput().data;
   const cur = settings.currency;
   const negative = settings.startingBalance < 0;
 
@@ -55,6 +58,7 @@ export function BalanceEditor({ settings }: { settings: Settings }) {
   const save = async (amount: number, overdrawn: boolean): Promise<boolean> => {
     const balance = signedBalance(amount, overdrawn);
     const date = today();
+    if (input) await keepWaiting(repo, input, MAIN_ACCOUNT_ID, date, newId);
     if (!(await set({ startingBalance: balance, startingBalanceDate: date }))) return false;
     try {
       await repo.upsertBalanceSnapshot({ date, balance });
@@ -65,10 +69,22 @@ export function BalanceEditor({ settings }: { settings: Settings }) {
     return true;
   };
 
+  /** A payment can have taken the balance below zero, so a typed amount is not simply taken as overdrawn too. */
+  const typed = (v: number): Promise<boolean> =>
+    !negative || v === 0
+      ? save(v, false)
+      : new Promise((resolve) => {
+          Alert.alert('Is your account overdrawn?', `Your balance in the app is below zero. Do you have ${formatMoney(v, cur)}, or do you owe the bank that much?`, [
+            { text: 'Cancel', style: 'cancel', onPress: () => resolve(false) },
+            { text: 'I owe it', onPress: () => void save(v, true).then(resolve) },
+            { text: 'I have it', onPress: () => void save(v, false).then(resolve) },
+          ], { cancelable: false });
+        });
+
   return (
     <View style={{ gap: Spacing.two }}>
       <T testID="settings-balance-current" variant="caption" tone="secondary">{`${formatMoney(settings.startingBalance, cur)} as of ${formatDate(settings.startingBalanceDate)}`}</T>
-      <InstantMoneyField label={settings.mainAccountName && settings.mainAccountName !== 'Main account' ? `${settings.mainAccountName}: balance today` : 'Balance today'} saved={Math.abs(settings.startingBalance)} currency={cur} onCommit={(v) => save(v, negative)} testID="settings-balance" />
+      <InstantMoneyField label={settings.mainAccountName && settings.mainAccountName !== 'Main account' ? `${settings.mainAccountName}: balance today` : 'Balance today'} saved={Math.abs(settings.startingBalance)} currency={cur} onCommit={typed} testID="settings-balance" />
       <ToggleRow label="My account is overdrawn" value={negative} onChange={(v) => void save(Math.abs(settings.startingBalance), v)} testID="settings-overdrawn" />
     </View>
   );
