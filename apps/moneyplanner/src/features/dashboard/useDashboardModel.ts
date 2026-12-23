@@ -4,7 +4,7 @@ import { monthSummary, yearSummary } from '@/engine';
 import { categoryBars } from '@/features/dashboard/helpers';
 import { buildUpcoming } from '@/features/dashboard/upcoming';
 import { useToday } from '@/features/dashboard/useToday';
-import { forecastFor, historyFor } from '@/features/plan/memo';
+import { forecastFor } from '@/features/plan/memo';
 import { monthKey } from '@/lib/dates';
 import type { PlanInput } from '@/types';
 
@@ -17,7 +17,7 @@ export interface YearRow {
 }
 
 /**
- * Everything the Home screen shows, derived from the plan input: today, the forecast and balance history (shared
+ * Everything the Home screen shows, derived from the plan input: today, the forecast (shared
  * with other screens through the memo), the selected month and year with their summaries, the category bars and
  * the "coming up" list. The selectors (month, year, category scope) live here too.
  */
@@ -31,7 +31,6 @@ export function useDashboardModel(input: PlanInput) {
 
   const empty = input.recurring.length === 0 && input.transactions.length === 0 && input.debts.length === 0 && input.cheques.length === 0;
   const fc = forecastFor(input, todayStr, 60, 12);
-  const history = historyFor(input, todayStr, 400);
   const ms = useMemo(() => monthSummary(month, input), [month, input]);
   const ys = useMemo(() => yearSummary(year, input), [year, input]);
   const upcoming = useMemo(() => buildUpcoming(input, todayStr), [input, todayStr]);
@@ -49,5 +48,5 @@ export function useDashboardModel(input: PlanInput) {
     { label: 'Spent %', get: (i) => ys.months[i].spentPct, kind: 'pct' },
   ];
 
-  return { todayStr, currentMonth, month, setMonth, year, setYear, catScope, empty, fc, history, ms, ys, upcoming, bars, rows };
+  return { todayStr, currentMonth, month, setMonth, year, setYear, catScope, empty, fc, ms, ys, upcoming, bars, rows };
 }

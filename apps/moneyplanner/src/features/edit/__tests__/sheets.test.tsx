@@ -83,13 +83,10 @@ describe('BalanceSheet', () => {
     alert.mockRestore();
   });
 
-  it('saves the buffer, the chart range (default 2M) at once', async () => {
+  it('saves the buffer at once', async () => {
     const { repo } = await renderWithRepo(<BalanceSheet visible onClose={noop} />, { settings: base });
-    expect((await screen.findByTestId('settings-chart-range-2M')).props.accessibilityState.checked).toBe(true);
     await type('settings-buffer', '1500');
     await waitFor(async () => expect((await repo.getSettings()).buffer).toBe(150000));
-    await fireEvent.press(screen.getByTestId('settings-chart-range-1Y'));
-    await waitFor(async () => expect((await repo.getSettings()).chartRange).toBe('1Y'));
   });
 
   it('saves a typed amount when the sheet closes without a blur', async () => {

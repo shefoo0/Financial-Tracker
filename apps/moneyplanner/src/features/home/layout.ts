@@ -6,7 +6,7 @@ import type { HomeLayoutEntry } from '@/types';
  * The cards that are always on the list, in the default Home order. Safe to spend is the top of the screen, not a
  * card. What the Month tab shows too (the tiles, this month) and the two tables start hidden: Edit Home adds them.
  */
-export const FIXED_CARD_IDS = ['alerts', 'upcoming', 'budget', 'balance', 'categories', 'reports', 'backup', 'tiles', 'month', 'endOfMonth', 'year'] as const;
+export const FIXED_CARD_IDS = ['alerts', 'balance', 'upcoming', 'budget', 'categories', 'reports', 'backup', 'tiles', 'month', 'endOfMonth', 'year'] as const;
 const HIDDEN_BY_DEFAULT: readonly string[] = ['tiles', 'month', 'endOfMonth', 'year'];
 
 /** Card id of an added chart: `chart:` plus the chart's id in the registry (charts are not on the list until added). */

@@ -22,7 +22,7 @@ export interface SettingDescriptor<T> {
   deviceLocal?: boolean;
 }
 
-export const CHART_RANGES: readonly ChartRange[] = ['1M', '2M', '6M', '1Y'];
+export const CHART_RANGES: readonly ChartRange[] = ['1W', '1M', '3M', '6M', '1Y'];
 export const DEFAULT_BUFFER = 100000;
 
 /** Fills `defaults` with each valid field of `v` (a field is valid when its check passes). */
@@ -59,7 +59,8 @@ export const SETTINGS_SCHEMA: { [K in keyof Settings]-?: SettingDescriptor<Setti
   onboarded: { default: () => false, validate: (v) => (isBool(v) ? v : undefined), required: true },
   lockEnabled: { default: () => false, validate: (v) => (isBool(v) ? v : undefined), required: true, deviceLocal: true },
   look: { default: () => 'green', validate: (v) => lookOf(v) },
-  chartRange: { default: () => '2M', validate: (v) => (CHART_RANGES.includes(v as ChartRange) ? (v as ChartRange) : undefined) },
+  // The range that is gone (2M) becomes 3M.
+  chartRange: { default: () => '3M', validate: (v) => (CHART_RANGES.includes(v as ChartRange) ? (v as ChartRange) : v === '2M' ? '3M' : undefined) },
   homeLayout: { default: () => defaultHomeLayout(), validate: validateHomeLayout },
   tipsSeen: { default: () => [], validate: (v) => (Array.isArray(v) && v.every(isStr) ? [...new Set(v)] : undefined) },
   homeVisits: { default: () => 0, validate: (v) => (inRange(v, 0, 1_000_000) ? (v as number) : undefined) },

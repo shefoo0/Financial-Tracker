@@ -66,15 +66,15 @@ export function compactAmount(fils: Fils): string {
   return `${sign}${Math.round(units)}`;
 }
 
-/** 3-5 round tick values (fils) inside [min, max]: the largest 1/2/2.5/5 x 10^n step that still gives 3 ticks. */
-export function niceTicks(min: Fils, max: Fils): Fils[] {
+/** 3-5 round tick values (fils) inside [min, max]: the largest 1/2/2.5/5 x 10^n step that still gives `atLeast` ticks. */
+export function niceTicks(min: Fils, max: Fils, atLeast = 3): Fils[] {
   if (!(max > min)) return [];
   const lo = min / 100;
   const hi = max / 100;
   const count = (s: number) => Math.floor(hi / s + 1e-9) - Math.ceil(lo / s - 1e-9) + 1;
   const steps: number[] = [];
   for (let p = 1; p <= 1e8; p *= 10) steps.push(p, 2 * p, 5 * p, ...(p >= 10 ? [2.5 * p] : []));
-  const step = steps.sort((a, b) => b - a).find((s) => count(s) >= 3) ?? 1;
+  const step = steps.sort((a, b) => b - a).find((s) => count(s) >= atLeast) ?? 1;
   const out: Fils[] = [];
   for (let v = Math.ceil(lo / step - 1e-9) * step; v <= hi + 1e-9; v += step) out.push(Math.round(v * 100) + 0);
   return out.length > 5 ? out.filter((_, i) => i % 2 === 0) : out;

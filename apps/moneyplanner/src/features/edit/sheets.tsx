@@ -15,7 +15,7 @@ import { useTheme } from '@/hooks/use-theme';
 import { formatMoney } from '@/lib/money';
 import { usePro } from '@/lib/pro';
 import type { Settings } from '@/types';
-import { BalanceEditor, BudgetPeriodEditor, BufferEditor, LookEditor, SafeAfterBudgetsEditor, ChartRangeEditor, CurrencyEditor, PaydayEditor, SpendingPeriodEditor } from './editors';
+import { BalanceEditor, BudgetPeriodEditor, BufferEditor, LookEditor, SafeAfterBudgetsEditor, CurrencyEditor, PaydayEditor, SpendingPeriodEditor } from './editors';
 import { SheetBody } from './SheetBody';
 import { AccountBreakdown } from '@/features/accounts/AccountBreakdown';
 
@@ -33,7 +33,6 @@ export function BalanceSheet({ visible, onClose }: EditSheetProps) {
             <AccountBreakdown onNavigate={onClose} />
             <BalanceEditor settings={s} />
             <BufferEditor settings={s} />
-            <ChartRangeEditor settings={s} />
           </>
         )}
       </SheetBody>

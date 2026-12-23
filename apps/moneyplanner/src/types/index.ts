@@ -139,7 +139,7 @@ export interface BillReminders {
 /** The app colour (theme.ts Looks). Green is free, the others are Pro. */
 export type Look = LookName;
 /** Months shown each side of today on the balance chart. */
-export type ChartRange = '1M' | '2M' | '6M' | '1Y';
+export type ChartRange = '1W' | '1M' | '3M' | '6M' | '1Y';
 /** The period of the Home spending-by-category card. */
 export type SpendingPeriod = 'month' | 'year';
 

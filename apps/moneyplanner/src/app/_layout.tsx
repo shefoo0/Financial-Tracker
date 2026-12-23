@@ -95,6 +95,7 @@ function AppStack() {
         options={{ ...form, title: "One-time item" }}
       />
       <Stack.Screen name="settings" options={{ title: "", headerBackTitle: "Home" }} />
+      <Stack.Screen name="ahead" options={{ title: "Your balance ahead" }} />
       <Stack.Screen name="home-edit" options={{ title: "Edit Home" }} />
       <Stack.Screen
         name="backups"

@@ -6,9 +6,9 @@ import { cardFor, FIXED_CARDS } from '../cards';
 const ids = (l: { id: string }[]) => l.map((e) => e.id);
 
 describe('Home layout', () => {
-  it('starts with alerts, bills and budget; what the Month tab shows too and the tables are hidden', () => {
+  it('starts with alerts, the balance, bills and budget; what the Month tab shows too and the tables are hidden', () => {
     const l = defaultHomeLayout();
-    expect(ids(l)).toEqual(['alerts', 'upcoming', 'budget', 'balance', 'categories', 'reports', 'backup', 'tiles', 'month', 'endOfMonth', 'year']);
+    expect(ids(l)).toEqual(['alerts', 'balance', 'upcoming', 'budget', 'categories', 'reports', 'backup', 'tiles', 'month', 'endOfMonth', 'year']);
     expect(l.filter((e) => !e.visible).map((e) => e.id)).toEqual(['tiles', 'month', 'endOfMonth', 'year']);
     expect(settingsFromStored({}).homeLayout).toEqual(l);
   });
@@ -62,8 +62,8 @@ describe('Home layout', () => {
 
   it('moves, toggles, adds once and removes charts', () => {
     const l = defaultHomeLayout();
-    expect(ids(moveCard(l, 'upcoming', -1)).slice(0, 2)).toEqual(['upcoming', 'alerts']);
-    expect(ids(moveCard(l, 'upcoming', 1)).slice(0, 3)).toEqual(['alerts', 'budget', 'upcoming']);
+    expect(ids(moveCard(l, 'balance', -1)).slice(0, 2)).toEqual(['balance', 'alerts']);
+    expect(ids(moveCard(l, 'balance', 1)).slice(0, 3)).toEqual(['alerts', 'upcoming', 'balance']);
     expect(moveCard(l, 'alerts', -1)).toBe(l);
     expect(moveCard(l, 'year', 1)).toBe(l);
     expect(toggleCard(l, 'year').find((e) => e.id === 'year')?.visible).toBe(true);
@@ -78,7 +78,7 @@ describe('Home layout', () => {
   it('has a card definition for every id, and the addable chart ids match the chart registry', () => {
     expect(FIXED_CARDS.map((c) => c.id)).toEqual([...FIXED_CARD_IDS]);
     for (const c of FIXED_CARDS) expect(c.title.length).toBeGreaterThan(0);
-    expect(FIXED_CARDS.filter((c) => c.sheet).map((c) => `${c.id}:${c.sheet}`)).toEqual(['alerts:alerts', 'upcoming:reminders', 'balance:balance', 'categories:spending']);
+    expect(FIXED_CARDS.filter((c) => c.sheet).map((c) => `${c.id}:${c.sheet}`)).toEqual(['alerts:alerts', 'balance:balance', 'upcoming:reminders', 'categories:spending']);
     for (const chart of ADDABLE_CHARTS) {
       expect(cardFor(chartCardId(chart.id))?.chartId).toBe(chart.id);
       expect(validateHomeLayout([{ id: chartCardId(chart.id), visible: true }])?.[0].id).toBe(chartCardId(chart.id));

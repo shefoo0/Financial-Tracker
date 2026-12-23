@@ -64,58 +64,32 @@ add('2 Plan: recurring items', async (d, step) => {
   await step('Home Coming up shows Rent', async () => {
     await d.tab('Home'); await d.see('#dashboard-upcoming'); await d.see('Rent', { exact: true }); await d.shot('home-with-rent');
   });
-  await step('Home chart with history: record a cost 40 days ago, the legend shows, past tooltips say Actual and future ones Forecast', async () => {
+  await step('See ahead: record a cost 40 days ago, the past and what is expected are on one line', async () => {
     await d.tab('Home'); await d.tap('#quick-add'); await d.tap('#quick-add-one-time'); await d.see('#transaction-screen');
     await d.type('#transaction-description', 'Old groceries'); await d.type('#transaction-amount', '40'); await d.type('#transaction-date', iso(-40));
     await d.tap('#transaction-save-bottom'); await d.notSee('#transaction-screen');
-    await d.tab('Home'); await d.see('#dashboard-balance-chart'); await d.settle(300);
-    await d.see('#dashboard-balance-chart-legend');
-    await d.seeText('#dashboard-balance-chart-legend', /Actual.*Forecast/s);
-    if ((await d.page.getByText(/^Lowest /).filter({ visible: true }).count()) || (await d.page.getByText(/^next 2 months$/).filter({ visible: true }).count())) throw new Error('the Lowest / range pills should be gone');
-    const chart = d.page.locator('[data-testid="dashboard-balance-chart"]').filter({ visible: true }).first();
-    await chart.scrollIntoViewIfNeeded(); await d.settle(300);
-    const box = await chart.boundingBox(); const y = box.y + box.height / 2;
-    await d.page.mouse.click(box.x + box.width * 0.08, y); await d.settle(200);
-    await d.seeText('#dashboard-balance-chart-tooltip', /Actual/);
-    await d.shot('home-chart-actual');
-    await d.page.mouse.click(box.x + box.width * 0.85, y); await d.settle(200);
-    await d.seeText('#dashboard-balance-chart-tooltip', /Forecast/);
-    await d.shot('home-chart-forecast');
-    await d.page.mouse.click(box.x + box.width * 0.85, y); await d.settle(200); await d.notSee('#dashboard-balance-chart-tooltip');
-    const out = process.env.HIST_SHOT_DIR;
-    if (out) {
-      const shot = async (name) => { await chart.scrollIntoViewIfNeeded(); await d.settle(300); await d.page.screenshot({ path: `${out}/${name}.png` }); };
-      await shot('hist-light');
-      await d.page.emulateMedia({ colorScheme: 'dark' }); await d.settle(400); await shot('hist-dark');
-      await d.page.emulateMedia({ colorScheme: 'light' }); await d.settle(300);
-    }
+    await d.tab('Home'); await d.notSee('#dashboard-balance-chart'); await d.seeText('#dashboard-balance-lowest', /Lowest .* on \d{1,2} [A-Z][a-z]{2}/);
+    await d.tap('#dashboard-see-ahead'); await d.see('#ahead-screen'); await d.settle(500);
+    await d.seeText('#ahead-caption', /Balance today/); await d.seeText('#ahead-balance', /6,500/); await d.seeText('#ahead-note', /^Payday .* brings it to AED [\d,]+$/);
+    await d.see('#ahead-lowest'); await d.see('#ahead-months'); await d.shot('ahead-3-months');
+    await d.page.emulateMedia({ colorScheme: 'dark' }); await d.settle(400); await d.shot('ahead-dark'); await d.page.emulateMedia({ colorScheme: 'light' }); await d.settle(300);
+    const box = await d.page.locator('[data-testid="ahead-line"]').filter({ visible: true }).first().boundingBox(); const y = box.y + box.height / 2;
+    await d.page.mouse.click(box.x + box.width * 0.05, y); await d.settle(200); await d.seeText('#ahead-caption', /recorded/); await d.see('#ahead-day');
+    await d.page.mouse.click(box.x + box.width * 0.85, y); await d.settle(200); await d.seeText('#ahead-caption', /expected/); await d.shot('ahead-day');
+    await d.page.mouse.click(box.x + box.width * 0.85, y); await d.settle(200); await d.notSee('#ahead-day'); await d.see('#ahead-lowest');
   });
-  await step('Home chart: drag the mouse across it, tooltip shows a date and an amount, big number follows, then 1Y', async () => {
-    await d.tab('Home'); await d.see('#dashboard-balance-chart');
-    const chart = d.page.locator('[data-testid="dashboard-balance-chart"]').filter({ visible: true }).first();
-    await chart.scrollIntoViewIfNeeded(); await d.settle(300);
-    const box = await chart.boundingBox();
-    const y = box.y + box.height / 2;
+  await step('See ahead: slide across the line, the big number follows the day and comes back; every period', async () => {
+    const box = await d.page.locator('[data-testid="ahead-line"]').filter({ visible: true }).first().boundingBox(); const y = box.y + box.height / 2;
     await d.page.mouse.move(box.x + box.width * 0.2, y); await d.page.mouse.down();
     await d.page.mouse.move(box.x + box.width * 0.55, y, { steps: 12 }); await d.settle(200);
-    await d.seeText('#dashboard-balance-chart-tooltip', /\d{1,2} [A-Z][a-z]{2}.*AED [\d,]+/);
-    await d.seeText('#dashboard-balance-caption', /^\d{1,2} [A-Z][a-z]{2}$/);
-    await d.shot('home-chart-scrub');
-    const out = process.env.CHART_SHOT_DIR;
-    if (out) {
-      await d.page.screenshot({ path: `${out}/chart-light.png` });
-      await d.page.emulateMedia({ colorScheme: 'dark' }); await d.settle(400);
-      await d.page.screenshot({ path: `${out}/chart-dark.png` });
-      await d.page.emulateMedia({ colorScheme: 'light' }); await d.settle(300);
-    }
-    await d.page.mouse.up(); await d.settle(200);
-    await d.notSee('#dashboard-balance-chart-tooltip'); await d.seeText('#dashboard-balance-caption', /Balance today/);
-    await d.tap('#dashboard-balance-chart-range-1Y'); await d.settle(300); Object.assign(box, await chart.boundingBox());
-    const y2 = box.y + box.height / 2; await d.page.mouse.click(box.x + box.width * 0.4, y2); await d.settle(200);
-    await d.seeText('#dashboard-balance-chart-tooltip', /End of [A-Z][a-z]{2} \d{4}.*AED [\d,]+/);
-    await d.shot('home-chart-1y');
-    await d.page.mouse.click(box.x + box.width * 0.4, y2); await d.settle(200); await d.notSee('#dashboard-balance-chart-tooltip');
-    await d.tap('#dashboard-balance-chart-range-2M');
+    await d.seeText('#ahead-caption', /^\d{1,2} [A-Z][a-z]{2}, expected$/); await d.shot('ahead-sliding');
+    await d.page.mouse.up(); await d.settle(200); await d.seeText('#ahead-caption', /Balance today/);
+    await d.tap('#ahead-range-1W'); await d.settle(300); await d.shot('ahead-1-week');
+    await d.tap('#ahead-range-1M'); await d.settle(300); await d.shot('ahead-1-month');
+    await d.tap('#ahead-range-6M'); await d.settle(300); await d.shot('ahead-6-months');
+    await d.tap('#ahead-range-1Y'); await d.settle(300); await d.shot('ahead-1-year');
+    await d.tap('#ahead-range-3M'); await d.settle(300);
+    await d.back(); await d.see('#dashboard-screen'); await d.notSee('#ahead-screen');
   });
   await step('a salary that comes early is in the balance as soon as it is marked paid, and Undo takes it out', async () => {
     await d.seeText('#dashboard-balance-value', /6,500/);
@@ -663,8 +637,6 @@ add('10b Home: pencils, Edit Home and Add a chart', async (d, step) => {
   const top = async (id) => (await d.page.locator(`[data-testid="${id}"]`).filter({ visible: true }).first().boundingBox()).y;
   // Sheets slide in: wait for that, then tap the dimmed backdrop.
   const closeHomeSheet = async () => { await d.settle(600); await d.page.mouse.click(8, 8); await d.settle(400); };
-  // The selected range chip is the filled one (web does not expose aria-checked for it).
-  const filled = (id) => d.loc(id).evaluate((e) => getComputedStyle(e).backgroundColor !== 'rgba(0, 0, 0, 0)');
   await step('first visit tip "Tap the pencil to edit" shows on the balance card', async () => {
     await d.tab('Home'); await d.see('#dashboard-forecast'); await d.see('#tip-edit-balance'); await d.seeText('#tip-edit-balance', /Tap the pencil to edit/); await d.shot('home-tip');
   });
@@ -680,10 +652,12 @@ add('10b Home: pencils, Edit Home and Add a chart', async (d, step) => {
       await d.tap('#' + pencil); await d.see('#' + sheet); await closeHomeSheet(); await d.notSee('#' + sheet);
     }
   });
-  await step('the balance chart range chips still work', async () => {
-    await d.tap('#dashboard-balance-chart-range-6M'); await d.settle(300);
-    if (!(await filled('#dashboard-balance-chart-range-6M')) || (await filled('#dashboard-balance-chart-range-2M'))) throw new Error('6M chip not selected');
-    await d.tap('#dashboard-balance-chart-range-2M');
+  await step('the range of the balance ahead is remembered', async () => {
+    const on = (id) => d.loc(id).evaluate((e) => getComputedStyle(e).backgroundColor !== 'rgba(0, 0, 0, 0)');
+    await d.tap('#dashboard-see-ahead'); await d.tap('#ahead-range-1M'); await d.settle(300); await d.back(); await d.see('#dashboard-forecast');
+    await d.tap('#dashboard-see-ahead'); await d.see('#ahead-screen'); await d.settle(300);
+    if (!(await on('#ahead-range-1M')) || (await on('#ahead-range-3M'))) throw new Error('1 month was not remembered');
+    await d.tap('#ahead-range-3M'); await d.settle(300); await d.back(); await d.see('#dashboard-forecast');
   });
   await step('Edit Home link at the bottom opens Edit Home with a row for every card', async () => {
     await d.tap('#home-edit-link'); await d.see('#home-edit-screen');
@@ -694,11 +668,11 @@ add('10b Home: pencils, Edit Home and Add a chart', async (d, step) => {
     await d.tap('#home-edit-toggle-categories'); await d.settle(300);
     await d.tap('#home-edit-done'); await d.see('#dashboard-screen'); await d.notSee('#dashboard-categories');
   });
-  await step('move Coming up down two places: it sits below the balance', async () => {
+  await step('move Balance down one place: it sits below Coming up', async () => {
     await d.tap('#home-edit-link'); await d.see('#home-edit-screen');
-    for (let i = 0; i < 2; i++) await d.tap('#home-edit-down-upcoming'); await d.settle(300);
+    await d.tap('#home-edit-down-balance'); await d.settle(300);
     await d.tap('#home-edit-done'); await d.see('#dashboard-upcoming');
-    if ((await top('dashboard-upcoming')) <= (await top('dashboard-forecast'))) throw new Error('Coming up should be below the balance');
+    if ((await top('dashboard-forecast')) <= (await top('dashboard-upcoming'))) throw new Error('the balance should be below Coming up');
   });
   await step('add Income vs spending: it is on Home with a key and a scrub tooltip', async () => {
     await d.tap('#home-edit-link'); await d.see('#home-edit-screen');
@@ -724,7 +698,7 @@ add('10b Home: pencils, Edit Home and Add a chart', async (d, step) => {
     await d.notSee('#home-edit-row-chart-savings-rate');
     await d.tap('#home-edit-done'); await d.see('#dashboard-categories');
     await d.notSee('#chart-card-income-vs-spending'); await d.notSee('#chart-card-savings-rate');
-    if ((await top('dashboard-upcoming')) >= (await top('dashboard-forecast'))) throw new Error('Coming up should be above the balance again');
+    if ((await top('dashboard-forecast')) >= (await top('dashboard-upcoming'))) throw new Error('the balance should be above Coming up again');
     await d.notSee('#dashboard-month-tiles');
   });
 });

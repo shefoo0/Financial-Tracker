@@ -48,7 +48,8 @@ Currency label (AED), salary amount and payday, current bank balance, a "buffer"
 - **This month:** total income, recurring costs, one-time costs, total spend, free money, spent as % of income.
 - **Year:** month-by-month table (income, spend, free money, running total of free money), year totals, average monthly spend, highest-spend month.
 - **Spending by category** for the selected month and the year.
-- **Forecast card:** projected balance chart, lowest balance and its date, and the next 3 alerts.
+- **Balance card:** balance today, the lowest balance ahead and its date, by account, and "See ahead". The payday line is the only chart at the top of Home.
+- **Your balance ahead (developer, 2026-12, free):** the same line for 1W, 1M, 3M, 6M or 1Y with amounts at the side and dates below, a gold dot on every payday, and a finger to read any day (its amount and date show on the axes); below it the lowest point against the buffer and the end of each month.
 - New months and years appear automatically; there are no tabs to copy.
 
 ### 5. Forecast
@@ -125,7 +126,7 @@ Company-style reports for a person, so they can track how they're doing and see 
 - **Setup wizard: 3 steps** — salary (optional), payday, today's balance — then Start. The buffer defaults to AED 1,000 (changeable in Settings). No modules step. Goal: useful in under 60 seconds.
 
 ### 14. Edit in place, Edit Home and short Settings (developer, 2026-11-22; research/customisation-ux.md, design mock in the chat)
-- **✎ on cards:** each Home card has a small ✎ (44pt) opening one bottom sheet that saves instantly (no Save buttons): Balance card (balance today, safety buffer, chart range), Safe to spend (payday; with budgets, also "Set budget money aside": takes what is left in the budgets off the number, off by default, also asked on the last budget setup step), Coming up (bill reminders on/off + lead time), Alerts (phone notifications + alert levels), Spending by category (period). Tapping the big balance number opens the same sheet (shortcut, never the only way).
+- **✎ on cards:** each Home card has a small ✎ (44pt) opening one bottom sheet that saves instantly (no Save buttons): Balance card (balance today, safety buffer), Safe to spend (payday; with budgets, also "Set budget money aside": takes what is left in the budgets off the number, off by default, also asked on the last budget setup step), Coming up (bill reminders on/off + lead time), Alerts (phone notifications + alert levels), Spending by category (period). Tapping the big balance number opens the same sheet (shortcut, never the only way).
 - **Edit Home** (link at the bottom of Home): show/hide each card (switch) and move up/down (↑/↓ buttons; drag optional), "Reset to default"; layout saved per profile; app updates never rearrange a saved layout (new cards are added hidden at the end).
 - **Add a chart** gallery in Edit Home, built on one shared chart card: **Income vs spending** (free), **Debt payoff** (Pro), **Savings rate** (Pro; free users see a labelled sample, like reports). Each can be added once.
 - **Short Settings:** Profile · Appearance (Mode System/Light/Dark + app colour, live preview) · Lock · Notifications · Money (currency label, payday, balance, buffer) · Categories · Backups & export · About. Each row shows its current value and opens the same sheet as the matching card ✎ — one editor per setting.

@@ -7,14 +7,13 @@ import { SelectField, Segmented, T, TextField, ToggleRow } from '@/components/ui
 import { Spacing } from '@/constants/theme';
 import { useData, usePlanInput } from '@/data/DataProvider';
 import { useSettingSetter } from '@/data/useSettingSetter';
-import { CHART_RANGES } from '@/data/settingsSchema';
 import { LookSetting } from '@/features/settings/LookSetting';
 import { PAYDAY_OPTIONS, choiceToPayday, paydayForSettings, paydayToChoice, signedBalance, validateCurrency } from '@/features/settings/helpers';
 import { keepWaiting } from '@/features/payday/waiting';
 import { formatDate, today } from '@/lib/dates';
 import { newId } from '@/lib/id';
 import { formatMoney } from '@/lib/money';
-import { MAIN_ACCOUNT_ID, type ChartRange, type Settings, type SpendingPeriod } from '@/types';
+import { MAIN_ACCOUNT_ID, type Settings, type SpendingPeriod } from '@/types';
 import { InstantMoneyField } from './InstantMoneyField';
 import { SAVED_TEXT, useSavedTick } from './useSavedTick';
 
@@ -150,24 +149,6 @@ export function SafeAfterBudgetsEditor({ settings, testID = 'settings-safe-after
       onChange={(safeAfterBudgets) => void set({ safeAfterBudgets })}
       testID={testID}
     />
-  );
-}
-
-export function ChartRangeEditor({ settings }: { settings: Settings }) {
-  const { set } = useSettingSetter();
-  const spoken: Record<ChartRange, string> = { '1M': '1 month', '2M': '2 months', '6M': '6 months', '1Y': '1 year' };
-  return (
-    <View style={{ gap: Spacing.one }}>
-      <T variant="label">Chart range</T>
-      <Segmented
-        label="Chart range"
-        options={CHART_RANGES.map((r) => ({ value: r, label: r }))}
-        value={settings.chartRange}
-        onChange={(chartRange) => void set({ chartRange })}
-        testID="settings-chart-range"
-      />
-      <T variant="caption" tone="secondary">{`The balance chart starts on ${spoken[settings.chartRange]} back and ahead. You can still change it on the chart.`}</T>
-    </View>
   );
 }
 

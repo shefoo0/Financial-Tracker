@@ -45,10 +45,10 @@ describe('Home cards from the layout', () => {
     await renderWithRepo(<DashboardScreen />, { settings: { ...settings, homeLayout: l }, ...plan });
     expect(await screen.findByTestId('dashboard-year-card')).toBeTruthy();
     expect(screen.queryByTestId('reports-card')).toBeNull();
-    // Order: Safe to spend on top, then Coming up, the balance and the cards that were hidden.
+    // Order: Safe to spend on top, then the balance, Coming up and the cards that were hidden.
     const tree = JSON.stringify(screen.toJSON());
     const at = (id: string) => tree.indexOf(`"testID":"${id}"`);
-    const ids = ['payday-card', 'dashboard-upcoming', 'dashboard-forecast', 'dashboard-month-tiles', 'dashboard-year-card'];
+    const ids = ['payday-card', 'dashboard-forecast', 'dashboard-upcoming', 'dashboard-month-tiles', 'dashboard-year-card'];
     expect(ids.map(at).every((i) => i >= 0)).toBe(true);
     expect([...ids].sort((a, b) => at(a) - at(b))).toEqual(ids);
   });
@@ -109,13 +109,12 @@ describe('The pencil on a card', () => {
 });
 
 describe('Settings the cards follow', () => {
-  it('starts the balance chart on the saved range and saves a chip tap', async () => {
-    const { repo } = await renderWithRepo(<DashboardScreen />, { settings: { ...settings, chartRange: '6M' }, ...plan });
-    const six = await screen.findByTestId('dashboard-balance-chart-range-6M');
-    expect(six.props.accessibilityState.selected).toBe(true);
-    await fireEvent.press(screen.getByTestId('dashboard-balance-chart-range-1Y'));
-    await waitFor(async () => expect((await repo.getSettings()).chartRange).toBe('1Y'));
-    expect(screen.getByTestId('dashboard-balance-chart-range-1Y').props.accessibilityState.selected).toBe(true);
+  it('has no second chart: the balance card names the lowest point and leads to the balance ahead', async () => {
+    await renderWithRepo(<DashboardScreen />, { settings, ...plan });
+    expect(await screen.findByTestId('dashboard-balance-lowest')).toHaveTextContent(/^Lowest (ahead|after payday): .+ on \d{1,2} [A-Z][a-z]{2}$/);
+    expect(screen.queryByTestId('dashboard-balance-chart')).toBeNull();
+    await fireEvent.press(screen.getByTestId('dashboard-see-ahead'));
+    expect(router.push).toHaveBeenCalledWith('/ahead');
   });
 
   it('shows the spending period from the setting', async () => {

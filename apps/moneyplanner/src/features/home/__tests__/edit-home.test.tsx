@@ -51,18 +51,18 @@ describe('Edit Home', () => {
 
   it('moves a card up and down and saves the order', async () => {
     const { repo } = await open();
-    await fireEvent.press(await screen.findByTestId('home-edit-up-upcoming'));
-    await waitFor(async () => expect((await saved(repo)).map((e) => e.id).slice(0, 2)).toEqual(['upcoming', 'alerts']));
+    await fireEvent.press(await screen.findByTestId('home-edit-up-balance'));
+    await waitFor(async () => expect((await saved(repo)).map((e) => e.id).slice(0, 2)).toEqual(['balance', 'alerts']));
     await fireEvent.press(screen.getByTestId('home-edit-down-alerts'));
-    await waitFor(async () => expect((await saved(repo)).map((e) => e.id).slice(0, 3)).toEqual(['upcoming', 'budget', 'alerts']));
-    expect(screen.getByTestId('home-edit-up-upcoming').props.accessibilityState.disabled).toBe(true);
+    await waitFor(async () => expect((await saved(repo)).map((e) => e.id).slice(0, 3)).toEqual(['balance', 'upcoming', 'alerts']));
+    expect(screen.getByTestId('home-edit-up-balance').props.accessibilityState.disabled).toBe(true);
   });
 
   it('two quick taps add up (the second one starts from the first)', async () => {
     const { repo } = await open();
     await fireEvent.press(await screen.findByTestId('home-edit-down-alerts'));
     await fireEvent.press(screen.getByTestId('home-edit-down-alerts'));
-    await waitFor(async () => expect((await saved(repo)).map((e) => e.id).slice(0, 3)).toEqual(['upcoming', 'budget', 'alerts']));
+    await waitFor(async () => expect((await saved(repo)).map((e) => e.id).slice(0, 3)).toEqual(['balance', 'upcoming', 'alerts']));
   });
 
   it('resets to the default order and visibility, and removes added charts', async () => {

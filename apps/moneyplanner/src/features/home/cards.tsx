@@ -31,7 +31,7 @@ export interface HomeCardDef {
 }
 
 const FIXED: Record<(typeof FIXED_CARD_IDS)[number], Omit<HomeCardDef, 'id' | 'defaultVisible'>> = {
-  balance: { title: 'Balance', description: 'Balance today and the forecast chart', component: BalanceCard, sheet: 'balance' },
+  balance: { title: 'Balance', description: 'Balance today, by account, and the way ahead', component: BalanceCard, sheet: 'balance' },
   budget: {
     title: 'Budget',
     description: 'What is left in your budget until payday',
