@@ -136,6 +136,7 @@ Legend: `[ ]` to do · `[~]` in progress · `[x]` done
   - Runs on f8aab8c, all green: Android 51097462469 passed 11 of 11; iPhone 51097457190 (new Expo build 22cebb26-786b-401c-9650-67b02ebfa433) passed 11 of 11 and the screenshots, on the 5th attempt (GitHub had no free Mac before that). The pictures confirm no empty band under headers and a white clock.
   - From those pictures: "Save" on the four forms was the accent green on the dark green header (1.5:1; the iPhone put a grey bubble behind it, Android nothing). Now a shared `headerSave` in the header's colours turned round. The "Tap the pencil" tip covered the last Coming up amount; it now takes its own space above the card. Not yet seen on a device.
   - Android run 51132339979 on 7c29223: first attempt 9 of 11 (08 and 09, the emulator went offline), second attempt on the same APK 11 of 11 without a retry. The next iPhone run (new Expo build) should check the Save button's picture.
+  - Android run 51317649065 on cadb787 (Safe to spend option, large text, spoken errors): pre-flight passed, 11 of 11 on the first attempt. iPhone not run since f8aab8c.
   - [ ] Developer looks at it on the phone
 
 - [ ] UX polish (developer, 2026-12-21: "looks very good and smooth"; in this order, after P5 and P4)
