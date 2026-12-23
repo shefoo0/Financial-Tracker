@@ -1,10 +1,10 @@
 // Money accounts (milestone 3b): the main account, other bank and cash accounts (Pro), and the cards from Debts.
 import { router, Stack } from 'expo-router';
 import { useRef, useState } from 'react';
-import { Alert, Modal, Pressable, StyleSheet, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, View } from 'react-native';
 
-import { Button, Card, DateField, EmptyState, MoneyField, Screen, SectionHeader, Segmented, SelectField, T, TextField, ToggleRow } from '@/components/ui';
-import { Radius, Spacing } from '@/constants/theme';
+import { Button, Card, DateField, Dialog, EmptyState, MoneyField, Screen, SectionHeader, Segmented, SelectField, T, TextField, ToggleRow } from '@/components/ui';
+import { Spacing } from '@/constants/theme';
 import { usePlanInput, useRepoMutation } from '@/data/DataProvider';
 import { useSettingSetter } from '@/data/useSettingSetter';
 import { accountBalances, cardsOwed } from '@/engine';
@@ -221,69 +221,63 @@ export default function Accounts() {
         </>
       ) : null}
 
-      <Modal visible={editing != null} transparent animationType="fade" onRequestClose={() => setEditing(null)}>
-        <View style={{ flex: 1, backgroundColor: c.scrimLight, justifyContent: 'center', padding: Spacing.three }}>
-          <Pressable style={StyleSheet.absoluteFill} onPress={() => setEditing(null)} accessibilityRole="button" accessibilityLabel="Close" />
-          <View style={[styles.sheet, { backgroundColor: c.backgroundElement, borderColor: c.border }]}>
-            <ScreenTitle variant="heading">{editing?.mode === 'add' ? 'Add an account, card or debt' : editingMain ? 'Main account' : 'Edit account'}</ScreenTitle>
-            {adding ? (
-              <SelectField
-                label="What is it?"
-                value={kind}
+      <Dialog visible={editing != null} onClose={() => setEditing(null)} testID="account-dialog">
+        <ScreenTitle variant="heading">{editing?.mode === 'add' ? 'Add an account, card or debt' : editingMain ? 'Main account' : 'Edit account'}</ScreenTitle>
+        {adding ? (
+          <SelectField
+            label="What is it?"
+            value={kind}
+            options={[
+              { value: 'bank', label: isPro ? 'Bank or debit account' : 'Bank or debit account (Pro)' },
+              { value: 'cash', label: isPro ? 'Cash' : 'Cash (Pro)' },
+              { value: 'card', label: 'Credit card' },
+              { value: 'loan', label: 'Loan or other debt' },
+            ]}
+            onChange={(k) => setKind(k as AddKind)}
+            testID="account-kind"
+          />
+        ) : null}
+        {addingDebt ? (
+          <T variant="caption" tone="secondary" testID="account-debt-note">
+            {kind === 'card'
+              ? 'A credit card is money you owe: what it owes comes off your balance. Next you enter its limit, what it owes now and its due day.'
+              : 'A loan is money you owe. Next you enter what is left, the rate and the monthly payment.'}
+          </T>
+        ) : (
+          <TextField label="Name" value={name} onChangeText={setName} error={formError} testID="account-name" />
+        )}
+        {addingDebt ? null : editingMain ? (
+          <T variant="caption" tone="secondary">
+            The main account&apos;s balance is the one you set on Home (tap the balance).
+          </T>
+        ) : (
+          <>
+            {adding ? null : (
+              <Segmented
+                label="Type"
+                value={type}
+                onChange={setType}
                 options={[
-                  { value: 'bank', label: isPro ? 'Bank or debit account' : 'Bank or debit account (Pro)' },
-                  { value: 'cash', label: isPro ? 'Cash' : 'Cash (Pro)' },
-                  { value: 'card', label: 'Credit card' },
-                  { value: 'loan', label: 'Loan or other debt' },
+                  { value: 'bank', label: 'Bank account' },
+                  { value: 'cash', label: 'Cash' },
                 ]}
-                onChange={(k) => setKind(k as AddKind)}
-                testID="account-kind"
+                testID="account-type"
               />
-            ) : null}
-            {addingDebt ? (
-              <T variant="caption" tone="secondary" testID="account-debt-note">
-                {kind === 'card'
-                  ? 'A credit card is money you owe: what it owes comes off your balance. Next you enter its limit, what it owes now and its due day.'
-                  : 'A loan is money you owe. Next you enter what is left, the rate and the monthly payment.'}
-              </T>
-            ) : (
-              <TextField label="Name" value={name} onChangeText={setName} error={formError} testID="account-name" />
             )}
-            {addingDebt ? null : editingMain ? (
-              <T variant="caption" tone="secondary">
-                The main account&apos;s balance is the one you set on Home (tap the balance).
-              </T>
-            ) : (
-              <>
-                {adding ? null : (
-                  <Segmented
-                    label="Type"
-                    value={type}
-                    onChange={setType}
-                    options={[
-                      { value: 'bank', label: 'Bank account' },
-                      { value: 'cash', label: 'Cash' },
-                    ]}
-                    testID="account-type"
-                  />
-                )}
-                <MoneyField key={`b${formKey}`} label="Balance" value={balance} onChange={setBalance} currency={currency} hint="What the account had at the end of the date below." testID="account-balance" />
-                <ToggleRow label="This account is overdrawn" value={overdrawn} onChange={setOverdrawn} testID="account-overdrawn" />
-                <DateField key={`d${formKey}`} label="On" value={date} onChange={setDate} testID="account-date" />
-              </>
-            )}
-            <Button label={addingDebt ? 'Continue' : 'Save'} onPress={submit} testID="account-save" />
-            {editingAccount ? <Button label={editingAccount.archived ? 'Delete if unused' : 'Remove account'} variant="destructive" onPress={() => confirmRemove(editingAccount)} testID="account-remove" /> : null}
-            {editingAccount?.archived ? <Button label="Open again" variant="secondary" onPress={() => saveAccount({ ...editingAccount, archived: false }).then(() => setEditing(null))} testID="account-reopen" /> : null}
-            <Button label="Cancel" variant="plain" onPress={() => setEditing(null)} testID="account-cancel" />
-          </View>
-        </View>
-      </Modal>
+            <MoneyField key={`b${formKey}`} label="Balance" value={balance} onChange={setBalance} currency={currency} hint="What the account had at the end of the date below." testID="account-balance" />
+            <ToggleRow label="This account is overdrawn" value={overdrawn} onChange={setOverdrawn} testID="account-overdrawn" />
+            <DateField key={`d${formKey}`} label="On" value={date} onChange={setDate} testID="account-date" />
+          </>
+        )}
+        <Button label={addingDebt ? 'Continue' : 'Save'} onPress={submit} testID="account-save" />
+        {editingAccount ? <Button label={editingAccount.archived ? 'Delete if unused' : 'Remove account'} variant="destructive" onPress={() => confirmRemove(editingAccount)} testID="account-remove" /> : null}
+        {editingAccount?.archived ? <Button label="Open again" variant="secondary" onPress={() => saveAccount({ ...editingAccount, archived: false }).then(() => setEditing(null))} testID="account-reopen" /> : null}
+        <Button label="Cancel" variant="plain" onPress={() => setEditing(null)} testID="account-cancel" />
+      </Dialog>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three, minHeight: 60, paddingVertical: Spacing.two },
-  sheet: { borderWidth: 1, borderRadius: Radius.xl, padding: Spacing.three, gap: Spacing.three, maxWidth: 480, width: '100%', alignSelf: 'center' },
 });

@@ -16,6 +16,7 @@ import { GoalSheet, MoveSheet, type GoalEditing } from '@/features/goals/GoalShe
 import { activeGoals, canAddGoal, FREE_GOALS, goalColor, goalIcon, milestoneReached, MILESTONE_WORDS, READY_GOALS } from '@/features/goals/goals';
 import { UndoBar } from '@/features/payday/UndoBar';
 import { showPro } from '@/features/pro/showPro';
+import { useBigText } from '@/hooks/use-big-text';
 import { useTheme } from '@/hooks/use-theme';
 import { formatDate, MONTHS, parseISODate } from '@/lib/dates';
 import { formatCompact, formatMoney, formatMoneyTrim } from '@/lib/money';
@@ -38,6 +39,7 @@ export default function GoalsScreen() {
 
 function GoalsBody({ input }: { input: PlanInput }) {
   const c = useTheme();
+  const big = useBigText();
   const { isPro } = usePro();
   const today = useToday();
   const { currency } = input.settings;
@@ -99,8 +101,8 @@ function GoalsBody({ input }: { input: PlanInput }) {
           />
         ))}
 
-        <View style={styles.startHead}>
-          <T variant="heading" accessibilityRole="header" style={styles.flex}>
+        <View style={[styles.startHead, big && styles.startHeadBig]}>
+          <T variant="heading" accessibilityRole="header" style={big ? undefined : styles.flex}>
             {goals.length ? 'Start another goal' : 'Start a goal'}
           </T>
           {!isPro && (
@@ -125,7 +127,7 @@ function GoalsBody({ input }: { input: PlanInput }) {
                 accessibilityRole="button"
                 accessibilityLabel={locked ? `${r.label}. You have ${FREE_GOALS} goals, the free limit. Opens Pro.` : `Start a goal: ${r.label}`}
                 testID={`goals-start-${r.kind}`}
-                style={({ pressed }) => [styles.tile, { backgroundColor: pressed ? c.backgroundSelected : c.soft }]}>
+                style={({ pressed }) => [styles.tile, big && styles.tileBig, { backgroundColor: pressed ? c.backgroundSelected : c.soft }]}>
                 <IconTile icon={r.icon} index={r.color} size={44} />
                 <T variant="label" style={[styles.center, styles.tileName]} numberOfLines={2}>
                   {r.label}
@@ -283,7 +285,7 @@ function GoalCard({
           accessibilityLabel={`Add to ${goal.name}`}
           testID={`goal-add-${goal.id}`}
           style={({ pressed }) => [styles.moveBtn, { backgroundColor: pressed ? c.backgroundSelected : c.backgroundSelected, borderColor: 'transparent' }]}>
-          <T variant="label" tone="accent">
+          <T variant="label" tone="accent" style={styles.center}>
             Add to goal
           </T>
         </Pressable>
@@ -293,7 +295,7 @@ function GoalCard({
           accessibilityLabel={`Use from ${goal.name}`}
           testID={`goal-use-${goal.id}`}
           style={({ pressed }) => [styles.moveBtn, { backgroundColor: pressed ? c.backgroundSelected : 'transparent', borderColor: c.border }]}>
-          <T variant="label">Use from goal</T>
+          <T variant="label" style={styles.center}>Use from goal</T>
         </Pressable>
       </View>
     </Card>
@@ -312,6 +314,9 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   moveBtn: { flex: 1, minHeight: 48, borderRadius: Radius.pill, borderWidth: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: Spacing.two },
   startHead: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, marginTop: Spacing.two },
+  startHeadBig: { flexDirection: 'column', alignItems: 'flex-start', gap: 0 },
+  /** Large text: two tiles in a row instead of three. */
+  tileBig: { width: '46%' },
   tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
   tile: { width: '31%', flexGrow: 1, minHeight: 104, borderRadius: 20, alignItems: 'center', justifyContent: 'center', gap: Spacing.two, paddingVertical: Spacing.two, paddingHorizontal: Spacing.one },
   center: { textAlign: 'center' },

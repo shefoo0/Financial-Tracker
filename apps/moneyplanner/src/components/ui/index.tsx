@@ -11,6 +11,7 @@ export { Opening, OpeningStill, openingPlayed, skipOpening } from './Opening';
 export { HeaderSave, headerSave } from './HeaderSave';
 export { FieldButton, FieldHeightContext, fieldNow, Screen, ScreenHeader } from './Screen';
 export { Sheet } from './Sheet';
+export { Dialog } from './Dialog';
 export { SectionHeader } from './SectionHeader';
 export { Button } from './Button';
 export { TextField } from './TextField';

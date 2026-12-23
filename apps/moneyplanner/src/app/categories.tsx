@@ -1,10 +1,10 @@
 // Categories: add, rename and remove. Removing one that is in use archives it.
 import { Stack } from 'expo-router';
 import { useRef, useState } from 'react';
-import { Alert, Modal, Pressable, StyleSheet, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, View } from 'react-native';
 
-import { Button, Card, EmptyState, IconBadge, MoneyField, Screen, SectionHeader, Segmented, T, TextField } from '@/components/ui';
-import { Palette, Radius, Spacing } from '@/constants/theme';
+import { Button, Card, Dialog, EmptyState, IconBadge, MoneyField, Screen, SectionHeader, Segmented, T, TextField } from '@/components/ui';
+import { Palette, Spacing } from '@/constants/theme';
 import { useData, useRepoMutation, useRepoQuery } from '@/data/DataProvider';
 import { ScreenTitle } from '@/features/settings/ScreenTitle';
 import { activeCategories, buildCategory, validateCategoryName } from '@/features/settings/helpers';
@@ -158,71 +158,36 @@ export default function Categories() {
         </>
       )}
 
-      <Modal visible={editing != null} transparent animationType="fade" onRequestClose={() => setEditing(null)}>
-        <View
-          style={{
-            flex: 1,
-            backgroundColor: c.scrimLight,
-            justifyContent: 'center',
-            padding: Spacing.three,
-          }}
-        >
-          <Pressable
-            style={{
-              position: 'absolute',
-              top: 0,
-              bottom: 0,
-              left: 0,
-              right: 0,
-            }}
-            onPress={() => setEditing(null)}
-            accessibilityRole="button"
-            accessibilityLabel="Close"
+      <Dialog visible={editing != null} onClose={() => setEditing(null)} testID="category-dialog">
+        <ScreenTitle variant="heading">{editing?.mode === 'edit' ? 'Edit category' : 'New category'}</ScreenTitle>
+        <TextField label="Name" value={name} onChangeText={setName} error={formError} testID="category-name" />
+        {editing?.mode === 'add' && (
+          <Segmented
+            label="Type"
+            value={kind}
+            onChange={setKind}
+            options={[
+              { value: 'income', label: 'Income' },
+              { value: 'cost', label: 'Cost' },
+            ]}
+            testID="category-kind"
           />
-          <View
-            style={{
-              backgroundColor: c.backgroundElement,
-              borderColor: c.border,
-              borderWidth: 1,
-              borderRadius: Radius.xl,
-              padding: Spacing.three,
-              gap: Spacing.three,
-              maxWidth: 480,
-              width: '100%',
-              alignSelf: 'center',
-            }}
-          >
-            <ScreenTitle variant="heading">{editing?.mode === 'edit' ? 'Edit category' : 'New category'}</ScreenTitle>
-            <TextField label="Name" value={name} onChangeText={setName} error={formError} testID="category-name" />
-            {editing?.mode === 'add' && (
-              <Segmented
-                label="Type"
-                value={kind}
-                onChange={setKind}
-                options={[
-                  { value: 'income', label: 'Income' },
-                  { value: 'cost', label: 'Cost' },
-                ]}
-                testID="category-kind"
-              />
-            )}
-            {(editing?.mode === 'add' ? kind === 'cost' : editing?.category.kind === 'cost') && (
-              <MoneyField
-                key={limitKey}
-                label="Monthly limit (optional)"
-                value={limit}
-                onChange={setLimit}
-                currency={currency}
-                hint="Shows spent and left on the Month screen. Leave empty for no limit."
-                testID="category-limit-input"
-              />
-            )}
-            <Button label="Save" onPress={submit} testID="category-save" />
-            {editing?.mode === 'edit' && <Button label="Remove category" variant="destructive" onPress={() => confirmRemove(editing.category)} testID="category-remove" />}
-            <Button label="Cancel" variant="plain" onPress={() => setEditing(null)} testID="category-cancel" />
-          </View>
-        </View>
-      </Modal>
+        )}
+        {(editing?.mode === 'add' ? kind === 'cost' : editing?.category.kind === 'cost') && (
+          <MoneyField
+            key={limitKey}
+            label="Monthly limit (optional)"
+            value={limit}
+            onChange={setLimit}
+            currency={currency}
+            hint="Shows spent and left on the Month screen. Leave empty for no limit."
+            testID="category-limit-input"
+          />
+        )}
+        <Button label="Save" onPress={submit} testID="category-save" />
+        {editing?.mode === 'edit' && <Button label="Remove category" variant="destructive" onPress={() => confirmRemove(editing.category)} testID="category-remove" />}
+        <Button label="Cancel" variant="plain" onPress={() => setEditing(null)} testID="category-cancel" />
+      </Dialog>
     </Screen>
   );
 }

@@ -5,6 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { T } from '@/components/ui';
 import { Radius, Spacing } from '@/constants/theme';
+import { useBigText } from '@/hooks/use-big-text';
 import { useTheme } from '@/hooks/use-theme';
 
 export const UNDO_MS = 5000;
@@ -24,6 +25,7 @@ export function UndoBar({
   wide?: boolean;
 }) {
   const c = useTheme();
+  const big = useBigText();
   useEffect(() => {
     const t = setTimeout(onDismiss, UNDO_MS);
     return () => clearTimeout(t);
@@ -37,8 +39,8 @@ export function UndoBar({
         accessibilityLiveRegion="polite"
         accessibilityLabel={message}
         testID={testID}
-        style={{ flexDirection: 'row', alignItems: 'center', gap: Spacing.two, backgroundColor: c.toast, borderRadius: wide ? 18 : Radius.pill, paddingVertical: wide ? Spacing.two : 0, paddingLeft: Spacing.three, paddingRight: Spacing.one, minHeight: 48 }}>
-        <T variant="label" numberOfLines={wide ? 3 : 2} style={{ flex: 1, color: c.toastInk }}>
+        style={{ flexDirection: 'row', alignItems: 'center', gap: Spacing.two, backgroundColor: c.toast, borderRadius: wide || big ? 18 : Radius.pill, paddingVertical: wide || big ? Spacing.two : 0, paddingLeft: Spacing.three, paddingRight: Spacing.one, minHeight: 48 }}>
+        <T variant="label" numberOfLines={big ? 5 : wide ? 3 : 2} style={{ flex: 1, color: c.toastInk }}>
           {message}
         </T>
         <Pressable
