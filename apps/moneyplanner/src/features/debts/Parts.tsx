@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { Panel } from '@/components/ui/internal';
 import { IconBadge, T } from '@/components/ui';
 import { Palette, Spacing } from '@/constants/theme';
+import { useBigText } from '@/hooks/use-big-text';
 import { useTheme } from '@/hooks/use-theme';
 import { formatMoney } from '@/lib/money';
 import type { debtStats } from '@/engine';
@@ -67,6 +68,7 @@ export function DebtRow({
     progressValue = fraction(used ?? 0, 100);
     usageHigh = used != null && used >= cardUsagePct;
   }
+  const big = useBigText();
   const detail = usageText ?? progressText;
   const label = [debt.name, `${debt.type === 'card' ? 'balance' : 'remaining'} ${remaining}`, next, detail].filter(Boolean).join(', ');
   return (
@@ -74,8 +76,8 @@ export function DebtRow({
       <View style={styles.row}>
         <IconBadge glyph={TYPE_GLYPH[debt.type]} color={TYPE_COLOR[debt.type]} />
         <View style={{ flex: 1, gap: 2 }}>
-          <View style={styles.line}>
-            <T style={{ flex: 1, fontWeight: '700' }} numberOfLines={2}>
+          <View style={[styles.line, big && styles.stack]}>
+            <T style={[{ fontWeight: '700' }, !big && { flex: 1 }]} numberOfLines={2}>
               {debt.name}
             </T>
             <T variant="number">{remaining}</T>
@@ -118,6 +120,7 @@ export function DebtGroup({ title, children }: { title: string; children: React.
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: Spacing.two, paddingVertical: Spacing.two, minHeight: 56, alignItems: 'flex-start' },
   line: { flexDirection: 'row', gap: Spacing.two, alignItems: 'center' },
+  stack: { flexDirection: 'column', alignItems: 'flex-start', gap: 2 },
   track: { height: 8, borderRadius: 4, overflow: 'hidden', marginTop: 4 },
   fill: { height: 8, borderRadius: 4 },
   group: { paddingHorizontal: Spacing.three, paddingVertical: Spacing.one },

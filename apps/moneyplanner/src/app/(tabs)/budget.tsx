@@ -17,6 +17,7 @@ import { GoalsCard } from '@/features/goals/GoalsCard';
 import { categoryIcon, LineIcon, PACE_WORDS, PaceBar, paceColor, StackBar, usePlanColors } from '@/features/budget/visuals';
 import { ErrorScreen, LoadingScreen } from '@/features/dashboard/Parts';
 import { useToday } from '@/features/dashboard/useToday';
+import { useBigText } from '@/hooks/use-big-text';
 import { useTheme } from '@/hooks/use-theme';
 import { compareDates, diffDays } from '@/lib/dates';
 import { formatCompact, formatMoney, formatMoneyTrim } from '@/lib/money';
@@ -56,6 +57,7 @@ function BudgetBody({ input }: { input: PlanInput }) {
       { text: 'Cancel', style: 'cancel' as const },
     ]);
   };
+  const big = useBigText();
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
   const { currency } = input.settings;
   const money = (v: number) => formatMoney(v, currency);
@@ -144,8 +146,8 @@ function BudgetBody({ input }: { input: PlanInput }) {
                   accessibilityState={{ expanded: !shut }}
                   accessibilityLabel={`${g.name}: ${leftWords(g.left, g.available, currency)}`}
                   testID={`budget-group-toggle-${g.groupId}`}
-                  style={styles.groupHead}>
-                  <T variant="heading" style={styles.flex} numberOfLines={1}>
+                  style={[styles.groupHead, big && styles.wrap]}>
+                  <T variant="heading" style={big ? styles.wide : styles.flex} numberOfLines={big ? 2 : 1}>
                     {g.name}
                   </T>
                   <T variant="caption" tone={g.left < 0 ? 'negative' : 'secondary'}>
@@ -190,7 +192,7 @@ function BudgetBody({ input }: { input: PlanInput }) {
 
           {unbudgeted.length > 0 && pb.categories.length > 0 && (
             <Card testID="budget-unbudgeted" style={styles.group}>
-              <T variant="heading">Without a budget</T>
+              <T variant="heading" accessibilityRole="header">Without a budget</T>
               <T variant="caption" tone="secondary">
                 {pb.unbudgetedSpent > 0 ? `${money(pb.unbudgetedSpent)} spent here this period. ` : ''}Tap one to give it a budget.
               </T>
@@ -204,7 +206,9 @@ function BudgetBody({ input }: { input: PlanInput }) {
                     testID={`budget-add-${x.id}`}
                     style={({ pressed }) => [styles.addChip, { borderColor: c.border, backgroundColor: pressed ? c.backgroundSelected : 'transparent' }]}>
                     <LineIcon name={categoryIcon(x.id)} size={20} color={c.text} strokeWidth={1.8} />
-                    <T variant="label">{x.name}</T>
+                    <T variant="label" style={styles.chipWord}>
+                      {x.name}
+                    </T>
                   </Pressable>
                 ))}
               </View>
@@ -275,7 +279,7 @@ function LeftToPlan({ pb, currency, onPlan }: { pb: PeriodBudget; currency: stri
   return (
     <Card testID="budget-left-to-plan" style={styles.group}>
       <View style={styles.rowCenter}>
-        <T variant="heading" style={styles.flex}>
+        <T variant="heading" accessibilityRole="header" style={styles.flex}>
           Left to plan
         </T>
         <Pressable onPress={onPlan} accessibilityRole="button" accessibilityLabel="Plan it" testID="budget-plan-it" hitSlop={10} style={styles.link}>
@@ -326,6 +330,7 @@ function CategoryRow({
   onLongPress?: () => void;
 }) {
   const c = useTheme();
+  const big = useBigText();
   const words = cb.left < 0 ? `${formatCompact(-cb.left)} over` : `${formatCompact(cb.left)} left`;
   const extra = [
     cb.upcoming > 0 ? `${formatMoney(cb.upcoming, currency)} still to come` : null,
@@ -345,8 +350,8 @@ function CategoryRow({
       style={({ pressed }) => [styles.catRow, pressed && { opacity: 0.6 }]}>
       <LineIcon name={categoryIcon(cb.categoryId)} size={24} color={c.text} strokeWidth={1.8} />
       <View style={styles.flex}>
-        <View style={styles.catTop}>
-          <T style={styles.catName} numberOfLines={1}>
+        <View style={[styles.catTop, big && styles.wrap]}>
+          <T style={[styles.catName, big && styles.wide]} numberOfLines={big ? 2 : 1}>
             {cb.name}
           </T>
           {cb.status === 'ok' ? null : <LineIcon name={cb.status} size={15} color={paceColor(cb.status, c)} strokeWidth={2.4} />}
@@ -381,5 +386,9 @@ const styles = StyleSheet.create({
   swatch: { width: 12, height: 12, borderRadius: 3 },
   catRow: { flexDirection: 'row', gap: Spacing.three, paddingVertical: 10, alignItems: 'flex-start' },
   addChips: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
-  addChip: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, minHeight: 44, paddingHorizontal: 14, borderRadius: Radius.pill, borderWidth: 1 },
+  /** Large text: the name takes its own line, the amount the next one. */
+  wrap: { flexWrap: 'wrap' },
+  wide: { flex: undefined, flexBasis: '100%' },
+  chipWord: { flexShrink: 1 },
+  addChip: { maxWidth: '100%', flexDirection: 'row', alignItems: 'center', gap: Spacing.two, minHeight: 44, paddingHorizontal: 14, borderRadius: Radius.pill, borderWidth: 1 },
 });

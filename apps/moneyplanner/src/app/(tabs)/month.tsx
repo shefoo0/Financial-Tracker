@@ -15,6 +15,7 @@ import { ErrorScreen, LoadingScreen } from '@/features/dashboard/Parts';
 import { useToday } from '@/features/dashboard/useToday';
 import { MonthGrid } from '@/features/month/MonthGrid';
 import { useQuickAdd } from '@/features/quickadd/QuickAdd';
+import { useBigText } from '@/hooks/use-big-text';
 import { useTheme } from '@/hooks/use-theme';
 import { addMonthKey, formatDate, formatMonth, monthEnd, monthKey, monthStart } from '@/lib/dates';
 import { formatCompact, formatMoney, formatMoneyTrim } from '@/lib/money';
@@ -123,7 +124,7 @@ function MonthBody({ input }: { input: PlanInput }) {
       <View {...swipe.panHandlers} style={styles.body}>
         <View>
           <View style={styles.listHead}>
-            <T variant="heading" accessibilityRole="header" style={styles.flex}>
+            <T variant="heading" style={styles.flex}>
               {day ? formatDate(day) : month === currentMonth ? 'This month' : formatMonth(month)}
             </T>
             {day ? (
@@ -240,10 +241,11 @@ function MonthBody({ input }: { input: PlanInput }) {
 }
 
 function Line({ label, value, swatch, testID, spoken }: { label: string; value: string; swatch?: string; testID?: string; spoken?: string }) {
+  const big = useBigText();
   return (
-    <View style={styles.line} accessible accessibilityLabel={`${spoken ?? label}: ${value}`} testID={testID}>
+    <View style={[styles.line, big && styles.lineBig]} accessible accessibilityLabel={`${spoken ?? label}: ${value}`} testID={testID}>
       {swatch ? <View style={[styles.swatch, { backgroundColor: swatch }]} {...hiddenFromA11y} /> : null}
-      <T variant="label" tone="secondary" style={{ flex: 1, fontWeight: '400' }}>
+      <T variant="label" tone="secondary" style={[{ fontWeight: '400' }, big ? { flexGrow: 1 } : { flex: 1 }]}>
         {label}
       </T>
       <T variant="label" style={styles.tabular}>
@@ -264,6 +266,8 @@ const styles = StyleSheet.create({
   when: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: Spacing.two },
   add: { marginTop: Spacing.two },
   free: { gap: 14, padding: 20 },
+  // The amount goes to the next line when both don't fit.
+  lineBig: { flexWrap: 'wrap' },
   freeTop: { flexDirection: 'row', alignItems: 'baseline', gap: Spacing.two },
   tabular: { fontVariant: ['tabular-nums'] },
   line: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, minHeight: 30 },

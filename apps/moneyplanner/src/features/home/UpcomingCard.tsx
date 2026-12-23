@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { Card, SectionHeader, T } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { LineIcon } from '@/features/budget/visuals';
+import { useBigText } from '@/hooks/use-big-text';
 import { useTheme } from '@/hooks/use-theme';
 import { formatMoneyTrim } from '@/lib/money';
 import type { HomeCtx } from './ctx';
@@ -12,6 +13,7 @@ import type { HomeCtx } from './ctx';
 export function UpcomingCard({ ctx }: { ctx: HomeCtx }) {
   const router = useRouter();
   const c = useTheme();
+  const big = useBigText();
   const { upcoming } = ctx.model;
   const { input, money } = ctx;
   const reminders = input.settings.billReminders;
@@ -62,7 +64,7 @@ export function UpcomingCard({ ctx }: { ctx: HomeCtx }) {
                 testID={`dashboard-upcoming-${i}`}
                 style={({ pressed }) => [styles.item, pressed && { opacity: 0.6 }]}>
                 <View style={{ flex: 1 }}>
-                  <T style={{ fontWeight: '500' }} numberOfLines={1}>
+                  <T style={{ fontWeight: '500' }} numberOfLines={big ? 3 : 1}>
                     {u.title}
                   </T>
                   <T variant="caption" tone="secondary">

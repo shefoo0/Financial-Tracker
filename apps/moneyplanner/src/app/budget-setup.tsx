@@ -19,6 +19,7 @@ import { budgetWrites } from '@/features/budget/save';
 import { CategoryTile, LineIcon } from '@/features/budget/visuals';
 import { useToday } from '@/features/dashboard/useToday';
 import { showPro } from '@/features/pro/showPro';
+import { useBigText } from '@/hooks/use-big-text';
 import { useTheme } from '@/hooks/use-theme';
 import { formatCompact, formatMoney, formatMoneyTrim } from '@/lib/money';
 import { usePro } from '@/lib/pro';
@@ -58,6 +59,7 @@ function SetupBody({ input, start }: { input: PlanInput; start: Step }) {
   const cats = useMemo(() => input.categories.filter((x) => x.kind === 'cost' && !x.archived).sort((a, b) => a.sort - b.sort), [input.categories]);
   const groups = input.categoryGroups ?? DEFAULT_GROUPS;
   const isBill = (x: Category) => groupOf(x, groups) !== 'everyday';
+  const big = useBigText();
   const [showAll, setShowAll] = useState(false);
 
   const [drafts, setDrafts] = useState<Record<string, Fils | null>>(() =>
@@ -230,7 +232,7 @@ function SetupBody({ input, start }: { input: PlanInput; start: Step }) {
               {shown.map((x, i) => (
                 <View key={x.id} style={[styles.catRow, i > 0 && { borderTopColor: c.border, borderTopWidth: StyleSheet.hairlineWidth }]}>
                   <CategoryTile categoryId={x.id} index={input.categories.findIndex((y) => y.id === x.id)} />
-                  <View style={styles.catName}>
+                  <View style={[styles.catName, big && styles.catNameBig]}>
                     <T variant="label" numberOfLines={2}>
                       {x.name}
                     </T>
@@ -264,7 +266,7 @@ function SetupBody({ input, start }: { input: PlanInput; start: Step }) {
             <View style={[styles.okBig, { backgroundColor: withAlpha(c.positive, 0.14) }]}>
               <LineIcon name="check" size={32} color={c.positive} strokeWidth={2.6} />
             </View>
-            <T variant="heading">Your budget is ready</T>
+            <T variant="heading" accessibilityRole="header">Your budget is ready</T>
             <T tone="secondary" style={styles.center}>
               {preview.categories.length > 0
                 ? `${preview.categories.length} ${preview.categories.length === 1 ? 'category has' : 'categories have'} a budget: ${formatMoney(preview.available, currency)} for ${periodLabel(period)}. A tick on every bar shows where you should be today.`
@@ -325,6 +327,7 @@ const styles = StyleSheet.create({
   fillBtn: { minHeight: 44, paddingHorizontal: 20, borderRadius: Radius.pill, alignItems: 'center', justifyContent: 'center' },
   list: { paddingVertical: Spacing.one, gap: 0 },
   catRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: Spacing.three, rowGap: Spacing.two, paddingVertical: Spacing.two },
+  catNameBig: { minWidth: 200 },
   catName: { flex: 1, minWidth: 110 },
   amountCell: { marginLeft: 'auto' },
   done: { alignItems: 'center', gap: Spacing.two, paddingVertical: Spacing.four },

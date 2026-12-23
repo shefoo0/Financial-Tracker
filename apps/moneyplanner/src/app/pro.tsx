@@ -85,7 +85,7 @@ function FeatureStrip() {
           <Card key={f.title} style={{ width: cardW }}>
             <View accessible accessibilityLabel={`${f.title}. ${f.text}`} style={{ gap: Spacing.one }}>
               <ProPreview name={f.preview} />
-              <T variant="heading" style={{ marginTop: Spacing.two }}>{f.title}</T>
+              <T variant="heading" accessibilityRole="header" style={{ marginTop: Spacing.two }}>{f.title}</T>
               <T variant="caption" tone="secondary">
                 {f.text}
               </T>

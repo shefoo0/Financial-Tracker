@@ -8,7 +8,7 @@ import { T } from './text';
 export function EmptyState({ title, message, action }: { title: string; message: string; action?: ReactNode }) {
   return (
     <Panel style={styles.empty}>
-      <T variant="heading" style={{ textAlign: 'center' }}>
+      <T variant="heading" accessibilityRole="header" style={{ textAlign: 'center' }}>
         {title}
       </T>
       <T tone="secondary" style={{ textAlign: 'center' }}>

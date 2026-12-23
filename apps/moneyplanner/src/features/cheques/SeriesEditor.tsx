@@ -8,6 +8,7 @@ import { useRepoMutation } from '@/data/DataProvider';
 import { useDiscardGuard } from '@/features/items/useDiscardGuard';
 import { formatDate } from '@/lib/dates';
 import { formatMoney } from '@/lib/money';
+import { useBigText } from '@/hooks/use-big-text';
 import type { Cheque } from '@/types';
 
 import { MAX_SERIES_COUNT, MAX_SERIES_EVERY, parseWhole, seriesDates, validateSeries, type SeriesField, type SeriesForm } from './logic';
@@ -17,6 +18,7 @@ export function SeriesEditor({ currency, today }: { currency: string; today: str
   const [form, setForm] = useState<SeriesForm>(initial);
   const [errors, setErrors] = useState<Partial<Record<SeriesField, string>>>({});
   const [saving, setSaving] = useState(false);
+  const big = useBigText();
   const guard = useDiscardGuard(JSON.stringify(form) !== JSON.stringify(initial));
   const save = useRepoMutation((r, list: Cheque[]) => r.upsertCheques(list));
   const set = <K extends keyof SeriesForm>(k: K, v: SeriesForm[K]) => setForm((f) => ({ ...f, [k]: v }));
@@ -76,9 +78,9 @@ export function SeriesEditor({ currency, today }: { currency: string; today: str
       ) : (
         <Card testID="series-preview">
           {preview.map((d, i) => (
-            <View key={i} style={{ flexDirection: 'row', justifyContent: 'space-between', gap: Spacing.two }} accessible accessibilityLabel={`Cheque ${i + 1}: ${formatDate(d)}${form.amount ? `, ${formatMoney(form.amount, currency)}` : ''}`}>
+            <View key={i} style={{ flexDirection: 'row', flexWrap: big ? 'wrap' : 'nowrap', justifyContent: 'space-between', gap: Spacing.two }} accessible accessibilityLabel={`Cheque ${i + 1}: ${formatDate(d)}${form.amount ? `, ${formatMoney(form.amount, currency)}` : ''}`}>
               <T tone="secondary">{i + 1}</T>
-              <T style={{ flex: 1 }} testID={`series-preview-${i}`}>
+              <T style={big ? { flexGrow: 1 } : { flex: 1 }} testID={`series-preview-${i}`}>
                 {formatDate(d)}
               </T>
               {form.amount ? <T variant="number">{formatMoney(form.amount, currency)}</T> : null}

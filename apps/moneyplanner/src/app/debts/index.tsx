@@ -11,6 +11,7 @@ import { pctText, progressOf, ratioLevel, sortDebts } from '@/features/debts/hel
 import { DebtGroup, DebtRow, type DebtStat } from '@/features/debts/Parts';
 import { useDebtData } from '@/features/debts/useDebtData';
 import { useToday } from '@/features/dashboard/useToday';
+import { useBigText } from '@/hooks/use-big-text';
 import { useTheme } from '@/hooks/use-theme';
 import { formatDate } from '@/lib/dates';
 import { formatMoney } from '@/lib/money';
@@ -28,6 +29,7 @@ const openDebt = (id: string) => router.push({ pathname: '/debts/[id]', params: 
 export default function DebtsScreen() {
   const { data, error, reload } = useDebtData();
   const c = useTheme();
+  const big = useBigText();
   const now = useToday();
   const [showPaidOff, setShowPaidOff] = useState(false);
   const stats = useMemo(() => (data ? debtStats(data.input, now) : null), [data, now]);
@@ -84,8 +86,8 @@ export default function DebtsScreen() {
         <T variant="title" style={{ color: c.fieldInk }} testID="debts-total" numberOfLines={1}>
           {money(stats.totalRemaining)}
         </T>
-        <View style={styles.heroStats}>
-          <View style={{ flex: 1 }}>
+        <View style={[styles.heroStats, big && styles.heroStatsBig]}>
+          <View style={big ? undefined : { flex: 1 }}>
             <T variant="caption" style={{ color: c.fieldSub }}>
               Monthly payments
             </T>
@@ -93,7 +95,7 @@ export default function DebtsScreen() {
               {money(stats.monthlyDebtPayments)}
             </T>
           </View>
-          <View style={{ flex: 1 }}>
+          <View style={big ? undefined : { flex: 1 }}>
             <T variant="caption" style={{ color: c.fieldSub }}>
               Debt-free date
             </T>
@@ -185,6 +187,7 @@ const labelOf = (d: Debt) => (d.type === 'loan' ? 'Loan' : d.type === 'card' ? '
 const styles = StyleSheet.create({
   addRow: { gap: Spacing.two, alignSelf: 'stretch' },
   heroStats: { flexDirection: 'row', gap: Spacing.three, marginTop: Spacing.one },
+  heroStatsBig: { flexDirection: 'column', gap: Spacing.one },
   toggle: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', minHeight: 44 },
   paidRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, minHeight: 44 },
 });

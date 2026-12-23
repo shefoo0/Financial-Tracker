@@ -34,7 +34,7 @@ export function Segmented<V extends string>({
             accessibilityLabel={o.label}
             testID={testID ? `${testID}-${o.value}` : undefined}
             style={[styles.segment, active && { backgroundColor: c.button }]}>
-            <T variant="label" tone={active ? 'onHero' : 'default'} style={active ? { fontWeight: '600' } : undefined}>
+            <T variant="label" tone={active ? 'onHero' : 'default'} maxFontSizeMultiplier={options.length > 2 ? 1.3 : 1.6} style={[styles.word, active && { fontWeight: '600' }]}>
               {o.label}
             </T>
           </Pressable>
@@ -46,5 +46,6 @@ export function Segmented<V extends string>({
 
 const styles = StyleSheet.create({
   segment: { flex: 1, minHeight: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center', paddingHorizontal: Spacing.two },
+  word: { textAlign: 'center' },
   segmented: { flexDirection: 'row', padding: 4, gap: 4 },
 });

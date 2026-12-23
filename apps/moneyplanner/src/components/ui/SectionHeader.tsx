@@ -6,8 +6,8 @@ import { T } from './text';
 
 export function SectionHeader({ title, action }: { title: string; action?: ReactNode }) {
   return (
-    <View style={styles.sectionHeader} accessibilityRole="header">
-      <T variant="heading">{title}</T>
+    <View style={styles.sectionHeader}>
+      <T variant="heading" accessibilityRole="header">{title}</T>
       {action}
     </View>
   );

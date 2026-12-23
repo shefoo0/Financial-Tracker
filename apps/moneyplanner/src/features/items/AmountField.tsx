@@ -85,7 +85,7 @@ export function AmountField({
         style={[styles.input, { color: c.text, borderColor: error ? c.negative : focused ? c.accent : c.border, backgroundColor: c.backgroundElement }]}
       />
       {error ? (
-        <T variant="caption" tone="negative" accessibilityLabel={`Error: ${error}`}>
+        <T variant="caption" tone="negative" accessibilityRole="alert" accessibilityLabel={`Amount, error: ${error}`}>
           {error}
         </T>
       ) : hint ? (

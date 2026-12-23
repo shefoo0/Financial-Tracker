@@ -10,7 +10,7 @@ export function FieldShell({ label, error, hint, children }: { label: string; er
       <T variant="label">{label}</T>
       {children}
       {error ? (
-        <T variant="caption" tone="negative" accessibilityLabel={`Error: ${error}`}>
+        <T variant="caption" tone="negative" accessibilityRole="alert" accessibilityLabel={`${label}, error: ${error}`}>
           {error}
         </T>
       ) : hint ? (

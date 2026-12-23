@@ -11,6 +11,7 @@ import { accountBalances, cardsOwed } from '@/engine';
 import { buildAccount, canAddAccount, pickableAccounts, validateAccountName } from '@/features/accounts/helpers';
 import { showPro } from '@/features/pro/showPro';
 import { ScreenTitle } from '@/features/settings/ScreenTitle';
+import { useBigText } from '@/hooks/use-big-text';
 import { useTheme } from '@/hooks/use-theme';
 import { today } from '@/lib/dates';
 import { formatMoney } from '@/lib/money';
@@ -26,6 +27,7 @@ const isDebtKind = (k: AddKind): k is 'card' | 'loan' => k === 'card' || k === '
 
 export default function Accounts() {
   const c = useTheme();
+  const big = useBigText();
   const { isPro } = usePro();
   const { data: input, error, reload } = usePlanInput();
   const saveAccount = useRepoMutation((r, a: Account) => r.upsertAccount(a));
@@ -130,6 +132,11 @@ export default function Accounts() {
     ]);
   };
 
+  const amount = (value: string) => (
+    <T variant="label" style={{ fontVariant: ['tabular-nums'] }}>
+      {value}
+    </T>
+  );
   const row = (key: string, title: string, sub: string, value: string, onPress: () => void, last: boolean, testID: string) => (
     <Pressable
       key={key}
@@ -143,10 +150,9 @@ export default function Accounts() {
         <T variant="caption" tone="secondary">
           {sub}
         </T>
+        {big ? amount(value) : null}
       </View>
-      <T variant="label" style={{ fontVariant: ['tabular-nums'] }}>
-        {value}
-      </T>
+      {big ? null : amount(value)}
       <T tone="secondary">›</T>
     </Pressable>
   );

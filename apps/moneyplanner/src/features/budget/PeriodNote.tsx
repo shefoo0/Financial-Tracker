@@ -47,7 +47,7 @@ function NoteBody({ periodStart, saved }: { periodStart: ISODate; saved: string 
 
   return (
     <Card testID="budget-note" style={styles.card}>
-      <T variant="heading">Notes for this period</T>
+      <T variant="heading" accessibilityRole="header">Notes for this period</T>
       <TextField
         label="Note"
         value={text}

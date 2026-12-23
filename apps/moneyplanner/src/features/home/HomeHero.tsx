@@ -8,6 +8,7 @@ import { paydayView } from '@/engine';
 import { shortDate } from '@/features/dashboard/helpers';
 import { PaydayLine } from '@/features/payday/PaydayLine';
 import { AvatarButton } from '@/features/profiles/ProfileButton';
+import { useBigText } from '@/hooks/use-big-text';
 import { useTheme } from '@/hooks/use-theme';
 import { addDays, monthEnd, monthKey } from '@/lib/dates';
 import { formatMoney, formatMoneyTrim } from '@/lib/money';
@@ -29,6 +30,7 @@ export function HomeHero({ hello, input, fc, today, onExplain }: { hello: string
   const c = useTheme();
   const [width, setWidth] = useState(0);
   const v = useMemo(() => paydayView(input, today), [input, today]);
+  const big = useBigText();
   const { currency } = input.settings;
   const days = `${v.daysLeft} ${v.daysLeft === 1 ? 'day' : 'days'}`;
   const until = v.nextPayday ? `until payday on ${shortDate(v.nextPayday)}` : 'until the end of the month (no payday set)';
@@ -41,8 +43,8 @@ export function HomeHero({ hello, input, fc, today, onExplain }: { hello: string
         {`${v.nextPayday ? 'Safe to spend until payday' : 'Safe to spend this month'}${after}`}
       </T>
       <HeroAmount fils={v.safeToSpend} currency={currency} size={58} accessibilityLabel={`Safe to spend ${until}${after}: ${formatMoney(v.safeToSpend, currency)}`} testID="payday-safe" />
-      <View style={styles.row}>
-        <T style={{ flex: 1, color: c.fieldInk, fontSize: 15 }} testID="payday-summary">
+      <View style={[styles.row, big && styles.rowBig]}>
+        <T style={[{ color: c.fieldInk, fontSize: 15 }, !big && { flex: 1 }]} testID="payday-summary">
           {v.safeToSpend > 0 ? `${formatMoneyTrim(Math.floor(v.perDay / 100) * 100, currency)} a day for ${days}` : `${days} to go`}
         </T>
         <Pressable onPress={onExplain} accessibilityRole="button" accessibilityLabel="How it adds up" testID="payday-toggle" hitSlop={6} style={styles.how}>
@@ -60,6 +62,7 @@ export function HomeHero({ hello, input, fc, today, onExplain }: { hello: string
 const styles = StyleSheet.create({
   hello: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, minHeight: 44 },
   row: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, minHeight: 44 },
+  rowBig: { flexDirection: 'column', alignItems: 'flex-start', gap: 0 },
   how: { minHeight: 44, justifyContent: 'center' },
   line: { height: 168, marginHorizontal: -Spacing.gutter, marginBottom: -Spacing.four },
 });

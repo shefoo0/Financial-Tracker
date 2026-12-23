@@ -1,6 +1,7 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Spacing } from '@/constants/theme';
+import { useBigText } from '@/hooks/use-big-text';
 import { useTheme } from '@/hooks/use-theme';
 import { T, type Tone } from './text';
 
@@ -23,9 +24,10 @@ export function ListRow({
   accessibilityLabel?: string;
 }) {
   const c = useTheme();
+  const big = useBigText();
   const content = (
     <>
-      <View style={{ flex: 1 }}>
+      <View style={big ? undefined : { flex: 1 }}>
         <T numberOfLines={2}>{title}</T>
         {subtitle ? (
           <T variant="caption" tone="secondary" numberOfLines={2}>
@@ -47,11 +49,11 @@ export function ListRow({
       accessibilityRole="button"
       accessibilityLabel={label}
       testID={testID}
-      style={({ pressed }) => [styles.row, { borderBottomColor: c.border }, styles.rowDivider, pressed && { backgroundColor: c.backgroundSelected }]}>
+      style={({ pressed }) => [styles.row, { borderBottomColor: c.border }, styles.rowDivider, big && styles.stack, pressed && { backgroundColor: c.backgroundSelected }]}>
       {content}
     </Pressable>
   ) : (
-    <View style={[styles.row, styles.rowDivider, { borderBottomColor: c.border }]} accessible accessibilityLabel={label} testID={testID}>
+    <View style={[styles.row, styles.rowDivider, big && styles.stack, { borderBottomColor: c.border }]} accessible accessibilityLabel={label} testID={testID}>
       {content}
     </View>
   );
@@ -59,5 +61,6 @@ export function ListRow({
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, minHeight: 52, paddingVertical: Spacing.two },
+  stack: { flexDirection: 'column', alignItems: 'flex-start', gap: 2 },
   rowDivider: { borderBottomWidth: StyleSheet.hairlineWidth },
 });

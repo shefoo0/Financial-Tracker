@@ -1,5 +1,5 @@
-import type { ReactNode } from 'react';
-import { StyleSheet, Text, type StyleProp, type TextStyle } from 'react-native';
+import { type ReactNode, useEffect } from 'react';
+import { AccessibilityInfo, StyleSheet, Text, type StyleProp, type TextStyle } from 'react-native';
 
 import { fontFor } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
@@ -24,6 +24,11 @@ export function T({
   testID?: string;
 }) {
   const c = useTheme();
+  // An error that appears is read out: neither phone does that by itself for the "alert" role.
+  const spoken = rest.accessibilityRole === 'alert' ? (rest.accessibilityLabel ?? (typeof children === 'string' ? children : null)) : null;
+  useEffect(() => {
+    if (spoken) AccessibilityInfo.announceForAccessibility(spoken);
+  }, [spoken]);
   const color = {
     default: c.text,
     secondary: c.textSecondary,
@@ -35,8 +40,10 @@ export function T({
   }[tone];
   // One font file per weight, so the weight picks the family (and isn't applied a second time by the phone).
   const { fontWeight, ...flat } = StyleSheet.flatten([textStyles[variant], { color }, style]) as TextStyle;
+  // Titles are big already: they grow less, so a word like "Settings" never breaks in the middle.
+  const cap = { title: 1.3, heading: 1.7 }[variant as string];
   return (
-    <Text style={[flat, { fontFamily: fontFor(fontWeight) }]} {...rest}>
+    <Text maxFontSizeMultiplier={cap} style={[flat, { fontFamily: fontFor(fontWeight) }]} {...rest}>
       {children}
     </Text>
   );

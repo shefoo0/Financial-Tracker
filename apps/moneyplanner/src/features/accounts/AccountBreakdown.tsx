@@ -7,19 +7,22 @@ import { Spacing } from '@/constants/theme';
 import { usePlanInput } from '@/data/DataProvider';
 import { accountBalances, cardsOwed } from '@/engine';
 import { today } from '@/lib/dates';
+import { useBigText } from '@/hooks/use-big-text';
 import { formatMoney } from '@/lib/money';
 
 export function AccountBreakdown({ onNavigate }: { onNavigate?: () => void }) {
   const { data: input } = usePlanInput();
+  const big = useBigText();
   if (!input) return null;
   const balances = accountBalances(input, today()).filter((b) => !b.archived || b.balance !== 0);
   const cards = cardsOwed(input, today());
   // Nothing to break down with only the main account and no cards.
   if (balances.length < 2 && cards.length === 0) return null;
   const currency = input.settings.currency;
+  const row = { flexDirection: 'row', flexWrap: big ? 'wrap' : 'nowrap', columnGap: Spacing.two } as const;
   const line = (key: string, name: string, amount: string, testID: string, tone?: 'secondary') => (
-    <View key={key} style={{ flexDirection: 'row', gap: Spacing.two }} accessible accessibilityLabel={`${name}: ${amount}`} testID={testID}>
-      <T style={{ flex: 1 }} numberOfLines={1} tone={tone}>
+    <View key={key} style={row} accessible accessibilityLabel={`${name}: ${amount}`} testID={testID}>
+      <T style={big ? { flexGrow: 1 } : { flex: 1 }} numberOfLines={big ? 2 : 1} tone={tone}>
         {name}
       </T>
       <T variant="label" style={{ fontVariant: ['tabular-nums'] }}>

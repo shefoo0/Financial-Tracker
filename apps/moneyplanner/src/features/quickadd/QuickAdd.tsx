@@ -99,7 +99,7 @@ export function QuickAddHost({ children }: { children: ReactNode }) {
               ]}>
               <IconBadge glyph={o.glyph} color={o.color} size={36} />
               <View style={styles.text}>
-                <T variant="label" numberOfLines={1}>
+                <T variant="label" numberOfLines={2}>
                   {o.title}
                 </T>
                 <T variant="caption" tone="secondary" numberOfLines={2}>

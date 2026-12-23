@@ -179,9 +179,9 @@ export function QuickCost({
               accessibilityState={{ checked: on }}
               accessibilityLabel={`${cat.name}${l == null ? '' : l < 0 ? `, ${money(-l)} over budget` : `, ${money(l)} left`}`}
               testID={`quick-cost-cat-${cat.id}`}
-              style={[styles.chip, { borderColor: on ? c.accent : c.soft, backgroundColor: on ? c.backgroundSelected : c.soft }]}>
+              style={[styles.chip, { width: Math.round(84 * Math.min(Math.max(fontScale, 1), 1.5)) }, { borderColor: on ? c.accent : c.soft, backgroundColor: on ? c.backgroundSelected : c.soft }]}>
               <CategoryTile categoryId={cat.id} index={input.categories.indexOf(cat)} size={32} />
-              <T variant="caption" numberOfLines={1} style={styles.chipName}>
+              <T variant="caption" numberOfLines={1} style={styles.chipName} maxFontSizeMultiplier={1.4}>
                 {cat.name.split(/ & | and /)[0]}
               </T>
               <T variant="caption" numberOfLines={1} style={[styles.chipLeft, { color: tone }]} maxFontSizeMultiplier={1.2}>
@@ -228,7 +228,7 @@ const styles = StyleSheet.create({
   signBtn: { width: SIGN_WIDTH / 2, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   places: { gap: Spacing.two },
   chips: { gap: Spacing.two, paddingVertical: 2 },
-  chip: { width: 84, alignItems: 'center', gap: 2, paddingVertical: Spacing.two, paddingHorizontal: 4, borderRadius: 20, borderWidth: 2 },
+  chip: { alignItems: 'center', gap: 2, paddingVertical: Spacing.two, paddingHorizontal: 4, borderRadius: 20, borderWidth: 2 },
   chipName: { fontWeight: '700' },
   chipLeft: { fontSize: 11 },
   pad: { flexDirection: 'row', flexWrap: 'wrap', gap: 2 },
