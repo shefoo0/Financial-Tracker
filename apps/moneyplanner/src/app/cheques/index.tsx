@@ -6,10 +6,12 @@ import { Alert, Pressable, StyleSheet, View } from 'react-native';
 import { Button, EmptyState, Screen, ScreenHeader, SectionHeader, T } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { usePlanInput, useRepoMutation } from '@/data/DataProvider';
+import { isHeld } from '@/engine';
 import { ChequeRow } from '@/features/cheques/ChequeRow';
 import { chequeCoverage, groupCheques, inDaysLabel } from '@/features/cheques/logic';
 import { useToday } from '@/features/dashboard/useToday';
 import { clearCheque } from '@/features/payday/early';
+import { askCleared } from '@/features/payday/delayed';
 import { useTheme } from '@/hooks/use-theme';
 import { formatDate } from '@/lib/dates';
 import { formatMoney } from '@/lib/money';
@@ -20,12 +22,12 @@ const openNew = (series: boolean) => router.push({ pathname: '/cheques/[id]', pa
 
 export default function ChequesScreen() {
   const theme = useTheme();
-  const { data, error, reload } = usePlanInput();
+  const { data, raw, error, reload } = usePlanInput();
   const today = useToday();
   const [showCancelled, setShowCancelled] = useState(false);
-  const save = useRepoMutation((r, c: Cheque) => clearCheque(r, c, today));
+  const save = useRepoMutation((r, c: Cheque, inBalance: boolean) => clearCheque(r, c, today, inBalance));
 
-  if (!data) {
+  if (!data || !raw) {
     return (
       <Screen testID="cheques-screen">
         <Stack.Screen options={{ title: 'Cheques' }} />
@@ -40,14 +42,17 @@ export default function ChequesScreen() {
   }
 
   const currency = data.settings.currency;
-  const { upcoming, cleared, cancelled } = groupCheques([...data.cheques]);
-  const coverage = chequeCoverage(data, upcoming, today);
+  const { upcoming, cleared, cancelled } = groupCheques([...raw.cheques]);
+  // Those still to clear count from tomorrow.
+  const expected = data.cheques.filter((c) => c.status === 'upcoming');
+  const held = new Set(expected.filter((c) => isHeld(c, today)).map((c) => c.id));
+  const coverage = chequeCoverage(data, expected, today);
   const total = upcoming.reduce((s, c) => s + c.amount, 0);
   const next = upcoming[0];
 
-  const clear = async (c: Cheque) => {
+  const clear = async (c: Cheque, inBalance: boolean) => {
     try {
-      await save(c);
+      await save(c, inBalance);
     } catch {
       Alert.alert("Couldn't update", 'The cheque was not changed. Please try again.');
     }
@@ -63,7 +68,8 @@ export default function ChequesScreen() {
         currency={currency}
         coverage={coverage.get(c.id)}
         onOpen={() => open(c.id)}
-        onClear={c.status === 'upcoming' ? () => clear(c) : undefined}
+        onClear={c.status === 'upcoming' ? () => askCleared(c, raw.settings.startingBalanceDate, today, (inBalance) => void clear(c, inBalance)) : undefined}
+        held={held.has(c.id)}
       />
     ));
 

@@ -190,6 +190,7 @@ const toCheque = (r: Row): Cheque => ({
   status: r.status,
   seriesId: r.series_id ?? null,
   note: r.note ?? '',
+  ...(r.moves_on ? { movesOn: r.moves_on } : {}),
 });
 
 const toImport = (r: Row): ImportRecord => ({
@@ -330,10 +331,11 @@ async function writeDebtOverride(w: Writer, o: DebtOverride) {
 
 const writeCheque = (w: Writer, c: Cheque) =>
   w.runAsync(
-    `INSERT INTO cheques (id, payee, amount, date, purpose, status, series_id, note) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+    `INSERT INTO cheques (id, payee, amount, date, purpose, status, series_id, note, moves_on) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
      ON CONFLICT(id) DO UPDATE SET payee = excluded.payee, amount = excluded.amount, date = excluded.date,
-       purpose = excluded.purpose, status = excluded.status, series_id = excluded.series_id, note = excluded.note`,
-    [c.id, c.payee, c.amount, c.date, c.purpose, c.status, c.seriesId, c.note],
+       purpose = excluded.purpose, status = excluded.status, series_id = excluded.series_id, note = excluded.note,
+       moves_on = excluded.moves_on`,
+    [c.id, c.payee, c.amount, c.date, c.purpose, c.status, c.seriesId, c.note, c.movesOn ?? null],
   );
 
 async function writeSettings(w: Writer, s: Partial<Settings>) {

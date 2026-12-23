@@ -48,7 +48,7 @@ export function UpcomingCard({ ctx }: { ctx: HomeCtx }) {
               <Pressable
                 onPress={() => ctx.onPaid(u)}
                 accessibilityRole="button"
-                accessibilityLabel={`Mark ${u.title} as ${u.kind === 'income' ? 'received' : 'paid'}`}
+                accessibilityLabel={`Mark ${u.title} as ${u.kind === 'income' ? 'received' : u.markPaid.kind === 'cheque' ? 'cleared' : 'paid'}`}
                 testID={`upcoming-paid-${i}`}
                 style={styles.tick}>
                 {({ pressed }) => (
@@ -60,7 +60,7 @@ export function UpcomingCard({ ctx }: { ctx: HomeCtx }) {
               <Pressable
                 onPress={() => router.push(u.href as never)}
                 accessibilityRole="button"
-                accessibilityLabel={`${u.title}, ${u.when}${u.progress ? `, ${u.progress}` : ''}, ${u.kind === 'income' ? 'income' : 'cost'} ${money(u.amount)}`}
+                accessibilityLabel={`${u.title}, ${u.delayed ? 'delayed, ' : ''}${u.when}${u.progress ? `, ${u.progress}` : ''}, ${u.kind === 'income' ? 'income' : 'cost'} ${money(u.amount)}`}
                 testID={`dashboard-upcoming-${i}`}
                 style={({ pressed }) => [styles.item, pressed && { opacity: 0.6 }]}>
                 <View style={{ flex: 1 }}>
@@ -68,6 +68,11 @@ export function UpcomingCard({ ctx }: { ctx: HomeCtx }) {
                     {u.title}
                   </T>
                   <T variant="caption" tone="secondary">
+                    {u.delayed ? (
+                      <T variant="caption" tone="warning" style={{ fontWeight: '500' }}>
+                        {'Delayed · '}
+                      </T>
+                    ) : null}
                     {u.when}
                     {u.progress ? ` · ${u.progress}` : ''}
                   </T>
@@ -77,7 +82,7 @@ export function UpcomingCard({ ctx }: { ctx: HomeCtx }) {
                   {formatMoneyTrim(u.amount, currency).slice(currency.length + 1)}
                 </T>
               </Pressable>
-              {reminders.on && u.kind === 'cost' ? (
+              {reminders.on && u.kind === 'cost' && !u.delayed ? (
                 <Pressable
                   onPress={() => ctx.toggleReminder(u)}
                   accessibilityRole="switch"

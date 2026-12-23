@@ -7,6 +7,7 @@ import { Button, Card, DateField, EmptyState, MoneyField, headerSave, Screen, Se
 import { Spacing } from '@/constants/theme';
 import { useRepoMutation, usePlanInput } from '@/data/DataProvider';
 import { SeriesEditor } from '@/features/cheques/SeriesEditor';
+import { chequeDay } from '@/engine';
 import {
   emptyChequeForm,
   formFromCheque,
@@ -18,7 +19,8 @@ import {
 } from '@/features/cheques/logic';
 import { useToday } from '@/features/dashboard/useToday';
 import { useDiscardGuard } from '@/features/items/useDiscardGuard';
-import { clearCheque } from '@/features/payday/early';
+import { askCleared } from '@/features/payday/delayed';
+import { addToTodaysBalance, clearCheque } from '@/features/payday/early';
 import { newId } from '@/lib/id';
 import type { Cheque, ChequeStatus } from '@/types';
 
@@ -31,13 +33,13 @@ export default function ChequeScreen() {
   const today = useToday();
   const plan = usePlanInput();
   const [cached, setCached] = useState<Cheque | null>(null);
-  const existing = plan.data?.cheques.find((c) => c.id === id) ?? null;
+  const existing = plan.raw?.cheques.find((c) => c.id === id) ?? null;
   // Keep showing the cheque while it is being deleted (the list refreshes before we leave).
   if (existing && existing !== cached) setCached(existing);
   const item = existing ?? cached;
   const currency = plan.data?.settings.currency;
 
-  if (!plan.data || !currency) {
+  if (!plan.data || !plan.raw || !currency) {
     const error = plan.error;
     return (
       <Screen>
@@ -76,21 +78,23 @@ export default function ChequeScreen() {
       </KeyboardAvoidingView>
     );
   }
-  return <ChequeEditor key={id} item={isNew ? null : item} all={plan.data.cheques} currency={currency} today={today} />;
+  return <ChequeEditor key={id} item={isNew ? null : item} all={plan.raw.cheques} balanceDate={plan.raw.settings.startingBalanceDate} currency={currency} today={today} />;
 }
 
-function ChequeEditor({ item, all, currency, today }: { item: Cheque | null; all: Cheque[]; currency: string; today: string }) {
+function ChequeEditor({ item, all, balanceDate, currency, today }: { item: Cheque | null; all: Cheque[]; balanceDate: string; currency: string; today: string }) {
   const [initial] = useState(() => JSON.stringify(item ? formFromCheque(item) : emptyChequeForm(today)));
   const [form, setForm] = useState<ChequeForm>(() => JSON.parse(initial));
   const [applyLater, setApplyLater] = useState(false);
   const [errors, setErrors] = useState<Partial<Record<ChequeField, string>>>({});
   const [saving, setSaving] = useState(false);
   const guard = useDiscardGuard(JSON.stringify(form) !== initial);
-  const save = useRepoMutation(async (r, list: Cheque[]) => {
+  const save = useRepoMutation(async (r, list: Cheque[], inBalance: boolean) => {
     const [edited] = list;
     await r.upsertCheques(list);
-    // Cleared before its date: it leaves the account today.
-    if (edited.status === 'cleared' && item?.status !== 'cleared' && edited.date > today) await clearCheque(r, edited, today);
+    // Cleared now: it leaves the account today. A new one added as cleared before today is history.
+    if (edited.status === 'cleared' && item?.status !== 'cleared' && (item || edited.date > today)) await clearCheque(r, edited, today, inBalance);
+    // Cleared today by mistake: back into a balance typed today.
+    if (item?.status === 'cleared' && edited.status !== 'cleared' && chequeDay(item) === today) await addToTodaysBalance(r, {}, today, item.amount);
   });
   const remove = useRepoMutation((r, id: string) => r.deleteCheque(id));
   const set = <K extends keyof ChequeForm>(k: K, v: ChequeForm[K]) => setForm((f) => ({ ...f, [k]: v }));
@@ -104,10 +108,16 @@ function ChequeEditor({ item, all, currency, today }: { item: Cheque | null; all
     if (!cheque) return;
     const toSave = [cheque];
     if (applyLater) for (const c of later) toSave.push({ ...c, payee: cheque.payee, amount: cheque.amount });
+    let inBalance = false;
+    if (item && item.status !== 'cleared' && cheque.status === 'cleared') {
+      const said = await new Promise<boolean | null>((resolve) => askCleared(cheque, balanceDate, today, resolve, () => resolve(null)));
+      if (said === null) return;
+      inBalance = said;
+    }
     setSaving(true);
     guard.begin();
     try {
-      await save(toSave);
+      await save(toSave, inBalance);
       await guard.leave();
     } catch {
       setSaving(false);

@@ -17,6 +17,7 @@ import { ArrivedCard } from '@/features/payday/ArrivedCard';
 import { askInBalance } from '@/features/payday/askInBalance';
 import { markPaid } from '@/features/payday/markPaid';
 import { incomeArrived, incomeNotYet } from '@/features/payday/waiting';
+import { askCleared } from '@/features/payday/delayed';
 import { UndoBar } from '@/features/payday/UndoBar';
 import { useQuickAdd } from '@/features/quickadd/QuickAdd';
 import type { UpcomingItem } from '@/features/dashboard/upcoming';
@@ -61,13 +62,15 @@ function DashboardBody({ input }: { input: PlanInput }) {
     const what = u.markPaid;
     const item = what.kind === 'recurring' ? input.recurring.find((r) => r.id === what.recurringId) : what.kind === 'planned' ? input.transactions.find((t) => t.id === what.transactionId) : undefined;
     if (item && 'transferId' in item && item.transferId) return void pay(u, false);
+    const cheque = what.kind === 'cheque' ? input.cheques.find((x) => x.id === what.chequeId) : undefined;
+    if (cheque) return askCleared(cheque, input.settings.startingBalanceDate, todayStr, (inBalance) => void pay(u, inBalance));
     askInBalance(input, { title: u.title, kind: u.kind, date: u.date, accountId: item?.accountId, cardId: item?.cardId }, todayStr, (inBalance) => void pay(u, inBalance));
   };
   const pay = async (u: UpcomingItem, inBalance: boolean) => {
     try {
       const run = await markPaid(repo, input, u.markPaid, todayStr, undefined, inBalance);
       if (run) haptic.tap();
-      if (run) setUndo({ message: `${u.title} marked as ${u.kind === 'income' ? 'received' : 'paid'}`, run });
+      if (run) setUndo({ message: `${u.title} marked as ${u.kind === 'income' ? 'received' : u.markPaid.kind === 'cheque' ? 'cleared' : 'paid'}`, run });
     } catch {
       Alert.alert("Couldn't save", 'The payment was not recorded. Please try again.');
     } finally {

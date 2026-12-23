@@ -1,5 +1,5 @@
 // Cheque helpers: validation, series dates, grouping and the "covered or short" fact.
-import { forecast } from '@/engine';
+import { chequeDay, forecast } from '@/engine';
 import { addDays, addMonths, compareDates, diffDays, isValidISODate } from '@/lib/dates';
 import { newId } from '@/lib/id';
 import type { Cheque, ChequeStatus, Fils, ISODate, PlanInput } from '@/types';
@@ -43,6 +43,7 @@ export function validateCheque(form: ChequeForm, base: Pick<Cheque, 'id'> & Part
       purpose: form.purpose.trim(),
       status: form.status,
       note: form.note.trim(),
+      ...(base.movesOn && form.date === base.date && form.status === 'cleared' ? { movesOn: base.movesOn } : {}),
     },
     errors,
   };
@@ -142,10 +143,10 @@ export interface Coverage {
 export function chequeCoverage(input: PlanInput, upcoming: Cheque[], now: ISODate): Map<string, Coverage> {
   const result = new Map<string, Coverage>();
   if (upcoming.length === 0) return result;
-  const last = upcoming.reduce((m, c) => (compareDates(c.date, m) > 0 ? c.date : m), upcoming[0].date);
+  const last = upcoming.reduce((m, c) => (compareDates(chequeDay(c), m) > 0 ? chequeDay(c) : m), chequeDay(upcoming[0]));
   const f = forecast(input, { today: now, days: Math.min(1100, Math.max(1, diffDays(now, last) + 1)), months: 0 });
   for (const c of upcoming) {
-    const prev = addDays(c.date, -1);
+    const prev = addDays(chequeDay(c), -1);
     let balance: Fils | null = null;
     if (prev === f.asOf) balance = f.balanceAsOf;
     else if (compareDates(prev, f.asOf) > 0) balance = f.days[diffDays(f.from, prev)]?.balance ?? null;

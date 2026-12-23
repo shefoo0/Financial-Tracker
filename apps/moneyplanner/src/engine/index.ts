@@ -8,7 +8,7 @@ export { categoryLimits, monthBalances } from './limits';
 export type { CategoryLimitRow, MonthBalances } from './limits';
 export { debtSchedule, planInstalments, debtProgress, remainingOf, allDebtPayments, debtOutflows } from './debts/schedule';
 export type { DebtScheduledPayment } from './debts/schedule';
-export { chequeOutflows, chequesInRange } from './debts/cheques';
+export { chequeDay, chequeOutflows, chequesInRange, isHeld } from './debts/cheques';
 export { debtStats } from './debts/stats';
 export type { DebtStats, DebtStatsItem } from './debts/stats';
 export { buildAlerts, alertId, ALERT_DAYS } from './alerts';

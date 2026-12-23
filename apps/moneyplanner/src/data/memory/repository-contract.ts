@@ -431,6 +431,8 @@ export function runRepositoryContract(name: string, make: () => Promise<Reposito
         const list = await repo.listCheques();
         expect(list.map((c) => c.id)).toEqual(['b', 'z', 'a']);
         expect(list[0]).toEqual(chq({ id: 'b', date: '2026-03-01', seriesId: 's1', status: 'cancelled' }));
+        await repo.upsertCheques([chq({ id: 'b', date: '2026-03-01', status: 'cleared', movesOn: '2026-03-04' })]);
+        expect((await repo.listCheques()).find((c) => c.id === 'b')).toMatchObject({ date: '2026-03-01', movesOn: '2026-03-04' });
         await repo.deleteCheque('z');
         expect((await repo.listCheques()).map((c) => c.id)).toEqual(['b', 'a']);
         await repo.upsertCheques([]);

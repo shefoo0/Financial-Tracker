@@ -195,6 +195,8 @@ export const MIGRATIONS: string[] = [
     text TEXT NOT NULL
   );
   `,
+  // v8: the day a cheque's money leaves when it is not the date on the cheque
+  `ALTER TABLE cheques ADD COLUMN moves_on TEXT;`,
 ];
 
 export const SCHEMA_VERSION = MIGRATIONS.length;

@@ -371,10 +371,28 @@ add('5 Cheques', async (d, step) => {
     await d.see('#cheques-screen'); await d.see('#cheque-item-4'); await d.notSee('#cheque-item-5'); await d.shot('cheques-series');
   });
   await step('mark the first cheque cleared', async () => {
-    await d.tap('#cheque-clear-0'); await d.see('Cleared', { exact: true }); await d.notSee('#cheque-item-5'); await d.shot('cheques-cleared');
+    await d.alertPick('No, take it off'); await d.tap('#cheque-clear-0'); await d.see('Cleared', { exact: true }); await d.notSee('#cheque-item-5'); await d.shot('cheques-cleared');
   });
   await step('Home/forecast still loads with cheques (alerts card, no crash)', async () => {
     await d.back(); await d.tab('Home'); await d.see('#dashboard-screen'); await d.shot('home-with-cheques');
+    await d.tab('Plan'); await d.tap('#plan-open-cheques'); await d.see('#cheques-screen');
+  });
+  await step('a cheque not cleared by its date is Delayed in Coming up: in the balance, off safe to spend; ticking it asks', async () => {
+    const num = async (id) => Number((await d.text(id)).replace(/[^\d-]/g, ''));
+    await d.back(); await d.tab('Home'); const [before, safe] = [await num('#dashboard-balance-value'), await num('#payday-safe')];
+    await d.tab('Plan'); await d.tap('#plan-open-cheques'); await d.tap('#cheques-add'); await d.see('#cheque-screen');
+    await d.type('#cheque-payee', 'Late Landlord'); await d.type('#cheque-amount', '900'); await d.type('#cheque-date', iso(-1)); await d.tap('#cheque-save-bottom');
+    await d.see('#cheques-screen'); await d.seeText('#cheque-item-0', /Late Landlord.*not cleared yet/); await d.shot('cheques-delayed');
+    await d.back(); await d.tab('Home'); await d.seeText('#dashboard-upcoming-0', /Cheque to Late Landlord.*Delayed/);
+    const row = d.page.locator('[data-testid="dashboard-upcoming-0"]').filter({ visible: true }).first(); await row.scrollIntoViewIfNeeded(); await d.shot('home-cheque-delayed');
+    if ((await num('#dashboard-balance-value')) !== before) throw new Error('a cheque that did not clear moved the balance');
+    if (safe - (await num('#payday-safe')) !== 900) throw new Error(`safe to spend went from ${safe} to ${await num('#payday-safe')}`);
+    await d.alertPick('No, take it off'); await d.page.locator('[aria-label="Mark Cheque to Late Landlord as cleared"]').filter({ visible: true }).first().click();
+    await d.seeText('#undo-bar', /marked as cleared/); await d.settle(300);
+    if (before - (await num('#dashboard-balance-value')) !== 900) throw new Error('clearing it did not take it off');
+    if (safe - (await num('#payday-safe')) !== 900) throw new Error('clearing it moved safe to spend again');
+    await d.tap('#undo-button'); await d.seeText('#dashboard-upcoming-0', /Late Landlord.*Delayed/);
+    await d.tap('#dashboard-upcoming-0'); await d.see('#cheque-screen'); await d.alertPick('Delete'); await d.tap('#cheque-delete'); await d.see('#dashboard-screen'); await d.notSee('Cheque to Late Landlord'); await d.clearAlerts();
     await d.tab('Plan'); await d.tap('#plan-open-cheques'); await d.see('#cheques-screen');
   });
   await step('edit first series cheque to 3500 and apply to later cheques', async () => {

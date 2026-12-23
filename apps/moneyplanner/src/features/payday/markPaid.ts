@@ -49,11 +49,7 @@ export async function markPaid(repo: Repository, input: PlanInput, what: MarkPai
     case 'cheque': {
       const cheque = input.cheques.find((c) => c.id === what.chequeId);
       if (!cheque) return null;
-      await clearCheque(repo, cheque, todayStr, inBalance);
-      return async () => {
-        await repo.upsertCheques([cheque]);
-        if (isNew(cheque.date)) await addToTodaysBalance(repo, {}, todayStr, cheque.amount);
-      };
+      return clearCheque(repo, cheque, todayStr, inBalance);
     }
     case 'planned': {
       const t = input.transactions.find((x) => x.id === what.transactionId);

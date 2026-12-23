@@ -6,6 +6,7 @@ import { addDays, compareDates } from '@/lib/dates';
 import type { ISODate, OccurrenceOverride, PlanInput, WaitingIncome } from '@/types';
 
 import { addToTodaysBalance } from './early';
+import { waitForCheques } from './delayed';
 
 /** An older payment nobody asked about is taken as received. */
 const ASK_DAYS = 31;
@@ -48,6 +49,9 @@ export function waitForIncome(input: PlanInput, today: ISODate): PlanInput {
   const overrides = input.overrides.filter((o) => !same(o));
   return { ...input, overrides: [...overrides, ...waiting.map((w) => moved(w, addDays(today, 1), `waiting-${w.recurringId}-${w.originalDate}`))], waiting };
 }
+
+/** The plan every screen reads: nothing that is still to be answered has moved yet. */
+export const waitForAnswers = (input: PlanInput, today: ISODate): PlanInput => waitForCheques(waitForIncome(input, today), today);
 
 /** True when the balance was set after the money was due, so it may already be in it. */
 export const mayBeInBalance = (w: WaitingIncome): boolean => compareDates(w.balanceDate, w.originalDate) >= 0;

@@ -1,5 +1,5 @@
 // What the plan already counts, so a statement does not add it a second time.
-import { chequeOutflows, debtOutflows, occurrencesInRange } from '@/engine';
+import { chequeDay, chequeOutflows, isHeld, debtOutflows, occurrencesInRange } from '@/engine';
 import type { PlannedFlow } from '@/import/parse';
 import { addDays, formatDate } from '@/lib/dates';
 import type { ISODate, PlanInput } from '@/types';
@@ -13,6 +13,10 @@ export function plannedFlows(input: PlanInput, from: ISODate, today: ISODate): P
     ...debtOutflows(input, from, to)
       .filter((p) => p.kind !== 'card')
       .map((p) => ({ ...named(p.label, p.date), date: p.date, kind: 'cost' as const, amount: p.amount })),
-    ...chequeOutflows(input, from, to).map((c) => ({ ...named(`Cheque to ${c.payee}`, c.date), date: c.date, kind: 'cost' as const, amount: c.amount })),
+    ...chequeOutflows(input, from, to).map((c) => ({
+      ...(isHeld(c, today) ? { name: `Cheque to ${c.payee}`, label: `Cheque to ${c.payee} (tick it on Home when it clears)` } : named(`Cheque to ${c.payee}`, c.date)),
+      date: chequeDay(c), kind: 'cost' as const,
+      amount: c.amount,
+    })),
   ];
 }

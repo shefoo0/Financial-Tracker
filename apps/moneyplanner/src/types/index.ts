@@ -363,6 +363,8 @@ export interface Cheque {
   amount: Fils;
   /** The date on the cheque (when it can be cashed). */
   date: ISODate;
+  /** The day the money left when it is not that date. In the loaded plan, tomorrow while a cheque due by now has not cleared. */
+  movesOn?: ISODate | null;
   /** Free text, e.g. "Rent". */
   purpose: string;
   status: ChequeStatus;

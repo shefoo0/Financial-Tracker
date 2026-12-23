@@ -68,6 +68,8 @@ describe('Cheques list', () => {
   });
 
   it('marks an upcoming cheque cleared', async () => {
+    // The balance was typed today, so it asks whether it already holds this.
+    jest.spyOn(Alert, 'alert').mockImplementation((_t, _m, buttons) => buttons?.find((b) => b.text === 'No, take it off')?.onPress?.());
     const { repo } = await renderWithRepo(<ChequesScreen />, { settings: settings(), cheques: [cheque({ id: 'a' })] });
     await fireEvent.press(await screen.findByTestId('cheque-clear-0'));
     await waitFor(async () => expect((await repo.listCheques())[0].status).toBe('cleared'));
@@ -111,7 +113,7 @@ describe('Cheque form', () => {
 
   it('changes status and deletes after confirmation', async () => {
     params.current = { id: 'a' };
-    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation((_t, _m, buttons) => buttons?.find((b) => b.text === 'No, take it off')?.onPress?.());
     const { repo } = await renderWithRepo(<ChequeScreen />, { settings: settings(), cheques: [cheque({ id: 'a' })] });
     await fireEvent.press(await screen.findByTestId('cheque-status-cleared'));
     await fireEvent.press(screen.getByTestId('cheque-save-bottom'));
@@ -119,7 +121,7 @@ describe('Cheque form', () => {
     expect((await repo.listCheques())[0].status).toBe('cleared');
 
     await fireEvent.press(screen.getByTestId('cheque-delete'));
-    const buttons = alert.mock.calls[0][2] as { text: string; onPress?: () => void }[];
+    const buttons = alert.mock.lastCall![2] as { text: string; onPress?: () => void }[];
     await buttons.find((b) => b.text === 'Delete')!.onPress!();
     await waitFor(async () => expect(await repo.listCheques()).toHaveLength(0));
   });

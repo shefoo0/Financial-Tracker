@@ -111,7 +111,7 @@ export function buildWidgetData(input: PlanInput, today: ISODate, isPro: boolean
     })),
     bills: buildUpcoming(input, today, 3, 7)
       .filter((u) => u.kind === 'cost')
-      .map((u) => ({ name: u.title, when: u.when === 'today' || u.when === 'tomorrow' ? cap(u.when) : day(u.date), amount: money(u.amount) })),
+      .map((u) => ({ name: u.title, when: u.delayed ? 'Delayed' : u.when === 'today' || u.when === 'tomorrow' ? cap(u.when) : day(u.date), amount: money(u.amount) })),
   };
 }
 

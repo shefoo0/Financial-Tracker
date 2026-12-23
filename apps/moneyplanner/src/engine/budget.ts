@@ -177,6 +177,7 @@ function periodFlows(period: BudgetPeriod, input: PlanInput, today: ISODate): Fl
   }
   const cards = cardsWithPurchases(input);
   for (const p of debtOutflows(input, period.start, period.end)) if (!cards.has(p.debtId)) f.debtAndCheques += p.amount;
+  // In the period it is dated in, also when the bank clears it later.
   for (const c of input.cheques ?? []) {
     if (c.status !== 'cancelled' && compareDates(c.date, period.start) >= 0 && compareDates(c.date, period.end) <= 0) f.debtAndCheques += c.amount;
   }

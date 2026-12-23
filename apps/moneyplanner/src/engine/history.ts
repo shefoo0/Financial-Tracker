@@ -5,6 +5,7 @@ import { addDays, compareDates, diffDays } from '@/lib/dates';
 
 import { accountOf, cardOf } from './accounts';
 import { transfersOn } from './balances';
+import { chequeDay } from './debts/cheques';
 import { cardOwedAt } from './debts/schedule';
 import { occurrencesInRange } from './recurring';
 import { MAIN_ACCOUNT_ID } from '@/types';
@@ -66,8 +67,8 @@ export function balanceHistory(input: PlanInput, today: ISODate, days: number): 
       flows.push({ date: p.date, label: `${names.get(p.debtId)} payment`, kind: 'cost', amount: p.amount, source: 'debt', refId: p.debtId });
     }
     for (const c of input.cheques ?? []) {
-      if (c.status !== 'cleared' || compareDates(c.date, lo) < 0 || compareDates(c.date, today) > 0) continue;
-      flows.push({ date: c.date, label: `Cheque to ${c.payee}`, kind: 'cost', amount: c.amount, source: 'cheque', refId: c.id });
+      if (c.status !== 'cleared' || compareDates(chequeDay(c), lo) < 0 || compareDates(chequeDay(c), today) > 0) continue;
+      flows.push({ date: chequeDay(c), label: `Cheque to ${c.payee}`, kind: 'cost', amount: c.amount, source: 'cheque', refId: c.id });
     }
   }
   // Debt payments and cheques leave the main account.

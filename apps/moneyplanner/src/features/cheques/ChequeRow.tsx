@@ -16,6 +16,7 @@ export function ChequeRow({
   today,
   currency,
   coverage,
+  held,
   onOpen,
   onClear,
 }: {
@@ -24,6 +25,8 @@ export function ChequeRow({
   today: string;
   currency: string;
   coverage?: Coverage;
+  /** Its date has come and the bank has not taken it. */
+  held?: boolean;
   onOpen: () => void;
   onClear?: () => void;
 }) {
@@ -31,9 +34,9 @@ export function ChequeRow({
   const big = useBigText();
   const upcoming = cheque.status === 'upcoming';
   const amount = formatMoney(cheque.amount, currency);
-  const when = upcoming ? `${formatDate(cheque.date)}, ${inDaysLabel(cheque.date, today)}` : formatDate(cheque.date);
+  const when = upcoming ? `${formatDate(cheque.date)}, ${inDaysLabel(cheque.date, today)}${held ? ', not cleared yet' : ''}` : `${formatDate(cheque.date)}${cheque.status === 'cleared' && cheque.movesOn ? `, cleared ${formatDate(cheque.movesOn)}` : ''}`;
   const fact = coverage
-    ? `Projected balance that day: ${formatMoney(coverage.balance, currency)}${coverage.covered ? '' : ` (short by ${formatMoney(coverage.shortBy, currency)})`}`
+    ? `${held ? 'Your balance' : 'Projected balance that day'}: ${formatMoney(coverage.balance, currency)}${coverage.covered ? '' : ` (short by ${formatMoney(coverage.shortBy, currency)})`}`
     : null;
   const label = [cheque.payee, cheque.purpose, amount, when, fact].filter(Boolean).join(', ');
   return (
@@ -47,7 +50,7 @@ export function ChequeRow({
         </View>
         <View style={big ? styles.rightBig : styles.right}>
           <T variant="number">{amount}</T>
-          {coverage ? <Pill label={coverage.covered ? 'Covered' : 'Short'} tone={coverage.covered ? 'positive' : 'warning'} /> : upcoming ? null : <Pill label={STATUS_LABEL[cheque.status]} tone="secondary" />}
+          {held && cheque.date < today ? <Pill label="Delayed" tone="warning" /> : coverage ? <Pill label={coverage.covered ? 'Covered' : 'Short'} tone={coverage.covered ? 'positive' : 'warning'} /> : upcoming ? null : <Pill label={STATUS_LABEL[cheque.status]} tone="secondary" />}
         </View>
       </Pressable>
       {fact && (

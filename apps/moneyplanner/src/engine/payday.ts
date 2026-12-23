@@ -3,6 +3,7 @@
 import type { Fils, ISODate, PlanInput } from '@/types';
 import { addDays, compareDates, daysInMonth, diffDays, monthEnd, monthKey, parseISODate, toISODate } from '@/lib/dates';
 
+import { isHeld } from './debts/cheques';
 import { budgetSetAside, goalSetAside } from './budget';
 import { forecast } from './forecast';
 import { occurrencesInRange, salaryOf } from './recurring';
@@ -75,10 +76,12 @@ export function paydayView(input: PlanInput, today: ISODate): PaydayView {
   let bills = 0;
   let planned = 0;
   const plannedIds = new Set(input.transactions.filter((t) => t.planned).map((t) => t.id));
+  // A cheque whose date has passed can be cashed any day, so it is held back even when payday is tomorrow.
+  const held = new Set((input.cheques ?? []).filter((c) => isHeld(c, today)).map((c) => c.id));
   for (const day of fc.days) {
-    if (compareDates(day.date, boundary) >= 0) break;
+    const later = compareDates(day.date, boundary) >= 0;
     for (const e of day.events) {
-      if (e.kind !== 'cost') continue;
+      if (e.kind !== 'cost' || (later && !(e.source === 'cheque' && held.has(e.refId)))) continue;
       bills += e.amount;
       if (e.source === 'transaction' && plannedIds.has(e.refId)) planned += e.amount;
       items.push({ date: e.date, label: e.label, amount: e.amount });

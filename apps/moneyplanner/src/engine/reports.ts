@@ -10,7 +10,7 @@ import { activeDebts, debtLifetime, debtOutflows, debtSchedule, interestFor } fr
 import { isTransfer } from './accounts';
 import { totalBalanceAt } from './balances';
 import { cardsWithPurchases, UNCATEGORIZED } from './forecast';
-import { chequeOutflows } from './debts/cheques';
+import { chequeDay, chequeOutflows } from './debts/cheques';
 import { debtStats } from './debts/stats';
 import { budgetPeriodFor, periodBudget, shiftPeriod } from './budget';
 
@@ -213,7 +213,7 @@ function earliestDate(input: PlanInput, todayStr: ISODate): ISODate | null {
   for (const t of input.transactions) dates.push(t.date);
   for (const r of input.recurring) dates.push(r.startDate);
   for (const d of activeDebts(input)) dates.push(d.type === 'plan' ? d.firstPaymentDate : d.balanceDate);
-  for (const c of input.cheques ?? []) dates.push(c.date);
+  for (const c of input.cheques ?? []) dates.push(chequeDay(c));
   const usable = dates.filter((d) => compareDates(d, todayStr) <= 0).sort(compareDates);
   return usable[0] ?? null;
 }

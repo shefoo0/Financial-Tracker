@@ -4,7 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 
 import type { Repository } from '@/data/repository';
 import { useDay } from '@/features/alerts/useDay';
-import { waitForIncome } from '@/features/payday/waiting';
+import { waitForAnswers } from '@/features/payday/waiting';
 import type { PlanInput } from '@/types';
 
 interface DataContextValue {
@@ -18,7 +18,7 @@ const DataContext = createContext<DataContextValue | null>(null);
 
 /** The everything-the-engine-needs snapshot, loaded once per write for the whole app. */
 export interface PlanInputState {
-  /** For balances and lists: income that is due and not confirmed is expected tomorrow. */
+  /** For balances and lists: income that is due and cheques whose date has come are expected tomorrow until the user answers. */
   data: PlanInput | undefined;
   /** Exactly what is saved, for editing an item's payments. */
   raw: PlanInput | undefined;
@@ -34,7 +34,7 @@ export function DataProvider({ repo, children }: { repo: Repository; children: R
   const value = useMemo(() => ({ repo, version, bump }), [repo, version, bump]);
   const { data: raw, error, loading, reload } = useLoad(repo, version, loadPlanInput, []);
   const day = useDay();
-  const data = useMemo(() => raw && waitForIncome(raw, day), [raw, day]);
+  const data = useMemo(() => raw && waitForAnswers(raw, day), [raw, day]);
   const plan = { data, raw, error, loading, reload };
   return (
     <DataContext.Provider value={value}>

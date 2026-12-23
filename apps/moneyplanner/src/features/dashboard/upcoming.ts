@@ -1,7 +1,7 @@
 // "Coming up": the next recurring occurrences and planned one-time items from today.
-import { allDebtPayments, chequesInRange, debtProgress, occurrencesInRange } from '@/engine';
+import { allDebtPayments, chequeDay, chequesInRange, debtProgress, isHeld, occurrencesInRange } from '@/engine';
 import { Palette } from '@/constants/theme';
-import { addDays, diffDays } from '@/lib/dates';
+import { addDays, diffDays, formatDate } from '@/lib/dates';
 import type { Category, Fils, ISODate, Kind, PlanInput } from '@/types';
 
 /** What "Paid" writes for an upcoming row: the kind and the ids/date/amount needed to record it. */
@@ -22,6 +22,8 @@ export interface UpcomingItem {
   when: string;
   /** '3 of 12 paid' for items with a fixed number of payments. */
   progress: string | null;
+  /** A cheque the bank has not cleared after its date. */
+  delayed?: boolean;
   href: string;
   markPaid: MarkPaid;
   /** Id of the recurring item, debt, cheque or planned item behind the row (what bill reminders are muted by). */
@@ -125,14 +127,17 @@ export function listUpcoming(input: PlanInput, todayStr: ISODate, days = 90): Up
     });
   }
   for (const c of chequesInRange(input, todayStr, to)) {
+    // One that is due and has not cleared keeps its own date, so it stays at the top.
+    const held = isHeld(c, todayStr);
     items.push({
       key: `c-${c.id}`,
-      date: c.date,
+      date: held ? c.date : chequeDay(c),
       title: `Cheque to ${c.payee}`,
       kind: 'cost',
       amount: c.amount,
       categoryId: null,
-      when: whenLabel(c.date, todayStr),
+      when: held && c.date < todayStr ? `due ${formatDate(c.date)}` : whenLabel(c.date, todayStr),
+      delayed: held && c.date < todayStr,
       progress: null,
       href: `/cheques/${c.id}`,
       refId: c.id,

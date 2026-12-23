@@ -4,6 +4,7 @@ import { MONTHS, addDays, addMonthKey, compareDates, formatMonth, monthKey, pars
 import { formatMoneyTrim } from '@/lib/money';
 import { budgetAlerts } from '../budget';
 import { forecast } from '../forecast';
+import { chequeDay, isHeld } from '../debts/cheques';
 import { activeDebts } from '../debts/schedule';
 import { debtStats } from '../debts/stats';
 
@@ -128,16 +129,21 @@ export function buildAlerts(input: PlanInput, today: ISODate): AppAlert[] {
   const idx = new Map(fc.days.map((d, i) => [d.date, i]));
   for (const c of input.cheques ?? []) {
     if (c.status !== 'upcoming') continue;
-    const i = idx.get(c.date);
-    if (i === undefined || compareDates(c.date, fc.asOf) <= 0) continue;
+    const day = chequeDay(c);
+    const held = isHeld(c, today);
+    const i = idx.get(day);
+    if (i === undefined || compareDates(day, fc.asOf) <= 0) continue;
     const start = i === 0 ? fc.balanceAsOf : fc.days[i - 1].balance;
     if (start < c.amount) {
       push({
         kind: 'cheque-uncovered',
         severity: 'high',
-        title: `Cheque to ${c.payee} on ${shortDate(c.date)}`,
-        message: `The cheque to ${c.payee} for ${money(c.amount)} is dated ${shortDate(c.date)}. The balance at the start of that day is projected at ${money(start)}.`,
-        date: c.date,
+        title: held ? `Cheque to ${c.payee}, not cleared yet` : `Cheque to ${c.payee} on ${shortDate(c.date)}`,
+        message: held
+          ? `The cheque to ${c.payee} for ${money(c.amount)}, dated ${shortDate(c.date)}, has not cleared. Your balance is ${money(start)}.`
+          : `The cheque to ${c.payee} for ${money(c.amount)} is dated ${shortDate(c.date)}. The balance at the start of that day is projected at ${money(start)}.`,
+        date: held ? c.date : day,
+        notify: !held,
         refId: c.id,
       });
     }

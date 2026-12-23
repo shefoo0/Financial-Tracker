@@ -190,6 +190,7 @@ const isCheque = (v: unknown): v is Cheque =>
   isStr(v.purpose) &&
   (v.status === 'upcoming' || v.status === 'cleared' || v.status === 'cancelled') &&
   nullOr(v.seriesId, isId) &&
+  (v.movesOn === undefined || nullOr(v.movesOn, isDate)) &&
   isStr(v.note);
 
 const isImportRecord = (v: unknown): v is ImportRecord =>

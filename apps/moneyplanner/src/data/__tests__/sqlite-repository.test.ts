@@ -354,6 +354,17 @@ describe('migration to v6 (money accounts) from every earlier version', () => {
   }
 });
 
+it('migration to v8 keeps every cheque as it was', async () => {
+  const db = require('expo-sqlite').__make();
+  for (let i = 0; i < 7; i++) db.raw.exec(`BEGIN;\n${MIGRATIONS[i]}\nPRAGMA user_version = ${i + 1};\nCOMMIT;`);
+  db.raw.prepare(`INSERT INTO cheques (id, payee, amount, date, purpose, status, series_id, note) VALUES ('q', 'Landlord', 400000, '2026-12-23', 'Rent', 'upcoming', NULL, '')`).run();
+  db.raw.prepare("INSERT INTO settings (key, value) VALUES ('onboarded', 'true')").run();
+  (globalThis as any).__nextDb = db;
+  const repo = createSqliteRepository('v7.db');
+  await repo.init();
+  expect(await repo.listCheques()).toEqual([{ id: 'q', payee: 'Landlord', amount: 400000, date: '2026-12-23', purpose: 'Rent', status: 'upcoming', seriesId: null, note: '' }]);
+});
+
 describe('migration to v7 (budget) from every earlier version', () => {
   // A database at each earlier version upgrades; its categories keep their limit and read as before (no group, no
   // rollover), and it gets the four default groups and empty budget tables.

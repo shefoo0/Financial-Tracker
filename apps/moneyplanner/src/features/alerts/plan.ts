@@ -2,6 +2,7 @@
 import { addDays, diffDays, parseISODate, today } from '@/lib/dates';
 import { formatMoneyTrim } from '@/lib/money';
 import type { AppAlert, BillReminders, ISODate, PlanInput } from '@/types';
+import { chequesInRange, isHeld } from '@/engine';
 import { listUpcoming } from '@/features/dashboard/upcoming';
 
 export const MAX_NOTIFICATIONS = 20;
@@ -28,8 +29,10 @@ export interface BillDue {
 /** Unpaid costs due in the next weeks: recurring costs, debt payments, cheques, planned one-time costs. */
 export function buildBills(input: PlanInput, todayStr: ISODate): BillDue[] {
   const cur = input.settings.currency;
+  // A cheque that did not clear yet has its own question.
+  const held = new Set((input.cheques ?? []).filter((c) => isHeld(c, todayStr)).map((c) => c.id));
   return listUpcoming(input, todayStr, BILL_HORIZON_DAYS)
-    .filter((u) => u.kind === 'cost')
+    .filter((u) => u.kind === 'cost' && !held.has(u.refId))
     .map((u) => ({ key: u.key, refId: u.refId, date: u.date, title: u.title, amount: formatMoneyTrim(u.amount, cur) }));
 }
 
@@ -41,6 +44,13 @@ export function buildIncome(input: PlanInput, todayStr: ISODate): BillDue[] {
     .filter((u) => u.kind === 'income' && u.markPaid.kind === 'recurring')
     .map((u) => ({ key: u.key, refId: u.refId, date: u.date, title: u.title, amount: formatMoneyTrim(u.amount, cur) }));
   return [...due, ...next];
+}
+
+/** Cheques to ask about, once: the morning after their date (the bank clears them during the day). */
+export function buildCheques(input: PlanInput, todayStr: ISODate): BillDue[] {
+  return chequesInRange(input, todayStr, addDays(todayStr, BILL_HORIZON_DAYS))
+    .map((c) => ({ key: `c-${c.id}`, refId: c.id, date: addDays(c.date, 1), title: c.payee, amount: formatMoneyTrim(c.amount, input.settings.currency) }))
+    .filter((c) => c.date >= todayStr);
 }
 
 /** "due today", "due tomorrow", "due in 3 days". */
@@ -74,6 +84,7 @@ export function planNotifications(
   bills: BillDue[] = [],
   reminders: BillReminders | null = null,
   income: BillDue[] = [],
+  cheques: BillDue[] = [],
 ): PlannedNotification[] {
   const seen = new Set<string>();
   const out: PlannedNotification[] = [];
@@ -100,14 +111,17 @@ export function planNotifications(
       });
     }
   }
-  for (const i of income) {
+  const asks = [
+    ...income.map((i) => ({ i, id: `income:${i.key}`, title: `Did ${i.title} arrive?`, body: `${i.amount} is due today. Open Money Planner to add it to your balance.` })),
+    ...cheques.map((i) => ({ i, id: `cheque:${i.key}`, title: `Did the cheque to ${i.title} clear?`, body: `${i.amount}. Tick it in Coming up when it does. Until then it is held back from what is safe to spend.` })),
+  ];
+  for (const { i, id, title, body } of asks) {
     const { year, month, day } = parseISODate(i.date);
     const at = new Date(year, month - 1, day, NOTIFY_HOUR, 0, 0, 0);
     // Later that day the question on Home is enough.
     if (at.getTime() <= now.getTime()) continue;
-    const id = `income:${i.key}`;
     priority.add(id);
-    out.push({ alertId: id, at, title: locked ? GENERIC_TITLE : `Did ${i.title} arrive?`, body: locked ? GENERIC_BODY : `${i.amount} is due today. Open Money Planner to add it to your balance.` });
+    out.push({ alertId: id, at, title: locked ? GENERIC_TITLE : title, body: locked ? GENERIC_BODY : body });
   }
   for (const a of alerts) {
     if (!a.notifyOn || seen.has(a.id)) continue;

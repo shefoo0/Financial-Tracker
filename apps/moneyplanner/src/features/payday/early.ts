@@ -66,13 +66,22 @@ export async function setOccurrencePaid(
   return action;
 }
 
-/** Marks a cheque cleared; one cleared before its date leaves the account today. Returns the saved cheque. */
-export async function clearCheque(repo: Repository, cheque: Cheque, today: ISODate, inBalance = false): Promise<Cheque> {
-  const early = compareDates(cheque.date, today) > 0;
-  const cleared: Cheque = { ...cheque, status: 'cleared', date: early ? today : cheque.date };
-  await repo.upsertCheques([cleared]);
-  if (!inBalance && compareDates(cheque.date, today) >= 0) await addToTodaysBalance(repo, {}, today, -cheque.amount);
-  return cleared;
+/**
+ * Marks a cheque cleared: its money leaves the balance today, whatever the date on it. `inBalance`: the user said the
+ * balance they set already had it taken off. Returns an undo.
+ */
+export async function clearCheque(repo: Repository, cheque: Cheque, today: ISODate, inBalance = false): Promise<() => Promise<void>> {
+  const start = (await repo.getSettings()).startingBalanceDate;
+  // As saved: the loaded plan gives one that is due another day.
+  const { movesOn: _, ...saved } = cheque;
+  const day = inBalance && compareDates(start, today) < 0 && compareDates(start, cheque.date) >= 0 ? start : today;
+  const ahead = compareDates(cheque.date, today) > 0;
+  await repo.upsertCheques([{ ...saved, status: 'cleared', ...(ahead ? { date: today } : day !== cheque.date ? { movesOn: day } : {}) }]);
+  if (!inBalance) await addToTodaysBalance(repo, {}, today, -cheque.amount);
+  return async () => {
+    await repo.upsertCheques([saved]);
+    if (!inBalance) await addToTodaysBalance(repo, {}, today, cheque.amount);
+  };
 }
 
 /** The part of an item dated today that a balance typed today does not hold yet: what the user records now is new. */
