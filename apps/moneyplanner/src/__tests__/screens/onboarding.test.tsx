@@ -39,8 +39,8 @@ describe('Onboarding wizard', () => {
     await fireEvent.press(await screen.findByTestId('onboarding-terms'));
     await fireEvent.press(screen.getByTestId('onboarding-privacy'));
     expect(open.mock.calls.map(([u]) => u)).toEqual([
-      'https://shefoo0.github.io/financial-tracker/terms/moneyplanner/',
-      'https://shefoo0.github.io/financial-tracker/privacy/moneyplanner/',
+      'https://shefoo0.github.io/Financial-Tracker/terms/moneyplanner/',
+      'https://shefoo0.github.io/Financial-Tracker/privacy/moneyplanner/',
     ]);
     await fireEvent.press(screen.getByTestId('onboarding-next'));
     expect(screen.queryByTestId('onboarding-legal')).toBeNull();

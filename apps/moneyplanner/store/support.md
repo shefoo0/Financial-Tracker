@@ -34,4 +34,4 @@ Need help or want to report a problem? Email jokester-fidgety97@bravealias.com. 
 
 **Pro.** Pro is monthly, yearly (the first 3 days free) or a one-time lifetime purchase. Subscriptions renew until you cancel them in Google Play (Payments & subscriptions) or the App Store (Settings > your name > Subscriptions); the Pro screen has a Manage subscription button. Cancel at least 24 hours before the trial or period ends to avoid the next charge. Use Restore purchase in the app on a new phone with the same store account.
 
-See the [privacy policy](https://shefoo0.github.io/financial-tracker/privacy/moneyplanner/) and the [terms of use](https://shefoo0.github.io/financial-tracker/terms/moneyplanner/) for details.
+See the [privacy policy](https://shefoo0.github.io/Financial-Tracker/privacy/moneyplanner/) and the [terms of use](https://shefoo0.github.io/Financial-Tracker/terms/moneyplanner/) for details.

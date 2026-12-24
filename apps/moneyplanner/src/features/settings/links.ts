@@ -1,6 +1,7 @@
 // Links shown in Settings > About. The privacy policy page is generated into docs/ (scripts/publish-pages.mjs)
 // and served by GitHub Pages from the public repository (Settings -> Pages -> main, /docs).
-const PAGES = 'https://shefoo0.github.io/financial-tracker';
+/** Case matters here: GitHub Pages uses the repository's exact name. */
+const PAGES = 'https://shefoo0.github.io/Financial-Tracker';
 export const PRIVACY_POLICY_URL: string | null = `${PAGES}/privacy/moneyplanner/`;
 /** The app's own terms of use (store/terms.md). */
 export const TERMS_URL = `${PAGES}/terms/moneyplanner/`;
