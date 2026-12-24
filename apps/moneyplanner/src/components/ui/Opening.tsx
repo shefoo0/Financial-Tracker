@@ -16,13 +16,20 @@ const LINE = 'M330 498 L426 498 L476 622 L592 622 L668 432';
 const BOX = { x: 272, y: 272, side: 480 };
 const DOT = { size: (124 / BOX.side) * SIZE, left: ((668 - 62 - BOX.x) / BOX.side) * SIZE, top: ((432 - 62 - BOX.y) / BOX.side) * SIZE };
 
-const state = { played: false };
+const state: { played: boolean; hold: (() => Promise<unknown>) | null } = { played: false, hold: null };
 /** True once the opening has run (or was skipped): later waits show plain screens. */
 export const openingPlayed = () => state.played;
 /** No opening this time, e.g. when the app opens on the lock screen. */
 export function skipOpening() {
   state.played = true;
 }
+
+/** Something to wait for after the line is drawn, before the app appears (an ad). Returns whether an opening will wait. */
+export function setOpeningHold(hold: (() => Promise<unknown>) | null): boolean {
+  state.hold = hold;
+  return !state.played;
+}
+const held = () => (state.hold ? state.hold().catch(() => undefined) : Promise.resolve());
 
 function Line({ opacity = 1 }: { opacity?: number }) {
   return (
@@ -63,14 +70,15 @@ export function Opening() {
       Animated.parallel([
         go(draw, 850, 60, Easing.bezier(0.5, 0, 0.3, 1)),
         go(dot, 320, 640, Easing.bezier(0.3, 1.7, 0.5, 1)),
-      ]).start(() => {
+      ]).start(async () => {
+        await held();
         if (!alive) return;
         // Up to the top part of the screen behind: Home's green field (or away, where a screen has none).
         setTarget(Math.max(0, fieldNow.height - Radius.sheet));
         Animated.parallel([go(lift, 500, 0, Easing.bezier(0.22, 0.8, 0.2, 1)), go(leave, 220, 320, Easing.linear)]).start(done);
       });
     AccessibilityInfo.isReduceMotionEnabled()
-      .then((reduce) => alive && (reduce ? done() : play()))
+      .then((reduce) => alive && (reduce ? held().then(done) : play()))
       .catch(done);
     return () => {
       alive = false;

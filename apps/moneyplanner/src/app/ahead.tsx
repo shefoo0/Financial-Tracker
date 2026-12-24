@@ -8,6 +8,7 @@ import { signed, type SeriesPoint } from '@/components/charts/chartMath';
 import { Radius, Spacing } from '@/constants/theme';
 import { usePlanInput } from '@/data/DataProvider';
 import { useSettingSetter } from '@/data/useSettingSetter';
+import { useBreakAd } from '@/features/ads/AdsProvider';
 import { AHEAD_RANGES, aheadOf, dayMonth, type Ahead } from '@/features/ahead/ahead';
 import { AheadLine } from '@/features/ahead/AheadLine';
 import { ErrorScreen, LoadingScreen } from '@/features/dashboard/Parts';
@@ -20,6 +21,7 @@ import type { ChartRange, Fils, PlanInput } from '@/types';
 
 export default function AheadScreen() {
   const { data, loading, error, reload } = usePlanInput();
+  useBreakAd();
   if (!data) return loading && !error ? <LoadingScreen /> : <ErrorScreen onRetry={reload} />;
   return <AheadBody input={data} />;
 }

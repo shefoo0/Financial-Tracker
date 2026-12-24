@@ -8,6 +8,7 @@ import { ActivityIndicator, Animated, Easing, StyleSheet, View } from 'react-nat
 import { Button, EmptyState, FieldHeightContext, fieldNow, Screen, useReduceMotion } from '@/components/ui';
 import { hiddenFromA11y } from '@/components/ui/internal';
 import { useRepoQuery } from '@/data/DataProvider';
+import { AdStrip } from '@/features/ads/AdCard';
 import { TabBar, TABS } from '@/features/nav/TabBar';
 import { QuickAddHost } from '@/features/quickadd/QuickAdd';
 import { useTheme } from '@/hooks/use-theme';
@@ -22,6 +23,7 @@ const slideAndFade = ({ current }: { current: { progress: Animated.Value } }) =>
   },
 });
 
+const STRIP_TABS = new Set(['month', 'plan']);
 const TALL = 1200;
 
 /** The one field behind all tabs, moved up or down to the height the open tab asks for. */
@@ -95,7 +97,13 @@ export default function TabLayout() {
       <View style={[styles.fill, { backgroundColor: c.background }]}>
         <Field height={height} still={reduce} />
         <Tabs
-          tabBar={(props) => <TabBar {...props} />}
+          tabBar={(props) => (
+            <>
+              {/* Home and Budget have a card in the page instead: one ad on a screen. */}
+              {STRIP_TABS.has(props.state.routes[props.state.index].name) ? <AdStrip /> : null}
+              <TabBar {...props} />
+            </>
+          )}
           screenOptions={screenOptions}
           screenListeners={{
             state: (e) => {

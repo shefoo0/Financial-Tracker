@@ -12,6 +12,7 @@ import { Button, EmptyState, Opening, OpeningStill, Screen } from "@/components/
 import { FontFamily } from "@/constants/theme";
 import { ProfileProvider } from "@/data/profiles/ProfileProvider";
 import { ProProvider } from "@/lib/pro";
+import { AdsProvider, StartAd } from "@/features/ads/AdsProvider";
 import { AlertScheduler } from "@/features/alerts/AlertScheduler";
 import { AutoBackup } from "@/features/backup/AutoBackup";
 import { WidgetSync } from "@/features/widgets/WidgetSync";
@@ -205,11 +206,14 @@ export default function RootLayout() {
           <AlertScheduler />
           <AutoBackup />
           <WidgetSync />
+          <AdsProvider>
           <LockGate>
             <IncomingShareHandler />
             <AppStack />
+            <StartAd />
             <Opening />
           </LockGate>
+          </AdsProvider>
         </Themed>
         </LookProvider>
       </ProProvider>

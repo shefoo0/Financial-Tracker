@@ -142,6 +142,13 @@
       "./plugins/with-proguard-rules",
       "expo-iap",
       [
+        "react-native-google-mobile-ads",
+        {
+          "androidAppId": "ca-app-pub-6436972338326734~6847830863",
+          "delayAppMeasurementInit": true
+        }
+      ],
+      [
         "expo-widgets",
         {
           "enableAndroid": true,

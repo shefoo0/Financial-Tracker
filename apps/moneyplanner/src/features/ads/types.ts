@@ -1,0 +1,20 @@
+import type { ComponentType } from 'react';
+
+/** A full-screen ad being loaded, or ready. */
+export interface FullAd {
+  /** Resolves to true when it can be shown, false when there is none. */
+  loaded: Promise<boolean>;
+  /** Shows it; resolves when it is closed (false: it could not be shown). */
+  show(): Promise<boolean>;
+}
+
+/** What the app needs from Google's ad library, so tests and the other platforms can do without it. */
+export interface AdSdk {
+  supported: boolean;
+  /** Asks for consent where the law needs it, then starts the library. `ok`: ads may be requested. */
+  start(): Promise<{ ok: boolean; privacyOptions: boolean }>;
+  /** Google's form to change the consent given before. */
+  showPrivacyOptions(): Promise<void>;
+  loadFull(kind: 'start' | 'break'): FullAd | null;
+  Banner: ComponentType<{ onLoaded: () => void; onFailed: () => void }>;
+}

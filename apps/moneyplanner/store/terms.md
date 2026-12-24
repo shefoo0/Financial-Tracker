@@ -42,7 +42,7 @@ We give you a personal, non-transferable right to use the app on devices you own
 
 ## Ads
 
-The free version may show ads from other companies. We do not choose or recommend what they advertise, and dealing with an advertiser is between you and them. Pro has no ads.
+The free version shows ads from other companies. We do not choose or recommend what they advertise, and dealing with an advertiser is between you and them. Pro has no ads.
 
 ## Changes to the app
 

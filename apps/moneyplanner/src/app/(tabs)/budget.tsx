@@ -9,6 +9,7 @@ import { Button, Card, EmptyState, FieldButton, HeroAmount, Screen, ScreenHeader
 import { Radius, Spacing } from '@/constants/theme';
 import { usePlanInput, useRepoMutation } from '@/data/DataProvider';
 import { budgetPeriodFor, periodBudget, periodStartDay, shiftPeriod, type CategoryBudget, type PeriodBudget } from '@/engine';
+import { AdCard } from '@/features/ads/AdCard';
 import { CategorySheet, ProBadge } from '@/features/budget/CategorySheet';
 import { moveCategory } from '@/features/budget/groups';
 import { periodLabel } from '@/features/budget/labels';
@@ -187,6 +188,7 @@ function BudgetBody({ input }: { input: PlanInput }) {
             </Pressable>
           )}
 
+          {pb.categories.length > 0 && <AdCard />}
           <GoalsCard input={input} period={period} today={today} />
           <LeftToPlan pb={pb} currency={currency} onPlan={() => router.push('/budget-setup?step=amounts')} />
 

@@ -151,7 +151,7 @@ Storage is behind a repository interface (`src/data/`), with an in-memory versio
 
 ## Data the app collects
 
-Nothing leaves the device: no account, no analytics, no ads, no network calls except the purchase SDK talking to the stores when Pro is bought. Financial data is stored only on the phone. Store privacy answers: **Data not collected** (on-device only), except purchase history handled by Apple/Google and RevenueCat. This is to be confirmed by QC against the code.
+Ads (P4, 2026-12-24): Google AdMob for free users on Android (src/features/ads), never given any plan data; the rest of this paragraph is about the user's own data. Nothing leaves the device: no account, no analytics, no network calls except the purchase SDK talking to the stores when Pro is bought. Financial data is stored only on the phone. Store privacy answers: **Data not collected** (on-device only), except purchase history handled by Apple/Google and RevenueCat. This is to be confirmed by QC against the code.
 
 ## Store notes
 

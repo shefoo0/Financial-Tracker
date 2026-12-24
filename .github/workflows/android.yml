@@ -31,6 +31,10 @@ on:
         description: "Test builds only: unlock the app's paid features (EXPO_PUBLIC_PRO_PREVIEW=1) so they can be tried on a phone before the real purchase exists"
         type: boolean
         default: false
+      real_ads:
+        description: "Release builds only: show real ads. Leave off for testers: they see Google's sample ads"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -59,6 +63,7 @@ jobs:
       APP: ${{ inputs.app }}
       BUILD: ${{ inputs.build }}
       PRO_PREVIEW: ${{ inputs.pro_preview }}
+      REAL_ADS: ${{ inputs.real_ads }}
     outputs:
       artifact: ${{ steps.collect.outputs.artifact }}
     steps:
@@ -133,6 +138,11 @@ jobs:
             [ "$BUILD" = "test" ] || { echo "::error::pro_preview is only allowed for test builds."; exit 1; }
             export EXPO_PUBLIC_PRO_PREVIEW=1
             echo "::notice::This APK unlocks paid features for testing. Don't share it as the real app."
+          fi
+          # Taps on your own real ads can close the AdMob account, so only a public release has them.
+          if [ "$REAL_ADS" = "true" ]; then
+            [ "$BUILD" = "release" ] || { echo "::error::real_ads is only allowed for release builds."; exit 1; }
+            export EXPO_PUBLIC_REAL_ADS=1
           fi
           tasks="assembleRelease"
           # Test builds only need modern phones (arm64) and the emulator (x86_64),

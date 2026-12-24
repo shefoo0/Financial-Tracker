@@ -5,6 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { T } from '@/components/ui';
 import { Radius, Spacing } from '@/constants/theme';
+import { stripNow } from '@/features/ads/AdCard';
 import { useBigText } from '@/hooks/use-big-text';
 import { useTheme } from '@/hooks/use-theme';
 
@@ -33,7 +34,7 @@ export function UndoBar({
   return (
     // The SafeAreaView keeps the bar above the home indicator.
     <SafeAreaView edges={['bottom']} pointerEvents="box-none" style={{ position: 'absolute', left: 0, right: 0, bottom: 0 }}>
-    <View pointerEvents="box-none" style={{ marginLeft: Spacing.three, marginRight: Spacing.three, marginBottom: wide ? 80 : 16 }}>
+    <View pointerEvents="box-none" style={{ marginLeft: Spacing.three, marginRight: Spacing.three, marginBottom: wide ? 80 + stripNow.height : 16 }}>
       <View
         accessibilityRole="alert"
         accessibilityLiveRegion="polite"

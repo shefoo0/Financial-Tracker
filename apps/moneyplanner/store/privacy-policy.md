@@ -2,7 +2,7 @@
 
 Last updated: 24 December 2026
 
-Money Planner ("the app") is a personal money planner. This page explains what happens to your information. In short: your money data is kept on your phone. We have no server and cannot see it.
+Money Planner ("the app") is a personal money planner. This page explains what happens to your information. In short: your money data is kept on your phone. We have no server and cannot see it. The free version shows ads from Google, which uses some information about your phone. Pro has no ads.
 
 "We" means the developer of Money Planner, named on the app's store page. You can reach us at the address at the end.
 
@@ -57,11 +57,30 @@ Pro (a monthly or yearly subscription, or a one-time lifetime purchase) is handl
 
 ## Ads
 
-This version of the app has no ads. If a later version shows ads, we will update this policy before that version is released, and ask for your consent where the law requires it.
+On Android, the free version shows ads from Google AdMob. Pro has no ads, and the ad service is not started for Pro users. The iPhone version has no ads.
+
+**Your money data is never used for ads.** The app does not give Google your entries, balances, names, categories or statements.
+
+To show and measure ads and to prevent fraud, Google collects and uses information from your phone:
+
+- your phone's advertising ID and other device or app identifiers
+- your IP address, which can show roughly where you are
+- which ads you see and tap, and how you use them
+- technical information, such as the phone model, the app version, performance and errors
+
+Google and its advertising partners may use this to show ads based on your interests. See [how Google uses information from apps that use its services](https://policies.google.com/technologies/partner-sites).
+
+Your choices:
+
+- Where the law requires it, the app asks for your consent before it shows ads. You can change your answer in Settings, About, Ad privacy choices.
+- You can delete your advertising ID or turn off personalised ads in your phone's settings (usually under Google, Ads).
+- You can remove ads completely with Pro.
+
+Ads can open websites or apps of other companies. Their own privacy policies apply there.
 
 ## Sharing
 
-We do not sell your information. We do not have your money data, so we cannot share it. The companies named above (Google and Apple) handle information only as described on this page.
+We do not sell your information. We do not have your money data, so we cannot share it. The ad service in the free version collects the information listed under Ads, and Google may share it with its advertising partners. Otherwise, the companies named above (Google and Apple) handle information as described on this page and in their own policies.
 
 ## Deleting your data
 

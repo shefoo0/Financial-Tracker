@@ -52,5 +52,14 @@ name: Lock with a PIN
     id: lock-key-3
 - tapOn:
     id: lock-key-4
+# After the PIN a free user may get the start ad (Google's sample here): close it.
+- waitForAnimationToEnd
+- runFlow:
+    when:
+      platform: Android
+      notVisible:
+        id: dashboard-screen
+    commands:
+      - back
 - assertVisible:
     id: dashboard-screen

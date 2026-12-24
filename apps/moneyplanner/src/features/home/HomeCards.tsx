@@ -1,10 +1,12 @@
 // Renders the visible Home cards from the saved layout, each in its frame (the pencil at the top right opens the
 // card's edit sheet), then the "Edit Home" link.
 import { useRouter } from 'expo-router';
+import { Fragment } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { T } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
+import { AdCard } from '@/features/ads/AdCard';
 import { EditButton } from '@/features/edit';
 import { cardFor, type HomeCardDef } from './cards';
 import type { HomeCtx, SheetKey } from './ctx';
@@ -48,10 +50,15 @@ export function HomeCards({ ctx, editHomeTip }: { ctx: HomeCtx; editHomeTip: boo
   const defs = homeLayoutOf(ctx.input.settings)
     .filter((e) => e.visible)
     .flatMap((e) => cardFor(e.id) ?? []);
+  // The ad goes under the balance, or under the first card when the balance is hidden.
+  const adAfter = defs.find((d) => d.id === 'balance') ?? defs[0];
   return (
     <>
       {defs.map((def) => (
-        <CardFrame key={def.id} def={def} ctx={ctx} />
+        <Fragment key={def.id}>
+          <CardFrame def={def} ctx={ctx} />
+          {def === adAfter ? <AdCard /> : null}
+        </Fragment>
       ))}
       {defs.length === 0 ? (
         <T tone="secondary" testID="home-no-cards">
