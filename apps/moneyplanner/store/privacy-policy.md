@@ -81,4 +81,4 @@ If this policy changes, we will update the date above. Changes that affect your 
 
 ## Contact
 
-Questions: jokester-fidgety97@bravealias.com
+Questions: shefoo.studio.4@gmail.com

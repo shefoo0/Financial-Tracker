@@ -6,7 +6,7 @@ export const PRIVACY_POLICY_URL: string | null = `${PAGES}/privacy/moneyplanner/
 /** The app's own terms of use (store/terms.md). */
 export const TERMS_URL = `${PAGES}/terms/moneyplanner/`;
 /** Support address shown in About; null until one is published (About then points to the store page). */
-export const SUPPORT_EMAIL: string | null = 'jokester-fidgety97@bravealias.com';
+export const SUPPORT_EMAIL: string | null = 'shefoo.studio.4@gmail.com';
 
 /**
  * Terms for buying Pro (subscriptions need a Terms of Use link on the paywall): Apple's standard licence agreement on

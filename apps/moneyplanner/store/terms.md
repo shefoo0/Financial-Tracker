@@ -73,4 +73,4 @@ We may update these terms and will change the date above. We will mention import
 
 ## Contact
 
-Questions: jokester-fidgety97@bravealias.com
+Questions: shefoo.studio.4@gmail.com
