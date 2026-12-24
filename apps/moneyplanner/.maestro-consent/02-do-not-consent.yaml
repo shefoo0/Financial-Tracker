@@ -11,4 +11,4 @@ appId: com.shefoo.moneyplanner
 - tapOn:
     id: tab-plan
 - assertVisible:
-    id: plan-screen
+    id: plan-add-income

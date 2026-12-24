@@ -8,10 +8,16 @@ appId: com.shefoo.moneyplanner
     visible:
       id: dashboard-screen
     timeout: 20000
+# Home is still empty (no cards), so the ad to look for is the strip on Plan.
+- tapOn:
+    id: tab-plan
 - extendedWaitUntil:
     visible:
-      id: ad-card
+      id: ad-strip
     timeout: 60000
+- takeScreenshot: consent-ad
+- tapOn:
+    id: tab-index
 # Settings opens the form again.
 - tapOn:
     id: home-settings
