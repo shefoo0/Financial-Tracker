@@ -1,12 +1,13 @@
 // When a full-screen ad may show (developer, 2026-12-24):
 // - "start": each time the app is opened, over the opening, before Home appears. If it isn't there within a moment the
-//   app opens without it. Coming back after 10 minutes away counts as opening again; a quick look at another app doesn't.
+//   app opens without it. Coming back after a minute away counts as opening again (Android keeps a closed app
+//   running, and the lock asks for the PIN again after the same minute); a quick look at another app doesn't.
 // - "break": at most once a day, on the way back from "Your balance ahead", and not right after a start ad.
-// Never during setup, over the lock screen or a form, and never for Pro.
+// Never during setup or over the lock screen, and never for Pro.
 import type { AdSdk, FullAd } from './types';
 
-export const START_WAIT_MS = 2500;
-export const AWAY_MS = 10 * 60_000;
+export const START_WAIT_MS = 5000;
+export const AWAY_MS = 60_000;
 /** Google's limit: a start ad loaded longer ago than this is not shown. */
 export const FRESH_MS = 4 * 3600_000;
 export const BREAK_GAP_MS = 3 * 60_000;
@@ -49,6 +50,11 @@ export class FullAds {
     if (state === 'on') this.loadStart();
     if (state === 'off') this.held = this.breakAd = null;
     this.wake();
+  }
+
+  /** Whether a start ad is due and may still come. */
+  expected() {
+    return this.due && !this.showing && this.state !== 'off';
   }
 
   /** The first visit, straight after setup, is not interrupted. */

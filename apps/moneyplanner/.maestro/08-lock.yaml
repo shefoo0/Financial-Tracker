@@ -53,6 +53,10 @@ name: Lock with a PIN
 - tapOn:
     id: lock-key-4
 # After the PIN a free user may get the start ad (Google's sample here): close it.
+- extendedWaitUntil:
+    notVisible:
+      id: start-wait
+    timeout: 10000
 - waitForAnimationToEnd
 - runFlow:
     when:

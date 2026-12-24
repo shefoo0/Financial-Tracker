@@ -2,13 +2,14 @@ import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { useEffect } from 'react';
 import { Text } from 'react-native';
 
+import { skipOpening } from '@/components/ui';
 import { defaultSettings } from '@/data/defaults';
 import { ProProvider } from '@/lib/pro';
 import type { ProStore } from '@/lib/purchases';
 import { renderWithRepo } from '../../../../test-support/render';
 import { router } from '../../../../test-support/expo-router-mock';
 import { AdCard, AdStrip, stripNow } from '../AdCard';
-import { AdsProvider, useAds } from '../AdsProvider';
+import { AdsProvider, StartAd, useAds } from '../AdsProvider';
 import type { AdSdk } from '../types';
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -85,4 +86,31 @@ it('no ad to show: the frame goes away', async () => {
   expect(screen.queryByTestId('ad-card')).toBeNull();
   expect(screen.queryByTestId('ad-strip')).toBeNull();
   expect(stripNow.height).toBe(0);
+});
+
+it('after a PIN (no opening) the start ad covers the app until it is closed, and does not come back on a profile switch', async () => {
+  skipOpening();
+  let close = (_: boolean) => {};
+  const showAd = jest.fn(() => new Promise<boolean>((r) => (close = r)));
+  const { sdk } = fake({ loadFull: (kind) => (kind === 'start' ? { loaded: Promise.resolve(true), show: showAd } : null) });
+  const app = () =>
+    renderWithRepo(
+      <ProProvider store={store}>
+        <AdsProvider sdk={sdk}>
+          <StartAd />
+        </AdsProvider>
+      </ProProvider>,
+      { settings: settings() },
+    );
+  await app();
+  expect(screen.getByTestId('start-wait', { includeHiddenElements: true })).toBeTruthy();
+  await waitFor(() => expect(showAd).toHaveBeenCalledTimes(1));
+  await act(async () => close(true));
+  expect(screen.queryByTestId('start-wait')).toBeNull();
+  await screen.unmount();
+
+  await app();
+  await act(async () => {});
+  expect(screen.queryByTestId('start-wait')).toBeNull();
+  expect(showAd).toHaveBeenCalledTimes(1);
 });

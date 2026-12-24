@@ -1,8 +1,8 @@
 // The two small ads (design: money-planner-ads-mockup, 2026-12-24). Never two on one screen: the card scrolls with Home
 // and Budget, the strip sits above the tab bar on Month and Plan. Their space is kept from the start, so nothing jumps
 // under a finger when the ad arrives.
-import { useRouter } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
+import { useFocusEffect, useRouter } from 'expo-router';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { T } from '@/components/ui';
@@ -16,22 +16,44 @@ export const stripNow = { height: 0 };
 const AD = { width: 320, height: 50 };
 
 /** The ad itself; tells when there is none to show, so its frame can go. */
-function useSlot() {
+function useSlot(onNone?: () => void) {
   const { on, sdk } = useAds();
   const [none, setNone] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const onLoaded = useCallback(() => setLoaded(true), []);
-  const onFailed = useCallback(() => setNone(true), []);
+  const onFailed = useCallback(() => {
+    setNone(true);
+    onNone?.();
+  }, [onNone]);
   // A later refresh that finds no ad keeps the one that is there.
   const show = on && (!none || loaded);
   return { show, ad: show ? <View style={styles.ad}><sdk.Banner onLoaded={onLoaded} onFailed={onFailed} /></View> : null };
 }
 
 export function AdCard({ testID = 'ad-card' }: { testID?: string }) {
+  // The tabs stay open in the background: if there was no ad to show, the next visit asks for one again.
+  const [attempt, setAttempt] = useState(0);
+  const none = useRef(false);
+  const onNone = useCallback(() => {
+    none.current = true;
+  }, []);
+  useFocusEffect(
+    useCallback(
+      () => () => {
+        if (none.current) setAttempt((n) => n + 1);
+        none.current = false;
+      },
+      [],
+    ),
+  );
+  return <AdFrame key={attempt} testID={testID} onNone={onNone} />;
+}
+
+function AdFrame({ testID, onNone }: { testID: string; onNone: () => void }) {
   const c = useTheme();
   const router = useRouter();
   const { width } = useWindowDimensions();
-  const { show, ad } = useSlot();
+  const { show, ad } = useSlot(onNone);
   if (!show) return null;
   // Google's small ad is 320 wide: on a narrow phone the card uses the page's margins too.
   const spill = Math.max(0, Math.ceil((AD.width - (width - Spacing.gutter * 2)) / 2));

@@ -2,7 +2,7 @@
 // no keywords, amounts or names.
 import mobileAds, { AdEventType, AdsConsent, AdsConsentDebugGeography, AppOpenAd, BannerAd, BannerAdSize, InterstitialAd, MaxAdContentRating } from 'react-native-google-mobile-ads';
 
-import type { AdSdk, FullAd } from './types';
+import type { AdSdk, AdState, FullAd } from './types';
 import { consentTest, unitFor } from './units';
 
 function Banner({ onLoaded, onFailed }: { onLoaded: () => void; onFailed: () => void }) {
@@ -30,17 +30,26 @@ function loadFull(kind: 'start' | 'break'): FullAd | null {
   };
 }
 
+/** Starts the ad service if ads may be requested now. */
+async function run(): Promise<AdState> {
+  const info = await AdsConsent.getConsentInfo();
+  const privacyOptions = String(info.privacyOptionsRequirementStatus) === 'REQUIRED';
+  if (!info.canRequestAds) return { ok: false, privacyOptions };
+  await mobileAds().setRequestConfiguration({ maxAdContentRating: MaxAdContentRating.PG });
+  await mobileAds().initialize();
+  return { ok: true, privacyOptions };
+}
+
 export const adSdk: AdSdk = {
   supported: true,
-  start: async () => {
+  start: async (early) => {
     // Without a connection or a form this throws; what was agreed before still counts.
-    await AdsConsent.gatherConsent(consentTest() ? { debugGeography: AdsConsentDebugGeography.EEA } : {}).catch(() => null);
-    const info = await AdsConsent.getConsentInfo();
-    const privacyOptions = String(info.privacyOptionsRequirementStatus) === 'REQUIRED';
-    if (!info.canRequestAds) return { ok: false, privacyOptions };
-    await mobileAds().setRequestConfiguration({ maxAdContentRating: MaxAdContentRating.PG });
-    await mobileAds().initialize();
-    return { ok: true, privacyOptions };
+    const asking = AdsConsent.gatherConsent(consentTest() ? { debugGeography: AdsConsentDebugGeography.EEA } : {}).catch(() => null);
+    // Google keeps the answer of earlier starts, so ads can load while it is checked again.
+    const before = await run().catch(() => null);
+    if (before?.ok) early(before);
+    await asking;
+    return run();
   },
   showPrivacyOptions: async () => {
     await AdsConsent.showPrivacyOptionsForm();

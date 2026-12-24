@@ -9,6 +9,7 @@ import { useProfiles } from '@/data/profiles/ProfileProvider';
 import { AlertsSheet, BalanceSheet, PaydaySheet, RemindersSheet, SpendingSheet } from '@/features/edit';
 import { ErrorScreen, LoadingScreen } from '@/features/dashboard/Parts';
 import { useDashboardModel } from '@/features/dashboard/useDashboardModel';
+import { AdCard } from '@/features/ads/AdCard';
 import { HomeCards } from '@/features/home/HomeCards';
 import { HomeHello, HomeHero } from '@/features/home/HomeHero';
 import type { HomeCtx, SheetKey } from '@/features/home/ctx';
@@ -128,6 +129,7 @@ function DashboardBody({ input }: { input: PlanInput }) {
             </View>
           }
         />
+        <AdCard />
       </Screen>
     );
   }

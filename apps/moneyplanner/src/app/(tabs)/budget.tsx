@@ -188,7 +188,7 @@ function BudgetBody({ input }: { input: PlanInput }) {
             </Pressable>
           )}
 
-          {pb.categories.length > 0 && <AdCard />}
+          <AdCard />
           <GoalsCard input={input} period={period} today={today} />
           <LeftToPlan pb={pb} currency={currency} onPlan={() => router.push('/budget-setup?step=amounts')} />
 
