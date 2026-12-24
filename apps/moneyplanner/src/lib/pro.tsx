@@ -13,6 +13,7 @@ import { AppState, Platform } from 'react-native';
 import { PRO_PLAN_IDS, type BuyOutcome, type PlanOffer, type ProPlan, type ProProof, type ProStore } from './purchases';
 import { store as phoneStore } from './store';
 import { haptic } from './haptics';
+import { isReviewCode } from './reviewCode';
 import { proofProduct, verifyProof } from './verify';
 
 export function isProPreviewBuild(): boolean {
@@ -46,6 +47,9 @@ const cache = {
   },
 };
 
+/** The reviewer's code, kept as typed and checked again at each launch. */
+export const REVIEW_CODE_KEY = 'moneyplanner.pro.review.v1';
+
 export interface ProState {
   /** Whether Pro features are unlocked for this phone. */
   isPro: boolean;
@@ -63,6 +67,8 @@ export interface ProState {
   message: string | null;
   buy(plan: ProPlan): Promise<void>;
   restore(): Promise<boolean>;
+  /** Unlocks Pro with the reviewers' code (Android only); null where codes are not used. */
+  redeem: ((code: string) => Promise<boolean>) | null;
 }
 
 const noStore: ProState = {
@@ -75,6 +81,7 @@ const noStore: ProState = {
   message: null,
   buy: async () => {},
   restore: async () => false,
+  redeem: null,
 };
 
 /** The plan a proof is for. */
@@ -92,14 +99,20 @@ export function ProProvider({
   children,
   store = phoneStore,
   verify = verifyWithPlayKey,
+  checkCode = isReviewCode,
 }: {
   children: ReactNode;
   store?: ProStore;
   /** Checks a signed proof (tests pass their own; it must be the same function on every render). */
   verify?: (proof: ProProof | null) => boolean;
+  /** Checks a reviewer's code (tests pass their own; the same function on every render). */
+  checkCode?: (code: string | null) => boolean;
 }) {
   const preview = isProPreviewBuild();
-  const [isPro, setPro] = useState(preview);
+  const [bought, setPro] = useState(preview);
+  /** Unlocked with the reviewers' code: apart from purchases, so the store's "nothing bought" does not lock it. */
+  const [review, setReview] = useState(false);
+  const isPro = bought || review;
   const [loading, setLoading] = useState(!preview);
   const [available, setAvailable] = useState(false);
   const [plan, setPlan] = useState<ProPlan | null>(null);
@@ -129,6 +142,7 @@ export function ProProvider({
     let stop = () => {};
     (async () => {
       const saved = await cache.get();
+      if (Platform.OS === 'android' && checkCode(await SecureStore.getItemAsync(REVIEW_CODE_KEY).catch(() => null)) && alive.current) setReview(true);
       if (saved && verify(saved) && alive.current) {
         setPro(true);
         setPlan(planOf(saved));
@@ -166,7 +180,7 @@ export function ProProvider({
       stop();
       void store.disconnect();
     };
-  }, [preview, store, verify, apply, recheck]);
+  }, [preview, store, verify, checkCode, apply, recheck]);
 
   const buy = useCallback(async (plan: ProPlan) => {
     setMessage(null);
@@ -194,9 +208,19 @@ export function ProProvider({
     }
   }, [store, apply]);
 
+  const redeem = useCallback(async (code: string) => {
+    const ok = checkCode(code);
+    setMessage(ok ? 'Pro is unlocked with your code.' : 'This code is not right. Check it and try again.');
+    if (ok) {
+      setReview(true);
+      await SecureStore.setItemAsync(REVIEW_CODE_KEY, code).catch(() => {});
+    }
+    return ok;
+  }, [checkCode]);
+
   const value = useMemo<ProState>(
-    () => ({ isPro, loading, available: available && !preview, plan, plans, busy, message, buy, restore }),
-    [isPro, loading, available, preview, plan, plans, busy, message, buy, restore],
+    () => ({ isPro, loading, available: available && !preview, plan, plans, busy, message, buy, restore, redeem: Platform.OS === 'android' ? redeem : null }),
+    [isPro, loading, available, preview, plan, plans, busy, message, buy, restore, redeem],
   );
   return <ProContext.Provider value={value}>{children}</ProContext.Provider>;
 }

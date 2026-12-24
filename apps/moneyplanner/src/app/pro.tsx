@@ -5,7 +5,7 @@ import { Stack } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, Alert, Linking, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 
-import { Button, Card, Screen, ScreenHeader, T } from '@/components/ui';
+import { Button, Card, Screen, ScreenHeader, T, TextField } from '@/components/ui';
 import { withAlpha } from '@/components/ui/internal';
 import { Radius, Spacing } from '@/constants/theme';
 import { manageSubscriptionUrl, PRIVACY_POLICY_URL, termsUrl } from '@/features/settings/links';
@@ -151,6 +151,19 @@ function PlanRow({ offer, selected, save, onPress }: { offer: PlanOffer; selecte
   );
 }
 
+/** For Google Play's reviewers: a small link that opens a field for their code (Android only). */
+function CodeEntry({ redeem }: { redeem: (code: string) => Promise<boolean> }) {
+  const [open, setOpen] = useState(false);
+  const [code, setCode] = useState('');
+  if (!open) return <Button label="Have a code?" variant="plain" onPress={() => setOpen(true)} testID="pro-code-open" />;
+  return (
+    <View style={{ gap: Spacing.two }}>
+      <TextField label="Code" value={code} onChangeText={setCode} testID="pro-code" />
+      <Button label="Use code" variant="secondary" onPress={() => void redeem(code)} disabled={!code.trim()} testID="pro-code-use" />
+    </View>
+  );
+}
+
 export default function ProScreen() {
   const c = useTheme();
   const pro = usePro();
@@ -244,6 +257,8 @@ export default function ProScreen() {
           Pro can&apos;t be bought in this version of the app. Install Money Planner from Google Play or the App Store to unlock it.
         </T>
       )}
+
+      {!pro.isPro && !pro.loading && pro.redeem ? <CodeEntry redeem={pro.redeem} /> : null}
 
       <T variant="caption" tone="secondary" style={styles.center} testID="pro-free-note">
         {FREE_NOTE}
