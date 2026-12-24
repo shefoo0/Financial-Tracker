@@ -4,7 +4,7 @@ Notes for the lead (not part of the store text):
 
 - Status 2026-11-24: the Pro one-time purchase is built (milestone 4, T14: Google Play Billing and StoreKit through the free expo-iap library; product `com.shefoo.moneyplanner.pro`). Create that product in Play Console (managed product, one-time) and App Store Connect (non-consumable) before testers can buy it; until then the Pro screen says Pro isn't on sale yet.
 - The descriptions, Data safety, privacy label and privacy policy already cover the purchase (it goes straight to the store; no other server).
-- Contact: the support alias is in privacy-policy.md and support.md (public on purpose). Privacy policy URL for the consoles: https://shefoo0.github.io/Financial-Tracker/privacy/moneyplanner/ (live once GitHub Pages is on: Settings → Pages → main, /docs).
+- Contact: the support alias is in privacy-policy.md and support.md (public on purpose). Privacy policy URL for the consoles: https://shefoo0.github.io/financial-tracker/privacy/moneyplanner/ (terms: .../terms/moneyplanner/, support: .../support/moneyplanner/) (live once GitHub Pages is on: Settings → Pages → main, /docs).
 - Pro check (2026-12-21): the phone verifies the store's signed purchase (Google Play RSA signature with the app's licensing key; Apple StoreKit 2 JWS chained to Apple Root CA - G3) and keeps that proof, not a flag. **Before release, put the Play Console licensing public key (Monetize > Licensing; public, not a secret) in app.json `expo.extra.playLicenseKey`, or Pro cannot unlock in Android store builds.** Pro-preview test builds are unaffected.
 - Status 2026-12-21: budgeting (B1–B4: payday budget, Budget tab, Home card, quick add, alerts, notes, goals; Pro budget extras) added to both descriptions, the subtitle, promotional text, short description, review notes and release notes. No new data or permissions: Data safety and the privacy label are unchanged.
 - Features in the text that are still open on the PROGRESS.md release bar (bill reminders with lead time, faster entry with recent chips, optional category limits, import): remove any that are not built when you submit.
@@ -25,7 +25,7 @@ budget,bills,planner,forecast,cash flow,expense,tracker,due,reminder,AED,loan,ch
 
 ## App Store promotional text
 
-A payday budget and a forecast of your money. Bills, salary, loans, cards and cheques in one place. No account, no ads, no bank link. Data stays on your phone.
+A payday budget and a forecast of your money. Bills, salary, loans, cards and cheques in one place. No account and no bank link. Your data is kept on your phone.
 
 ## App Store description
 
@@ -74,8 +74,8 @@ REMINDERS
 PRIVATE BY DESIGN
 - No account and no sign-up
 - No bank link: you type items in, or import a statement file
-- Works offline, with no ads and no tracking
-- Your data is stored on your phone only
+- Works offline
+- Your data is kept on your phone, not on our servers
 - A PIN lock for each profile, with fingerprint or Face ID if your phone has it
 - Profiles for a partner or a shared household, each with its own data and lock
 - Automatic local backups of the last 7 days, and a backup file you can save wherever you choose
@@ -98,7 +98,7 @@ Money Planner: Bills Forecast
 
 ## Google Play short description
 
-Payday budget and a forecast of your money. Bills, cheques, loans. No ads.
+Payday budget and a forecast of your money. Bills, cheques, loans and goals.
 
 ## Google Play full description
 
@@ -148,8 +148,8 @@ PRIVATE BY DESIGN
 • No account, no sign-up
 • No bank link: add items yourself or import a statement file
 • Works offline
-• No ads, no tracking, no analytics
-• Your data stays on your phone
+• No bank login
+• Your data is kept on your phone, not on our servers
 • A PIN lock for each profile, with fingerprint or face unlock if your phone supports it
 • Profiles for a partner or a shared household, each with its own data and lock
 • Automatic local backups of the last 7 days, and a backup file you can save wherever you like
@@ -194,12 +194,14 @@ Category: All other app types (not a game). Answers: violence No, sexual content
 
 ## Google Play Data safety
 
-Checked in the code on 2026-11-23: a search for fetch, XMLHttpRequest, WebSocket and http(s) URLs in `src/` found no network calls in the app (the one `fetch` is in `files.web.ts`, the web build's reader for a file the user picked in the browser; it is not in the phone app). Libraries used: expo-sqlite, expo-secure-store, expo-notifications (local only), expo-local-authentication, expo-sharing, expo-document-picker, expo-image-picker (camera and photo picker), expo-print, expo-file-system, expo-text-extractor (on-device text recognition: Google ML Kit on Android, Apple Vision on iOS), expo-pdf-text-extract and react-native-pdf-thumbnail (PDF text and pages, on the device). The ML Kit text model comes with Google Play services on the phone; the app makes no request of its own.
+Checked in the code on 2026-11-23: a search for fetch, XMLHttpRequest, WebSocket and http(s) URLs in `src/` found no network calls in the app (the one `fetch` is in `files.web.ts`, the web build's reader for a file the user picked in the browser; it is not in the phone app). Libraries used: expo-sqlite, expo-secure-store, expo-notifications (local only), expo-local-authentication, expo-sharing, expo-document-picker, expo-image-picker (camera and photo picker), expo-print, expo-file-system, expo-text-extractor (on-device text recognition: Google ML Kit on Android, Apple Vision on iOS), expo-pdf-text-extract and react-native-pdf-thumbnail (PDF text and pages, on the device). The ML Kit text model comes with Google Play services on the phone; the app makes no request of its own, but ML Kit does (see below). Android's own app backup (allowBackup) is on, so the user's Google account can hold a copy of the app's data; the privacy policy says so.
 
-- Does your app collect or share any of the required user data types? **No.**
-- Is all of the user data collected by your app encrypted in transit? Not applicable (no data collected, no transmission). If the console forces an answer: Yes / not applicable.
-- Do you provide a way for users to request that their data is deleted? Not applicable (no data leaves the device). In the app, a profile and all its data can be deleted in Manage profiles, and uninstalling removes everything.
-- Data types, each marked **Not collected / Not shared**: location, personal info, financial info, health and fitness, messages, photos and videos, audio, files and docs, calendar, contacts, app activity, web browsing, app info and performance, device or other IDs.
+- **Corrected 2026-12-24:** Google's ML Kit (reads photos on Android) sends Google technical usage data, and Google says the app must declare it (https://developers.google.com/ml-kit/android-data-disclosure). Re-read that page when filling in the form. The answers change again when ads are added.
+- Does your app collect or share any of the required user data types? **Yes** (only the two types below, collected by ML Kit; none shared).
+- Is all of the user data collected by your app encrypted in transit? **Yes** (ML Kit uses HTTPS).
+- Do you provide a way for users to request that their data is deleted? **No** (the ML Kit data is not linked to a person we could look up). In the app, a profile and all its data can be deleted in Manage profiles, and uninstalling removes everything.
+- **Collected, not shared:** App info and performance → Diagnostics; Device or other IDs (ML Kit's per-installation identifier). Purpose: Analytics. Not processed ephemerally; required (the user has no switch for it).
+- Data types, each marked **Not collected / Not shared**: location, personal info, financial info, health and fitness, messages, photos and videos, audio, files and docs, calendar, contacts, app activity, web browsing, crash logs and other app performance data.
 - Why "financial info" is not collected: the amounts, bills and balances the user types are kept only in a database on the phone and are never sent to the developer or anyone else. Google's definition of "collect" is transmitting data off the device.
 - What the app does on the device (for the privacy policy, not Data safety fields): notifications are scheduled locally; the PIN is stored as a salted hash in the phone's secure storage; fingerprint and face unlock are handled by the operating system and the app only receives yes or no; the user may share a backup, CSV or PDF file through the system share sheet, which is the user's own action; imported statement files and photos are read on the device.
 - Pro purchase (checked 2026-11-24): made through Google Play Billing (expo-iap 6.4.2, MIT, no server of its own, no API key, none of its optional paid services set up). The app asks Google Play whether Pro is owned and keeps the store's signed purchase in the phone's secure storage, checking its signature on the phone at each launch; nothing is sent to the developer, so purchase history is **not collected** by the app (Google Play handles it under its own policy). Permission added by Play Billing: `com.android.vending.BILLING`.
@@ -208,7 +210,7 @@ Checked in the code on 2026-11-23: a search for fetch, XMLHttpRequest, WebSocket
 
 - **Financial features declaration:** Select "Personal finance management" (budgeting and tracking only). Select none of: loans, banking or digital wallet, payments, investment, insurance, buy-now-pay-later provider, cryptocurrency. Answer to "Does your app offer personal loans?": No. The app is not a lender, does not offer credit, does not move money and does not connect to bank accounts. Debts, cards and instalments are only records the user types in. The app does not give financial advice: alert wording states facts only.
 - **App access:** all functionality is available without login; the optional PIN lock is per profile. Reviewers need no credentials.
-- **Ads:** the app contains no ads.
+- **Ads:** the app contains no ads (true until the AdMob version is built; then answer Yes, and update Data safety, the privacy label, the age rating and the privacy policy before that build is uploaded).
 - **Permissions:** POST_NOTIFICATIONS (reminders and alerts, asked in context after an explanation), RECEIVE_BOOT_COMPLETED (so scheduled reminders survive a restart), USE_BIOMETRIC and USE_FINGERPRINT (optional unlock), CAMERA (only when the user chooses to photograph a statement or receipt to import; asked at that moment), com.android.vending.BILLING (Pro subscriptions and the lifetime purchase through Google Play). No SMS, contacts, location or storage permissions. Photos and files are picked with the system picker.
 - **Government app / health / news declarations:** No.
 

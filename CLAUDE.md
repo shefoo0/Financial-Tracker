@@ -75,8 +75,8 @@ publish.
   Change the rules in the hook (and its tests), not by weakening the deny list.
 - `.github/workflows/` — `android.yml` (type check, unit tests, signed APK
   and AAB, target API check, Maestro on an emulator), `android-upload-key.yml`
-  (creates the upload key once; refuses public repos like this one, so test
-  APKs use the debug key until the upload key is set up at release), `ios.yml` (queues an iOS
+  (creates the upload key once; refuses public repos like this one: use
+  `scripts/upload-key-page.mjs` instead; test APKs always use the debug key), `ios.yml` (queues an iOS
   build and TestFlight upload on Expo's free plan; needs the paid Apple
   program), `ios-simulator.yml` (no iPhone or paid Apple account needed: Expo's
   free simulator build, then Maestro flows and screenshots of the main screens
@@ -87,8 +87,9 @@ publish.
   `REPORT.md`, `PROGRESS.md` for resuming a run, `RELEASES.md`).
 - `scripts/` — free local tools: `check-listing.mjs` (listing limits),
   `screenshots.mjs` (store screenshots from the web build, via Playwright),
-  `render-graphic.mjs` (HTML → exact-size PNG), `publish-pages.mjs` (privacy
-  and support pages into `docs/` for GitHub Pages), `bump-version.mjs`,
+  `render-graphic.mjs` (HTML → exact-size PNG), `publish-pages.mjs` (privacy,
+  terms and support pages into `docs/` for GitHub Pages), `bump-version.mjs`,
+  `upload-key-page.mjs` (a page that makes the Android upload key in the developer's own browser),
   `app-status.mjs` (SDK and release status of every app), `android-signing.mjs`
   (release builds sign with the upload key from env vars), `store-lookup.mjs`
   (real ratings, prices, and low-star and 5-star reviews from both stores, for research),

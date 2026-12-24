@@ -1,7 +1,7 @@
 // First-launch setup wizard: 3 steps (salary, payday, today's balance), then Start. The buffer starts at AED 1,000 (Settings changes it).
 import { useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { Alert, BackHandler, View } from 'react-native';
+import { Alert, BackHandler, Linking, View } from 'react-native';
 
 import { Button, Card, MoneyField, Screen, SelectField, T, ToggleRow } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
@@ -18,6 +18,7 @@ import {
   signedBalance,
   WIZARD_STEPS,
 } from '@/features/settings/helpers';
+import { PRIVACY_POLICY_URL, TERMS_URL } from '@/features/settings/links';
 import { ScreenTitle } from '@/features/settings/ScreenTitle';
 import { newId } from '@/lib/id';
 import { today } from '@/lib/dates';
@@ -25,6 +26,8 @@ import { formatMoney } from '@/lib/money';
 import type { Fils } from '@/types';
 
 const initial = defaultSettings();
+
+const openPage = (url: string) => Linking.openURL(url).catch(() => Alert.alert('Could not open the page', 'You can find it later in Settings, About.'));
 
 const TITLES = { salary: 'Welcome', payday: 'Your payday', balance: 'Your balance today', done: 'All set' } as const;
 
@@ -147,7 +150,7 @@ export default function Onboarding() {
               </T>
             )}
             {step === 'salary' && (
-              <T style={{ color: c.fieldSub }}>See what is left each month. Your data stays on this phone: no account, no bank login. Tracking only, not financial advice.</T>
+              <T style={{ color: c.fieldSub }}>See what is left each month. Your data is kept on this phone: no account, no bank login. Tracking only, not financial advice.</T>
             )}
           </View>
         </View>
@@ -180,6 +183,18 @@ export default function Onboarding() {
           <Card>
             <MoneyField label="Monthly salary" value={salary} onChange={setSalary} currency={currency} testID="onboarding-salary" />
           </Card>
+          {isFirstProfile && (
+            <T variant="caption" tone="secondary" testID="onboarding-legal">
+              By continuing you agree to the{' '}
+              <T variant="caption" style={{ textDecorationLine: 'underline' }} accessibilityRole="link" onPress={() => openPage(TERMS_URL)} testID="onboarding-terms">
+                Terms of use
+              </T>
+              {'. How your data is handled: '}
+              <T variant="caption" style={{ textDecorationLine: 'underline' }} accessibilityRole="link" onPress={() => openPage(PRIVACY_POLICY_URL as string)} testID="onboarding-privacy">
+                Privacy policy
+              </T>
+            </T>
+          )}
         </View>
       )}
 

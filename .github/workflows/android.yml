@@ -109,15 +109,16 @@ jobs:
         env:
           KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
         run: |
-          if [ -n "$KEYSTORE_BASE64" ]; then
+          if [ "$BUILD" = "test" ]; then
+            # Always the same debug key, so a new test APK updates the one on the phone and keeps its data.
+            echo "Test build: signed with the debug key. Google Play needs a release build."
+          elif [ -n "$KEYSTORE_BASE64" ]; then
             echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/upload.jks"
             echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/upload.jks" >> "$GITHUB_ENV"
             echo "Signing with the upload key."
-          elif [ "$BUILD" = "release" ]; then
-            echo "::error::Release builds need the upload key. Run the 'Android upload key' workflow once, then add its four secrets."
-            exit 1
           else
-            echo "::warning::No upload key secrets yet, so this test APK is signed with Expo's debug key. Fine for testing on a phone; Google Play needs the upload key."
+            echo "::error::Release builds need the upload key. Make it with scripts/upload-key-page.mjs, then add its four secrets."
+            exit 1
           fi
 
       - name: Build

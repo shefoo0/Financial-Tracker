@@ -4,7 +4,7 @@ Need help or want to report a problem? Email jokester-fidgety97@bravealias.com. 
 
 ## Common questions
 
-**Where is my data?** Only on your phone. There is no account and no server. That also means we cannot recover your data for you, so please keep a backup file (Settings, then Backup).
+**Where is my data?** On your phone. There is no account and no server of ours. If your phone backs up its apps, your own Google or iCloud backup can include a copy. We cannot see any of it, which also means we cannot recover your data for you, so please keep a backup file (Settings, then Backup).
 
 **How do I move to a new phone?** On the old phone, save a backup file in Settings and send it to yourself. On the new phone, install the app and restore from that file.
 
@@ -16,7 +16,7 @@ Need help or want to report a problem? Email jokester-fidgety97@bravealias.com. 
 
 **Reminders do not appear.** Check that notifications are allowed for Money Planner in your phone settings. On some Android phones, battery saving can delay reminders: allow the app to run in the background.
 
-**How do I delete my data?** Manage profiles, then Delete profile. Uninstalling the app also removes everything on the phone.
+**How do I delete my data?** Manage profiles, then Delete profile. Uninstalling the app also removes everything on the phone. A copy in your Google or iCloud backup, or a file you saved, stays until you delete it there.
 
 **Is this financial advice?** No. It is a tracking tool, and forecasts are estimates from what you entered.
 
@@ -34,4 +34,4 @@ Need help or want to report a problem? Email jokester-fidgety97@bravealias.com. 
 
 **Pro.** Pro is monthly, yearly (the first 3 days free) or a one-time lifetime purchase. Subscriptions renew until you cancel them in Google Play (Payments & subscriptions) or the App Store (Settings > your name > Subscriptions); the Pro screen has a Manage subscription button. Cancel at least 24 hours before the trial or period ends to avoid the next charge. Use Restore purchase in the app on a new phone with the same store account.
 
-See the [privacy policy](privacy-policy.md) for details.
+See the [privacy policy](https://shefoo0.github.io/financial-tracker/privacy/moneyplanner/) and the [terms of use](https://shefoo0.github.io/financial-tracker/terms/moneyplanner/) for details.

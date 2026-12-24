@@ -58,7 +58,7 @@ You can do everything from a browser: Claude Code cloud sessions (claude.ai/code
 - **iPhone:** install the **TestFlight** app and open the build once Apple has processed it.
 
 **One-time setup, all in the browser:**
-1. **Android upload key:** run *Actions → Android upload key → Run workflow*, typing `create`. Download the `android-upload-key` artifact and save `upload.jks` and `SECRETS.txt` in your password manager. Add the four secrets it lists under *Settings → Secrets and variables → Actions*, then delete the run and the downloaded files. Until then, test APKs are signed with a debug key, which is fine for your phone but not for Google Play.
+1. **Android upload key:** ask Claude for the key page (`node scripts/upload-key-page.mjs <file.html>`) and open it on your own computer. Press *Create my key*, save the two backup files in your password manager, and add the four secrets it shows under *Settings → Secrets and variables → Actions*. Test APKs always use a debug key, which is fine for your phone but not for Google Play.
 2. **Expo** (iOS): create a free account at expo.dev with **no payment method**. Create an access token under *Account settings → Access tokens*, and add it as the secret `EXPO_TOKEN`.
 3. **Apple** (iOS, recommended): in App Store Connect, under *Users and Access → Integrations → App Store Connect API*, create a key with the App Manager role. Add these secrets:
    - `ASC_API_KEY_P8_BASE64`: the downloaded `.p8` file in base64

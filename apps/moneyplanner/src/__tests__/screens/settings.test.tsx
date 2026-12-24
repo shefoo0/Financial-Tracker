@@ -106,5 +106,8 @@ describe('About screen', () => {
     expect(screen.getByText(/not financial advice/)).toBeTruthy();
     expect(screen.getByTestId('about-privacy-note')).toBeTruthy();
     expect(screen.getByTestId('settings-support')).toBeTruthy();
+    expect(screen.getByTestId('settings-terms')).toBeTruthy();
+    // The phone's own backup can hold a copy, so the app must not promise that data never leaves the phone.
+    expect(screen.queryByText(/never leaves/)).toBeNull();
   });
 });

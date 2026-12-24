@@ -62,12 +62,7 @@ Show them to the developer.
 
 Android builds run on **GitHub Actions** (free minutes on GitHub's standard Linux machines), so the developer needs no Android tools. Start workflows with the GitHub tools (`actions_run_trigger` with the workflow file name and its inputs, on the branch the app is on), and follow them with `actions_get` and `get_job_logs`. If those tools aren't available, give the developer the exact clicks: **Actions → <workflow> → Run workflow**.
 
-1. **Upload key (once, shared by all the developer's apps).** If the repository has no `ANDROID_KEYSTORE_BASE64` secret yet (the build's "Load the upload key" step says so), ask the developer to:
-   1. run **Actions → Android upload key → Run workflow**, typing `create`;
-   2. download the `android-upload-key` artifact from that run;
-   3. save `upload.jks` and `SECRETS.txt` in their password manager as the backup;
-   4. add the four secrets it lists under **Settings → Secrets and variables → Actions**;
-   5. delete the run and the downloaded files.
+1. **Upload key (once, shared by all the developer's apps).** If the repository has no `ANDROID_KEYSTORE_BASE64` secret yet (the build's "Load the upload key" step says so), make the key page with `node scripts/upload-key-page.mjs <file.html>` and send it to the developer. They open it in a browser on their own computer, press **Create my key**, save the two backup files in their password manager, and add the four secrets it shows under **Settings → Secrets and variables → Actions**. (The `android-upload-key.yml` workflow does the same, on a private repository only.) Test builds keep the debug key after that, so a new test APK still updates the one on the phone.
 
    The key and its password never pass through the chat. Google Play App Signing holds the real app signing key, so a lost upload key can be reset through Google support.
 2. **Build:** trigger `android.yml` with `app: <slug>`, `build: release`, `e2e: true`. It type-checks and runs the unit tests, builds a signed APK and AAB, checks the target API level against Google Play's minimum (in the workflow's `MIN_TARGET_SDK`), and runs the Maestro flows on an emulator. Report each failed step from the logs, fix it (through `/update-app` for app code), and run it again.

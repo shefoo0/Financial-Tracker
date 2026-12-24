@@ -19,8 +19,9 @@ export function T({
   style?: StyleProp<TextStyle>;
   numberOfLines?: number;
   accessibilityLabel?: string;
-  accessibilityRole?: 'header' | 'text' | 'alert';
+  accessibilityRole?: 'header' | 'text' | 'alert' | 'link';
   maxFontSizeMultiplier?: number;
+  onPress?: () => void;
   testID?: string;
 }) {
   const c = useTheme();

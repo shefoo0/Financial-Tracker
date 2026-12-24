@@ -4,7 +4,7 @@ import { Alert, Linking } from 'react-native';
 import { Stack } from 'expo-router';
 
 import { Card, ListRow, Screen, T } from '@/components/ui';
-import { PRIVACY_POLICY_URL, SUPPORT_EMAIL } from './links';
+import { PRIVACY_POLICY_URL, SUPPORT_EMAIL, TERMS_URL } from './links';
 
 export function AboutScreen() {
   const version = Constants.expoConfig?.version ?? '1.0.0';
@@ -25,13 +25,14 @@ export function AboutScreen() {
           Tracking only — not financial advice. Forecasts are estimates based on what you enter.
         </T>
         <T variant="caption" tone="secondary" testID="about-privacy-note">
-          Your data never leaves this phone unless you export it. There is no account, no ads and no tracking.
+          Your money data is kept on this phone, and we cannot see it. There is no account and no bank login. If your phone backs up its apps, your own Google or iCloud backup can include it.
         </T>
       </Card>
       <Card>
         {PRIVACY_POLICY_URL ? (
           <ListRow title="Privacy policy" subtitle="Opens in your browser" onPress={() => open(PRIVACY_POLICY_URL as string, 'the privacy policy')} accessibilityLabel="Privacy policy. Opens in your browser" testID="settings-privacy" />
         ) : null}
+        <ListRow title="Terms of use" subtitle="Opens in your browser" onPress={() => open(TERMS_URL, 'the terms')} accessibilityLabel="Terms of use. Opens in your browser" testID="settings-terms" />
         {SUPPORT_EMAIL ? (
           <ListRow title="Support" subtitle={SUPPORT_EMAIL} onPress={() => open(`mailto:${SUPPORT_EMAIL}`, 'your email app')} accessibilityLabel={`Support. Email ${SUPPORT_EMAIL}`} testID="settings-support" />
         ) : (

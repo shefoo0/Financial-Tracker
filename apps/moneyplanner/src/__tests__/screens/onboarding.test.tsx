@@ -1,5 +1,5 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
-import { Alert } from 'react-native';
+import { Alert, Linking } from 'react-native';
 
 import Onboarding from '@/app/onboarding';
 import { useProfiles } from '@/data/profiles/ProfileProvider';
@@ -31,6 +31,19 @@ describe('Onboarding wizard', () => {
     expect(screen.getByText('Step 1 of 3')).toBeTruthy();
     expect(screen.queryByTestId('onboarding-back')).toBeNull();
     expect(screen.queryByTestId('onboarding-profile-name')).toBeNull();
+  });
+
+  it('links the terms and the privacy policy on the first step only', async () => {
+    const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
+    await renderWithRepo(<Onboarding />);
+    await fireEvent.press(await screen.findByTestId('onboarding-terms'));
+    await fireEvent.press(screen.getByTestId('onboarding-privacy'));
+    expect(open.mock.calls.map(([u]) => u)).toEqual([
+      'https://shefoo0.github.io/financial-tracker/terms/moneyplanner/',
+      'https://shefoo0.github.io/financial-tracker/privacy/moneyplanner/',
+    ]);
+    await fireEvent.press(screen.getByTestId('onboarding-next'));
+    expect(screen.queryByTestId('onboarding-legal')).toBeNull();
   });
 
   it('asks for a payday when a salary is entered without one', async () => {

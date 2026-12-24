@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// Turns each app's store/privacy-policy.md and store/support.md into web pages
-// under docs/, ready for GitHub Pages (free). Both stores require a public
+// Turns each app's store/privacy-policy.md, store/terms.md and store/support.md into web
+// pages under docs/, ready for GitHub Pages (free). Both stores require a public
 // privacy policy URL, and the App Store also requires a support URL.
 //
 //   node scripts/publish-pages.mjs            # every app in apps/
@@ -113,6 +113,7 @@ function appName(appDir, slug) {
 // Each app gets one page per store document. The privacy policy is required.
 export const PAGES = [
   { file: "privacy-policy.md", dir: "privacy", title: "Privacy Policy", required: true },
+  { file: "terms.md", dir: "terms", title: "Terms of Use", required: false },
   { file: "support.md", dir: "support", title: "Support", required: false },
 ];
 
@@ -157,7 +158,7 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
     const published = publish({ only: process.argv[2] });
     if (!published.length) console.log("No apps/<slug>/store/privacy-policy.md or support.md files found.");
     for (const p of published) console.log(`docs/${p.path}index.html  (${p.name})`);
-    if (published.length) console.log("\nPush, then turn on GitHub Pages (Settings -> Pages -> branch, folder /docs).\nURLs: https://<github-user>.github.io/<repo>/<privacy|support>/<slug>/");
+    if (published.length) console.log("\nPush, then turn on GitHub Pages (Settings -> Pages -> branch, folder /docs).\nURLs: https://<github-user>.github.io/<repo>/<privacy|terms|support>/<slug>/");
   } catch (err) {
     console.error(err.message);
     process.exit(1);
