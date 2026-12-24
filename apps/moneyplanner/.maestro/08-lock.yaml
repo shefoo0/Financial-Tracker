@@ -52,7 +52,7 @@ name: Lock with a PIN
     id: lock-key-3
 - tapOn:
     id: lock-key-4
-# After the PIN a free user may get the start ad (Google's sample here): close it.
+# After the PIN a free user may get the start ad (Google's sample here): close it. Back does not.
 - extendedWaitUntil:
     notVisible:
       id: start-wait
@@ -64,6 +64,6 @@ name: Lock with a PIN
       notVisible:
         id: dashboard-screen
     commands:
-      - back
+      - tapOn: "Continue to app.*"
 - assertVisible:
     id: dashboard-screen
