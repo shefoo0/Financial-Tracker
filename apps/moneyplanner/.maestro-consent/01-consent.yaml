@@ -1,0 +1,31 @@
+# Consent: the app opens, an ad shows (Google's sample), and Settings opens the form again.
+appId: com.shefoo.moneyplanner
+---
+- runFlow: common/open-form.yaml
+- takeScreenshot: consent-form
+- tapOn: "Consent"
+- extendedWaitUntil:
+    visible:
+      id: dashboard-screen
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      id: ad-card
+    timeout: 60000
+# Settings opens the form again.
+- tapOn:
+    id: home-settings
+- scrollUntilVisible:
+    element:
+      id: settings-privacy-row
+- tapOn:
+    id: settings-privacy-row
+- extendedWaitUntil:
+    visible: ".*Money Planner asks for your consent.*"
+    timeout: 60000
+- takeScreenshot: consent-again
+- tapOn: "Do not consent.*"
+- extendedWaitUntil:
+    visible:
+      id: settings-screen
+    timeout: 20000

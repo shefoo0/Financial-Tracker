@@ -35,6 +35,10 @@ on:
         description: "Release builds only: show real ads. Leave off for testers: they see Google's sample ads"
         type: boolean
         default: false
+      consent_test:
+        description: "Test builds only: act as if the emulator is in Europe and run only the consent form flows (.maestro-consent)"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -64,6 +68,7 @@ jobs:
       BUILD: ${{ inputs.build }}
       PRO_PREVIEW: ${{ inputs.pro_preview }}
       REAL_ADS: ${{ inputs.real_ads }}
+      CONSENT_TEST: ${{ inputs.consent_test }}
     outputs:
       artifact: ${{ steps.collect.outputs.artifact }}
     steps:
@@ -144,6 +149,10 @@ jobs:
             [ "$BUILD" = "release" ] || { echo "::error::real_ads is only allowed for release builds."; exit 1; }
             export EXPO_PUBLIC_REAL_ADS=1
           fi
+          if [ "$CONSENT_TEST" = "true" ]; then
+            [ "$BUILD" = "test" ] || { echo "::error::consent_test is only allowed for test builds."; exit 1; }
+            export EXPO_PUBLIC_CONSENT_TEST=1
+          fi
           tasks="assembleRelease"
           # Test builds only need modern phones (arm64) and the emulator (x86_64),
           # which halves the native compile time. Release builds include all four.
@@ -210,16 +219,17 @@ jobs:
     timeout-minutes: 40
     env:
       APP: ${{ inputs.app }}
+      FLOWS: ${{ inputs.consent_test && '.maestro-consent' || '.maestro' }}
     steps:
       - uses: actions/checkout@v4
 
       - name: Find the flows
         id: flows
         run: |
-          if [ -d "apps/$APP/.maestro" ] && ls apps/$APP/.maestro/*.yaml >/dev/null 2>&1; then
+          if [ -d "apps/$APP/$FLOWS" ] && ls apps/$APP/$FLOWS/*.yaml >/dev/null 2>&1; then
             echo "found=true" >> "$GITHUB_OUTPUT"
           else
-            echo "::notice::No Maestro flows in apps/$APP/.maestro, so there's nothing to run."
+            echo "::notice::No Maestro flows in apps/$APP/$FLOWS, so there's nothing to run."
             echo "found=false" >> "$GITHUB_OUTPUT"
           fi
 
@@ -252,7 +262,7 @@ jobs:
           disable-animations: true
           script: |
             adb install -r out/*.apk
-            mkdir -p maestro-debug && scripts/run-maestro.sh "apps/$APP/.maestro" maestro-debug
+            mkdir -p maestro-debug && scripts/run-maestro.sh "apps/$APP/$FLOWS" maestro-debug
 
       - uses: actions/upload-artifact@v4
         if: always() && steps.flows.outputs.found == 'true'

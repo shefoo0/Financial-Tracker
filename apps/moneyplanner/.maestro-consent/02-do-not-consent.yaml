@@ -1,0 +1,14 @@
+# Do not consent: the app works as normal.
+appId: com.shefoo.moneyplanner
+---
+- runFlow: common/open-form.yaml
+- tapOn: "Do not consent.*"
+- extendedWaitUntil:
+    visible:
+      id: dashboard-screen
+    timeout: 20000
+- takeScreenshot: no-consent-home
+- tapOn:
+    id: tab-plan
+- assertVisible:
+    id: plan-screen

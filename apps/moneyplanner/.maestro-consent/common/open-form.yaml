@@ -1,0 +1,13 @@
+# A fresh start in "Europe" (android.yml, consent_test): Google's consent form shows once setup is done.
+appId: com.shefoo.moneyplanner
+---
+- launchApp:
+    clearState: true
+- runFlow: ../../.maestro/common/skip-setup.yaml
+- extendedWaitUntil:
+    visible: ".*Money Planner asks for your consent.*"
+    timeout: 60000
+- assertNotVisible: ".*APP_NAME.*"
+- assertVisible: "Consent"
+- assertVisible: "Do not consent.*"
+- assertVisible: "Manage options.*"

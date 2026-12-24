@@ -16,7 +16,7 @@ const BREAK_KEY = 'moneyplanner.ads.lastbreak.v1';
 interface Ads {
   /** Small ads may show. */
   on: boolean;
-  /** The law gives this user a way to change their consent: Settings > About shows it. */
+  /** The law gives this user a way to change their consent: Settings shows it. */
   privacyOptions: boolean;
   sdk: AdSdk;
   full: FullAds | null;

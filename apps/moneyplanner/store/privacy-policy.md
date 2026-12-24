@@ -72,7 +72,7 @@ Google and its advertising partners may use this to show ads based on your inter
 
 Your choices:
 
-- Where the law requires it, the app asks for your consent before it shows ads. You can change your answer in Settings, About, Ad privacy choices.
+- Where the law requires it, the app asks for your consent before it shows ads. You can change your answer in Settings, Privacy settings.
 - You can delete your advertising ID or turn off personalised ads in your phone's settings (usually under Google, Ads).
 - You can remove ads completely with Pro.
 

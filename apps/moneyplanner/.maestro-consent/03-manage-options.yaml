@@ -1,0 +1,14 @@
+# Manage options: the second page opens and a choice can be confirmed.
+appId: com.shefoo.moneyplanner
+---
+- runFlow: common/open-form.yaml
+- tapOn: "Manage options.*"
+- extendedWaitUntil:
+    visible: "Confirm choices.*"
+    timeout: 20000
+- takeScreenshot: manage-options
+- tapOn: "Confirm choices.*"
+- extendedWaitUntil:
+    visible:
+      id: dashboard-screen
+    timeout: 20000

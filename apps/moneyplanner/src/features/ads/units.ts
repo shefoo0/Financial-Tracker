@@ -18,5 +18,10 @@ export const SAMPLE_UNITS: Record<AdUnit, string> = {
   break: 'ca-app-pub-3940256099942544/1033173712',
 };
 
+/**
+ * android.yml's consent_test: Google treats the test emulator as if it were in Europe, so the consent form shows. Never
+ * together with real ads. Emulators are test devices by themselves, and clearing the app's data asks again.
+ */
+export const consentTest = () => process.env.EXPO_PUBLIC_CONSENT_TEST === '1' && !realAds();
 export const realAds = () => process.env.EXPO_PUBLIC_REAL_ADS === '1';
 export const unitFor = (unit: AdUnit, real = realAds()): string | null => (real ? REAL_UNITS[unit] : SAMPLE_UNITS[unit]);

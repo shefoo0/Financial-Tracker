@@ -3,6 +3,7 @@
 import Constants from 'expo-constants';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
+import { Alert } from 'react-native';
 
 import { Button, Card, EmptyState, Screen, ScreenHeader, T } from '@/components/ui';
 import { Looks, lookOf } from '@/constants/theme';
@@ -10,6 +11,7 @@ import { useRepoQuery } from '@/data/DataProvider';
 import { useProfiles } from '@/data/profiles/ProfileProvider';
 import { usePro } from '@/lib/pro';
 import { formatBackupTime } from '@/data/backup/auto';
+import { useAds } from '@/features/ads/AdsProvider';
 import { AppearanceSheet, AlertsSheet, MoneySheet } from '@/features/edit';
 import { useBackupInfo } from '@/features/backup/useBackupInfo';
 import { leadLabel } from '@/features/alerts/plan';
@@ -26,6 +28,7 @@ export default function SettingsScreen() {
   const router = useRouter();
   const { active, appearance } = useProfiles();
   const { isPro } = usePro();
+  const { privacyOptions, sdk } = useAds();
   const { data: settings, error, reload } = useRepoQuery((r) => r.getSettings());
   const { data: categories } = useRepoQuery((r) => r.listCategories());
   const { meta: backupMeta } = useBackupInfo();
@@ -81,6 +84,15 @@ export default function SettingsScreen() {
           testID="settings-backups-row"
         />
         <SettingsRow title="Money Planner Pro" value={isPro ? 'On' : 'See what you get'} onPress={() => router.push('/pro')} testID="settings-pro-row" />
+        {privacyOptions ? (
+          <SettingsRow
+            title="Privacy settings"
+            value="Ads"
+            onPress={() => void sdk.showPrivacyOptions().catch(() => Alert.alert('Could not open the privacy settings', 'Check your connection and try again.'))}
+            hint="Change what you agreed to for ads"
+            testID="settings-privacy-row"
+          />
+        ) : null}
         <SettingsRow title="About" value={`Version ${Constants.expoConfig?.version ?? '1.0.0'}`} onPress={() => router.push('/about')} testID="settings-about-row" />
       </Card>
 

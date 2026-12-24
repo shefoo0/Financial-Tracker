@@ -3,12 +3,10 @@ import Constants from 'expo-constants';
 import { Alert, Linking } from 'react-native';
 import { Stack } from 'expo-router';
 
-import { useAds } from '@/features/ads/AdsProvider';
 import { Card, ListRow, Screen, T } from '@/components/ui';
 import { PRIVACY_POLICY_URL, SUPPORT_EMAIL, TERMS_URL } from './links';
 
 export function AboutScreen() {
-  const { privacyOptions, sdk } = useAds();
   const version = Constants.expoConfig?.version ?? '1.0.0';
   const open = async (url: string, what: string) => {
     try {
@@ -35,9 +33,6 @@ export function AboutScreen() {
           <ListRow title="Privacy policy" subtitle="Opens in your browser" onPress={() => open(PRIVACY_POLICY_URL as string, 'the privacy policy')} accessibilityLabel="Privacy policy. Opens in your browser" testID="settings-privacy" />
         ) : null}
         <ListRow title="Terms of use" subtitle="Opens in your browser" onPress={() => open(TERMS_URL, 'the terms')} accessibilityLabel="Terms of use. Opens in your browser" testID="settings-terms" />
-        {privacyOptions ? (
-          <ListRow title="Ad privacy choices" subtitle="Change what you agreed to for ads" onPress={() => void sdk.showPrivacyOptions().catch(() => Alert.alert('Could not open the choices', 'Check your connection and try again.'))} testID="settings-ad-privacy" />
-        ) : null}
         {SUPPORT_EMAIL ? (
           <ListRow title="Support" subtitle={SUPPORT_EMAIL} onPress={() => open(`mailto:${SUPPORT_EMAIL}`, 'your email app')} accessibilityLabel={`Support. Email ${SUPPORT_EMAIL}`} testID="settings-support" />
         ) : (
