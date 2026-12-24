@@ -5,8 +5,8 @@ export type AdUnit = 'banner' | 'start' | 'break';
 
 export const REAL_UNITS: Record<AdUnit, string | null> = {
   banner: 'ca-app-pub-6436972338326734/1216230233',
-  /** The "App open" unit, shown when the app starts. Null: none made yet, so real builds show no ad at the start. */
-  start: null,
+  /** The "App open" unit, shown when the app starts. */
+  start: 'ca-app-pub-6436972338326734/6700491200',
   /** The interstitial, shown at most once a day. */
   break: 'ca-app-pub-6436972338326734/5347046937',
 };

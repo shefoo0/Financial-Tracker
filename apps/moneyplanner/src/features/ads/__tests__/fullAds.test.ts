@@ -165,5 +165,8 @@ describe('break ad', () => {
 it('shows real ads only in a build that asks for them', () => {
   expect(unitFor('banner')).toBe(SAMPLE_UNITS.banner);
   expect(unitFor('break', true)).toBe(REAL_UNITS.break);
+  const real = Object.values(REAL_UNITS);
+  expect(new Set(real).size).toBe(real.length);
+  for (const u of real) expect(u).toMatch(/^ca-app-pub-6436972338326734\/\d{10}$/);
   for (const u of Object.values(SAMPLE_UNITS)) expect(u).toMatch(/^ca-app-pub-3940256099942544\//);
 });
