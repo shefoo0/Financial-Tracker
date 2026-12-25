@@ -216,6 +216,29 @@ describe('parseSmsText', () => {
   });
 });
 
+describe('more bank messages', () => {
+  const read = (m: string) => parseSmsText(m, { today: '2026-12-25' });
+  it.each([
+    ['Purchase of AED 45.50 with Debit Card ending 1234 at CARREFOUR, DUBAI. Avl Balance is AED 3,210.00.', 'cost', 4550, 'CARREFOUR'],
+    ['Your Cr.Card XXX1234 was used for AED120.00 on 23/12/2026 15:33:12 at NOON.COM,Dubai-AE. Avl Cr.limit is AED 8,000.00', 'cost', 12000, 'NOON.COM'],
+    ['Your salary of AED 18,000.00 has been credited to your account XX123 on 25/12/2026. Balance AED 20,000.00', 'income', 1800000, 'Salary'],
+    ['Dear Customer, AED 75.25 refunded by AMAZON.AE to card ending 1234', 'income', 7525, 'AMAZON.AE'],
+    ['Debit Card 1234 AED 50.00 purchase at LULU.Avl bal AED 900.00', 'cost', 5000, 'LULU'],
+    ['USD 12.99 (AED 47.70) was spent at NETFLIX.COM using card 1234 on 20 Dec 2026', 'cost', 4770, 'NETFLIX.COM'],
+    ['Payment of AED 1,000.00 received for your credit card ending 9876. Thank you.', 'income', 100000, 'Card payment received'],
+    ['تم شراء بمبلغ ٤٥٫٥٠ درهم من كارفور بتاريخ 23/12/2026', 'cost', 4550, 'كارفور'],
+    ['تم إيداع راتب بمبلغ 18,000.00 درهم في حسابك بتاريخ 23/12/2026', 'income', 1800000, null],
+  ])('%s', (m, kind, amount, description) => {
+    const [row] = read(m).rows;
+    expect(row).toMatchObject({ kind, amount, ...(description ? { description } : {}) });
+  });
+  it('a declined payment is not spending', () => {
+    const r = read('Your transaction of AED 60.00 at TALABAT was declined due to insufficient funds.');
+    expect(r.rows).toEqual([]);
+    expect(r.problems[0]).toMatch(/did not go through/);
+  });
+});
+
 describe('card statement with a running balance (the balance is what is owed)', () => {
   const CARD_BAL = `Credit Card Statement
 Card Number XXXX XXXX XXXX 4417

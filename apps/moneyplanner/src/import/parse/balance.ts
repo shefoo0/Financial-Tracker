@@ -20,6 +20,13 @@ export const BALANCE_DIRECTION = 'The running balance says this was the opposite
  */
 const signedFor = (owed: boolean) => (r: ParsedRow) => (r.kind === 'income' ? 1 : -1) * (owed ? -1 : 1) * r.amount;
 
+/** The order that fits more rows; when both fit equally well, the dates decide. */
+export function isNewestFirst(oldestFits: number, newestFits: number, dates: (string | null | undefined)[]): boolean {
+  if (oldestFits !== newestFits) return newestFits > oldestFits;
+  const known = dates.filter((d): d is string => !!d);
+  return known.length > 1 && known[0] > known[known.length - 1];
+}
+
 export interface BalanceCheck {
   /** Rows (by index) whose balance delta agrees with the amount. */
   agreed: number;
@@ -58,7 +65,7 @@ export function checkBalances(rows: ParsedRow[], opening?: number, { owed = fals
   };
   const a = test('oldest-first');
   const b = test('newest-first');
-  const order = b.agreed > a.agreed ? 'newest-first' : 'oldest-first';
+  const order = isNewestFirst(a.agreed, b.agreed, rows.map((r) => r.date)) ? 'newest-first' : 'oldest-first';
   const best = order === 'newest-first' ? b : a;
   const out: BalanceCheck = { agreed: 0, disagreed: 0, checked: best.checked, order: best.agreed > 0 ? order : null };
   if (best.agreed === 0) return out;

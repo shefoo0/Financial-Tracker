@@ -130,6 +130,14 @@ describe('random statements: CSV', () => {
   });
 });
 
+describe('two rows of the same amount next to each other', () => {
+  it('newest first, each keeps its direction', () => {
+    // Found by running these tests with many more seeds: the reader took the balance from the wrong neighbour.
+    const stmts = [genBankText(5242, 'amt-bal'), genBankText(6809, 'amt-bal'), genBankText(9192, 'minus-bal'), genBankText(9950, 'minus-bal'), ...[22177, 23028, 23271, 23555, 23778].map((s) => genCardTextBalance(s))];
+    expect(stmts.map((s) => difference(s, text(s.input))).filter(Boolean)).toEqual([]);
+  });
+});
+
 describe('random statements: plain text / PDF', () => {
   it(`bank, amount + running balance (${PER_FORMAT}, seeds 5001-)`, () => {
     expect(fuzz(5000, (s) => genBankText(s, 'amt-bal'), text).failures).toEqual([]);

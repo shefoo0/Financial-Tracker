@@ -2,8 +2,8 @@ import { compareDates, today as deviceToday } from '@/lib/dates';
 import { detectCurrency, parseAmountToken } from './amount';
 import type { AmountToken } from './amount';
 import { findFullDates, matchLeadingDate, parseDateParts, partsToISO } from './date';
-import { checkBalances } from './balance';
-import { normaliseDigits } from './normalize';
+import { checkBalances, isNewestFirst } from './balance';
+import { normaliseArabic, normaliseDigits } from './normalize';
 import type { ParsedRow, ParseOptions, ParseResult } from './types';
 import type { ISODate } from '@/types';
 
@@ -287,9 +287,10 @@ export function parseStatementText(text: string, options: ParseOptions = {}): Pa
   const dirs: Dir[] = resolved.map(() => ({ kind: null, why: '' }));
   const mainAmount = (c: Candidate) => balanceSplit(c);
   const balances = resolved.map((r) => mainAmount(r.c).balance);
-  resolved.forEach((r, i) => {
+  // What the balance says about a row, reading the file oldest first and newest first.
+  const readings = resolved.map((r, i): { oldest: Dir['kind']; newest: Dir['kind'] } => {
     const { amount, balance } = mainAmount(r.c);
-    if (balance === undefined || amount === null) return;
+    if (balance === undefined || amount === null) return { oldest: null, newest: null };
     const prev = i > 0 ? balances[i - 1] : openingBalance;
     const next = i < resolved.length - 1 ? balances[i + 1] : undefined;
     // On a card statement the balance is what is owed: it goes UP with spending and down with a payment or refund.
@@ -309,7 +310,14 @@ export function parseStatementText(text: string, options: ParseOptions = {}): Pa
       return null;
     };
     // Newest first, the oldest row is the last line: the opening (previous) balance is the balance before it.
-    const k = tryFrom(prev, false) ?? tryFrom(next, true) ?? (i === resolved.length - 1 && i > 0 ? tryFrom(openingBalance, true) : null);
+    return { oldest: tryFrom(prev, false), newest: tryFrom(next, true) ?? (i === resolved.length - 1 && i > 0 ? tryFrom(openingBalance, true) : null) };
+  });
+  // The whole statement decides its order, not each row: next to a row of the same amount both readings fit, and one
+  // of them has the direction the wrong way round.
+  const fits = (order: 'oldest' | 'newest') => readings.filter((x) => x[order]).length;
+  const newestFirst = isNewestFirst(fits('oldest'), fits('newest'), resolved.map((r) => r.date));
+  readings.forEach((x, i) => {
+    const k = newestFirst ? (x.newest ?? x.oldest) : (x.oldest ?? x.newest);
     if (k) dirs[i] = { kind: k, why: 'balance' };
   });
 
@@ -503,9 +511,14 @@ function diffAbs(a: ISODate, b: ISODate): number {
 
 // ---- SMS ----
 
-const AMOUNT_IN_TEXT = /(?:AED|Dhs?\.?)\s*([\d,]+(?:\.\d{1,2})?)|([\d,]+(?:\.\d{1,2})?)\s*(?:AED|Dhs?\b)/gi;
-const INCOME_SMS = /\b(credited|credit of|received|deposit(?:ed)?|salary|refund(?:ed)?|reversal|cashback|credit alert)\b/i;
-const COST_SMS = /\b(debited|debit of|purchase|purchased|spent|withdrawal|withdrawn|paid|payment|used for|charged|transferred|sent|pos|debit alert)\b/i;
+// "AED 45.50", "45.50 AED", "45.50 درهم". A number starts and ends with a digit ("Customer, AED 75" has no amount before
+// AED), and a number before AED belongs to it only when no other number follows ("card 1234 AED 50.00" is AED 50).
+const AMOUNT_IN_TEXT = /(?:AED|Dhs?\.?|درهم|د\.?\s?[إا])\s*(\d(?:[\d,]*\d)?(?:\.\d{1,2})?)|(\d(?:[\d,]*\d)?(?:\.\d{1,2})?)\s*(?:AED|Dhs?\b|درهم|د\.?\s?[إا](?![\u0600-\u06FF]))(?!\s*\d)/gi;
+const INCOME_SMS = /\b(credited|credit of|received|deposit(?:ed)?|salary|refund(?:ed)?|reversal|cashback|credit alert)\b|ايداع|راتب|استرداد|استرجاع|اضافه مبلغ/i;
+const COST_SMS = /\b(debited|debit of|purchase|purchased|spent|withdrawal|withdrawn|paid|payment|used for|charged|transferred|sent|pos|debit alert)\b|شراء|خصم|سحب|دفع|تحويل/i;
+const NOT_DONE_SMS = /\b(declined|rejected|unsuccessful|failed|not (?:been )?(?:approved|processed|completed|successful)|insufficient (?:funds|balance))\b|رفض|مرفوض|لم تتم/i;
+/** A payment that reached the user's credit card. */
+const CARD_PAID_SMS = /\bpayment\b.{0,40}\breceived\b.{0,40}\bcard\b|\breceived\b.{0,30}\bpayment\b.{0,40}\bcard\b/i;
 
 const SMS_DATE = new RegExp(
   '\\b(\\d{1,2}[\\/\\-.]\\d{1,2}[\\/\\-.](?:\\d{4}|\\d{2})|\\d{4}-\\d{2}-\\d{2}|\\d{1,2}[ \\-]?(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*[ ,\\-]+(?:\\d{4}|\\d{2}))\\b',
@@ -547,14 +560,20 @@ export function parseSmsText(text: string, options: ParseOptions = {}): ParseRes
     return result;
   }
 
+  if (NOT_DONE_SMS.test(sms) || NOT_DONE_SMS.test(normaliseArabic(sms))) {
+    result.problems.push('This payment did not go through, so there is nothing to add.');
+    return result;
+  }
+
   // Direction: whichever keyword comes first (ignoring "credit card" / "debit card").
-  const neutral = sms.replace(/\b(credit|debit) card\b/gi, 'card');
+  const neutral = normaliseArabic(sms).replace(/\b(credit|debit) card\b/gi, 'card');
+  const cardPaid = CARD_PAID_SMS.test(neutral);
   const inc = INCOME_SMS.exec(neutral);
   const cost = COST_SMS.exec(neutral);
   const warnings: string[] = [];
   let confidence = 1;
   let kind: 'income' | 'cost';
-  if (inc && (!cost || inc.index < cost.index)) kind = 'income';
+  if (cardPaid || (inc && (!cost || inc.index < cost.index))) kind = 'income';
   else if (cost) kind = 'cost';
   else {
     kind = 'cost';
@@ -580,12 +599,17 @@ export function parseSmsText(text: string, options: ParseOptions = {}): ParseRes
   // Description
   let description = '';
   const merchant =
-    /\b(?:at|to|towards|from|merchant:?|info:?)\s+([A-Za-z0-9][A-Za-z0-9&'.\-\/ ]*?)(?=\s+(?:on|dated|using|via|ref|with|for|avl|avail|available|balance|bal|card|a\/c|account|is|has|was|received|credited|debited|in\s+your)\b|\s+\d{1,2}[-\/.]|[.,;]|$)/i.exec(
+    /\b(?:at|to|towards|from|refunded by|merchant:?|info:?)\s+(?!your\b|(?:the )?(?:credit |debit )?card\b)([A-Za-z0-9][A-Za-z0-9&'.\-\/ ]*?)(?=\s+(?:on|to (?:your|the|card|a\/c|account)|dated|using|via|ref|with|for|avl|avail|available|balance|bal|card|a\/c|account|is|has|was|received|credited|debited|in\s+your)\b|\s+\d{1,2}[-\/.]|[,;]|\.(?!(?:com|ae|net|org|co|io|sa|uk)\b)|$)/i.exec(
       sms.slice(amountMatch.end),
     );
-  if (merchant && !/^\d{1,2}:\d{2}/.test(merchant[1])) description = merchant[1].trim();
+  if (cardPaid) description = 'Card payment received';
+  else if (merchant && !/^\d{1,2}:\d{2}/.test(merchant[1])) description = merchant[1].trim();
   if (!description) {
-    const before = /\bfrom\s+([A-Za-z0-9][A-Za-z0-9&'.\-\/ ]*?)(?=\s+(?:on|dated|to|ref|avl|avail|balance)\b|[.,;]|$)/i.exec(sms);
+    const arabic = /(?:لدى|من|عند)\s+(?!بطاقت|حساب|رصيد)([\u0621-\u064A][\u0600-\u06FF ]*?)(?=\s+(?:بتاريخ|في|بواسطه|بواسطة|باستخدام|رصيد|الرصيد|ببطاقه|ببطاقة)(?:\s|$)|\s+\d|[.,،;]|$)/.exec(sms.slice(amountMatch.end));
+    if (arabic) description = arabic[1].trim();
+  }
+  if (!description) {
+    const before = /\bfrom\s+(?!your\b)([A-Za-z0-9][A-Za-z0-9&'.\-\/ ]*?)(?=\s+(?:on|dated|to|ref|avl|avail|balance)\b|[.,;]|$)/i.exec(sms);
     if (before) description = before[1].trim();
   }
   if (!description) {
