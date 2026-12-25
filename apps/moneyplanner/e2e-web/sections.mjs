@@ -203,7 +203,10 @@ add('3 One-time items and Month', async (d, step) => {
     await d.see('Taxi'); await d.seeText('#month-spent', /45/); await d.shot('month-with-taxi');
   });
   await step('pick today in the calendar: only its items show, then all again', async () => {
-    await d.tap('#month-day-' + new Date().getDate()); await d.see('Taxi'); await d.notSee('Salary', { exact: true }); await d.shot('month-day');
+    await d.tap('#month-day-' + new Date().getDate()); await d.see('Taxi');
+    // On the 25th, payday, the salary is one of the day's items.
+    if (new Date().getDate() !== 25) await d.notSee('Salary', { exact: true });
+    await d.shot('month-day');
     await d.tap('#month-show-all'); await d.see('Salary', { exact: true });
   });
   await step('add one-time income Bonus 500 (planned)', async () => {
@@ -330,7 +333,9 @@ add('4 Debts', async (d, step) => {
     await d.alertPick('Discard'); await d.back(); await d.see('#debts-screen'); await d.clearAlerts();
   });
   await step('Home Coming up lists the loan payment', async () => {
-    await d.back(); await d.tab('Home'); await d.see('#dashboard-upcoming'); await d.shot('home-with-debts'); await d.see('Visa payment');
+    await d.back(); await d.tab('Home'); await d.see('#dashboard-upcoming'); await d.shot('home-with-debts');
+    // Home lists the next five items, so which of the two debts is among them depends on today's date.
+    await d.seeText('#dashboard-upcoming', /(Visa|Car loan) payment/);
   });
   await step('APP CHECK: instalment progress is the same on Debts and on Home', async () => {
     const debts = /(\d+) of 6 paid/.exec(d.sofaRow || '')?.[1];
