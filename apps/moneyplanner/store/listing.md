@@ -235,21 +235,12 @@ No login or account: everything works offline on the device. Pro is sold three w
 
 ## Release notes
 
-Closed test update, 1.0.0 (2):
-- Fixed: a card payment could be counted twice, and money back or an overpayment on a card was lost.
-- Fixed: instalment plans already running, loan balances and refunds now add up everywhere.
-- Changing or deleting a transfer now updates both accounts.
-- Reminders no longer repeat when you open the app again.
-- Amounts can be typed with a comma or Arabic digits.
-- Import: "Not a card payment" when a bill was mistaken for one.
-- The 1-year balance is much faster.
-
-First closed test, version 1.0.0:
-- Set up in three steps.
-- Forecast for 60 days and 24 months, safe to spend until payday.
-- Payday budget with pace, quick add with Undo, alerts and savings goals.
-- Bills, loans, cards, instalments and cheques.
-- Bank and cash accounts, card purchases, moving money.
-- Reminders, PIN lock, profiles, backups and CSV export.
-- Charts, reports, import, accounts and budget extras are Pro: monthly, yearly or lifetime, with Restore.
+Closed test update:
+- Fixed: a card payment could count twice; money back on a card was lost.
+- Fixed: instalment plans, loan balances and refunds add up everywhere.
+- Changing or deleting a transfer updates both accounts.
+- Reminders no longer repeat when you open the app.
+- Type amounts with a comma or Arabic digits.
+- Import: mark a bill as "Not a card payment".
+- The 1-year balance opens much faster.
 Tell us what is slow or confusing.
