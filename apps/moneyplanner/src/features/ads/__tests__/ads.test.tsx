@@ -1,6 +1,6 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { useEffect } from 'react';
-import { Text } from 'react-native';
+import { AppState, Text } from 'react-native';
 
 import { skipOpening } from '@/components/ui';
 import { defaultSettings } from '@/data/defaults';
@@ -29,9 +29,11 @@ function fake(over: Partial<AdSdk> = {}, result: 'loads' | 'fails' = 'loads') {
 }
 const State = () => <Text>{useAds().on ? 'ads on' : 'ads off'}</Text>;
 const show = async (sdk: AdSdk, onboarded = true) => {
+  skipOpening();
   await renderWithRepo(
     <ProProvider store={store}>
       <AdsProvider sdk={sdk}>
+        <StartAd />
         <State />
         <AdCard />
         <AdStrip />
@@ -113,4 +115,32 @@ it('after a PIN (no opening) the start ad covers the app until it is closed, and
   await act(async () => {});
   expect(screen.queryByTestId('start-wait')).toBeNull();
   expect(showAd).toHaveBeenCalledTimes(1);
+});
+
+it('back in the app after a while: the small ads go and the picture covers the screen before the start ad opens', async () => {
+  const listeners: ((s: string) => void)[] = [];
+  const spy = jest.spyOn(AppState, 'addEventListener').mockImplementation((_, f) => {
+    listeners.push(f as (s: string) => void);
+    return { remove: () => {} } as never;
+  });
+  const clock = jest.spyOn(Date, 'now');
+  let at = 1_000_000;
+  clock.mockImplementation(() => at);
+  let close = (_: boolean) => {};
+  const showAd = jest.fn(() => new Promise<boolean>((r) => (close = r)));
+  await show(fake({ loadFull: (kind) => (kind === 'start' ? { loaded: Promise.resolve(true), show: showAd } : null) }).sdk);
+  await act(async () => close(true));
+  expect(screen.getAllByText('the ad').length).toBeGreaterThan(0);
+  const to = (s: string) => act(async () => listeners.forEach((f) => f(s)));
+  await to('background');
+  at += 61_000;
+  await to('active');
+  await waitFor(() => expect(showAd).toHaveBeenCalledTimes(2));
+  expect(screen.getByTestId('start-wait', { includeHiddenElements: true })).toBeTruthy();
+  expect(screen.queryAllByText('the ad', { includeHiddenElements: true })).toHaveLength(0);
+  await act(async () => close(true));
+  expect(screen.queryByTestId('start-wait')).toBeNull();
+  expect(screen.getAllByText('the ad').length).toBeGreaterThan(0);
+  spy.mockRestore();
+  clock.mockRestore();
 });

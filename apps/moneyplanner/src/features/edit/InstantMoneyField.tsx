@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 
 import { TextField } from '@/components/ui';
-import { formatAmount, parseAmount } from '@/lib/money';
+import { formatAmount, parseTyped } from '@/lib/money';
 import type { Fils } from '@/types';
 import { SAVED_TEXT, useSavedTick } from './useSavedTick';
 
@@ -38,7 +38,7 @@ export function InstantMoneyField({
     () => () => {
       // The sheet closed with an unsaved, valid amount: save it.
       const { text: t, saved: s, onCommit: commit } = current.current;
-      const parsed = parseAmount(t);
+      const parsed = parseTyped(t);
       if (dirty.current && parsed != null && Math.abs(parsed) !== s) commit(Math.abs(parsed)).catch(() => undefined);
     },
     [],
@@ -46,7 +46,7 @@ export function InstantMoneyField({
 
   const commit = async () => {
     if (!dirty.current) return;
-    const parsed = parseAmount(text);
+    const parsed = parseTyped(text);
     if (parsed == null) {
       setError(text.trim() ? 'Enter an amount like 1,500.00.' : 'Enter an amount (0 for none).');
       return;

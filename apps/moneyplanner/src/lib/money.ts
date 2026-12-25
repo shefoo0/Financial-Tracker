@@ -64,3 +64,17 @@ export function percent(part: Fils, whole: Fils): number | null {
   if (!whole) return null;
   return Math.round((part / whole) * 1000) / 10;
 }
+
+/**
+ * An amount typed by hand. As parseAmount, but it also reads Arabic digits (٤٥٫٥٠) and a comma for the decimals
+ * ("45,50"), the only key some phones' number pads have. "1,234" is still one thousand and so on.
+ */
+export function parseTyped(text: string): Fils | null {
+  const t = text
+    .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x660))
+    .replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x6f0))
+    .replace(/٫/g, '.')
+    .replace(/٬/g, ',')
+    .trim();
+  return parseAmount(t.replace(/^(\d+),(\d{0,2})$/, '$1.$2').replace(/^(\d+)\.$/, '$1'));
+}

@@ -119,37 +119,66 @@ function loanSim(loan: Loan, input: PlanInput, to: ISODate): Sim {
 }
 
 /**
- * All instalments of a plan (also when it sits on a card), after logged payments and overrides.
- * Logged payments of the plan are used up against the earliest instalments first.
+ * All instalments of a plan (also when it sits on a card), after logged payments and overrides. A regular logged payment
+ * stands for its own month's instalment (what is left of it: for the next ones), a partial one lowers its month's, and
+ * anything paid beyond that comes off the end. Instalments nobody logged count as paid on their dates, like every other debt.
  * `consumed` is the number of instalments fully covered by logged payments.
  */
 export function planInstalments(plan: InstalmentPlan, input: PlanInput): { payments: DebtScheduledPayment[]; consumed: number } {
   const n = Math.max(0, Math.floor(plan.payments));
   const ov = overridesOf(input, plan.id);
-  let logged = sum(paymentsOf(input, plan.id));
+  const logs = paymentsOf(input, plan.id).sort((a, b) => compareDates(a.date, b.date));
+  const rows = Array.from({ length: n }, (_, i) => {
+    const full = Math.max(0, i === n - 1 ? plan.total - plan.monthlyAmount * (n - 1) : plan.monthlyAmount);
+    return { orig: addMonths(plan.firstPaymentDate, i), full, due: full };
+  });
+  let spare = 0;
+  const cover = (amount: Fils, month: string, orNext: boolean) => {
+    let left = amount;
+    const own = rows.findIndex((r) => monthKey(r.orig) === month);
+    if (own >= 0 && rows[own].due > 0) {
+      const use = Math.min(left, rows[own].due);
+      rows[own].due -= use;
+      left -= use;
+    }
+    while (orNext && left > 0) {
+      const next = rows.find((r) => r.due > 0 && monthKey(r.orig) >= month) ?? rows.find((r) => r.due > 0);
+      if (!next) break;
+      const use = Math.min(left, next.due);
+      next.due -= use;
+      left -= use;
+    }
+    spare += left;
+  };
+  for (const p of logs) {
+    if (p.kind === 'extra') spare += p.amount;
+    else cover(p.amount, monthKey(p.date), p.kind === 'regular');
+  }
+  // An extra payment that stands for a skipped instalment (paid in another month) settles that one, not the last.
+  for (const r of rows) {
+    if (!ov.get(r.orig)?.skip) continue;
+    const use = Math.min(spare, r.due);
+    r.due -= use;
+    spare -= use;
+  }
+  for (let i = rows.length - 1; i >= 0 && spare > 0; i--) {
+    if (ov.get(rows[i].orig)?.skip) continue;
+    const use = Math.min(spare, rows[i].due);
+    rows[i].due -= use;
+    spare -= use;
+  }
   let consumed = 0;
   const payments: DebtScheduledPayment[] = [];
-  for (let i = 0; i < n; i++) {
-    const orig = addMonths(plan.firstPaymentDate, i);
-    let amount = i === n - 1 ? plan.total - plan.monthlyAmount * (n - 1) : plan.monthlyAmount;
-    amount = Math.max(0, amount);
-    const use = Math.min(logged, amount);
-    logged -= use;
-    amount -= use;
-    if (amount <= 0) {
+  for (const { orig, full, due } of rows) {
+    if (due <= 0 && full > 0) {
       consumed++;
       continue;
     }
     const o = ov.get(orig);
-    if (o?.skip) continue;
-    payments.push({
-      debtId: plan.id,
-      date: o?.newDate ?? orig,
-      originalDate: orig,
-      amount: o?.newAmount ?? amount,
-      kind: 'plan',
-      label: `${plan.name} instalment`,
-    });
+    if (o?.skip || due <= 0) continue;
+    // A set amount is for the whole instalment: what a partial payment covered comes off it too.
+    const amount = o?.newAmount == null ? due : Math.max(0, o.newAmount - (full - due));
+    if (amount > 0) payments.push({ debtId: plan.id, date: o?.newDate ?? orig, originalDate: orig, amount, kind: 'plan', label: `${plan.name} instalment` });
   }
   return { payments, consumed };
 }
@@ -201,12 +230,14 @@ export function statementDateFor(card: CreditCard, dueDate: ISODate): ISODate {
 
 function cardSim(card: CreditCard, input: PlanInput, to: ISODate): Sim {
   const logs = loggedAfter(input, card.id, card.balanceDate);
-  let balance = Math.max(0, card.balance - sum(logs));
+  // Below zero = the bank owes the user (a refund or paying too much): it goes off the next purchases.
+  let balance = card.balance;
   // Purchases recorded on the card are billed on their statement and paid on the following due date.
   const purchases = cardPurchases(card, input, to);
   const lastPurchase = purchases.length ? purchases[purchases.length - 1].date : '0000-00-00';
   let billed = 0;
   const replaced = regularMonths(logs);
+  const lastLog = logs.reduce((m, p) => (monthKey(p.date) > m ? monthKey(p.date) : m), '');
   const ov = overridesOf(input, card.id);
   const limit = extendLimit(to, ov);
   const instalments = activeDebts(input)
@@ -220,13 +251,20 @@ function cardSim(card: CreditCard, input: PlanInput, to: ISODate): Sim {
   for (let i = 0; i < MAX_MONTHS; i++) {
     const month = addMonthKey(first, i);
     if (compareDates(monthStart(month), limit) > 0) break;
-    if (balance <= 0 && monthKey(lastInstalment) < month && billed >= purchases.length && compareDates(lastPurchase, monthStart(month)) < 0) break;
+    if (balance <= 0 && lastLog < month && monthKey(lastInstalment) < month && billed >= purchases.length && compareDates(lastPurchase, monthStart(month)) < 0) break;
     balance += sum(instalments.filter((p) => monthKey(p.date) === month));
     const orig = dayIn(month, card.dueDay);
-    if (compareDates(orig, card.balanceDate) <= 0 || compareDates(orig, limit) > 0) continue;
+    // Payments logged by the due day (and parts of this month's payment) lower it; later ones come off after it.
+    const paidIn = logs.filter((p) => monthKey(p.date) === month);
+    const before = sum(paidIn.filter((p) => p.kind === 'partial' || compareDates(p.date, orig) <= 0));
+    balance -= before;
+    const after = sum(paidIn) - before;
+    if (compareDates(orig, card.balanceDate) <= 0 || compareDates(orig, limit) > 0) {
+      balance -= after;
+      continue;
+    }
     const statement = statementDateFor(card, orig);
     while (billed < purchases.length && compareDates(purchases[billed].date, statement) <= 0) balance += purchases[billed++].amount;
-    if (balance < 0) balance = 0;
     const o = ov.get(orig);
     if (!replaced.has(month) && !o?.skip) {
       const planned = o?.newAmount ?? cardPaymentFor(card, balance);
@@ -237,6 +275,7 @@ function cardSim(card: CreditCard, input: PlanInput, to: ISODate): Sim {
         payments.push({ debtId: card.id, date: o?.newDate ?? orig, originalDate: orig, amount: pay, kind: 'card', label: `${card.name} payment` });
       }
     }
+    balance -= after;
     if (card.plan !== 'full') {
       const charge = interestFor(card, balance);
       if (charge > 0) {
@@ -265,13 +304,38 @@ export function cardCharges(card: CreditCard, input: PlanInput, to: ISODate): Ca
   return [...cardPurchases(card, input, to), ...plans, ...interest].sort((a, b) => compareDates(a.date, b.date));
 }
 
-/** What a card owes at the end of `date`: its balance, plus charges, minus payments made (logged or scheduled) by then. */
+/**
+ * What a card owes at the end of `date`: its balance, plus charges, minus payments made (logged or scheduled) by then.
+ * Below zero when the card is in credit, so that a refund or paying too much is never lost from the total.
+ */
 export function cardOwedAt(card: CreditCard, input: PlanInput, date: ISODate): Fils {
-  if (compareDates(date, card.balanceDate) < 0) return Math.max(0, card.balance);
+  if (compareDates(date, card.balanceDate) < 0) return card.balance;
   const charges = sum(cardCharges(card, input, date));
   const logged = sum(loggedAfter(input, card.id, card.balanceDate).filter((p) => compareDates(p.date, date) <= 0));
   const scheduled = sum(cardSim(card, input, date).payments.filter((p) => compareDates(p.date, date) <= 0));
-  return Math.max(0, card.balance + charges - logged - scheduled);
+  return card.balance + charges - logged - scheduled;
+}
+
+/** `cardOwedAt` for any day up to `to`, worked out once: for charts, which ask for every day. */
+export function cardOwedUpTo(card: CreditCard, input: PlanInput, to: ISODate): (date: ISODate) => Fils {
+  const moves = [
+    ...cardCharges(card, input, to).map((c) => ({ date: c.date, amount: c.amount })),
+    ...loggedAfter(input, card.id, card.balanceDate).map((p) => ({ date: p.date, amount: -p.amount })),
+    ...cardSim(card, input, to).payments.map((p) => ({ date: p.date, amount: -p.amount })),
+  ].sort((a, b) => compareDates(a.date, b.date));
+  const totals: Fils[] = [];
+  for (const m of moves) totals.push((totals[totals.length - 1] ?? card.balance) + m.amount);
+  return (date) => {
+    if (compareDates(date, card.balanceDate) < 0) return card.balance;
+    let lo = 0;
+    let hi = moves.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (compareDates(moves[mid].date, date) <= 0) lo = mid + 1;
+      else hi = mid;
+    }
+    return lo === 0 ? card.balance : totals[lo - 1];
+  };
 }
 
 function simulate(debt: Debt, input: PlanInput, to: ISODate): Sim {
@@ -324,13 +388,31 @@ export function debtOutflows(input: PlanInput, from: ISODate, to: ISODate): Debt
 }
 
 /**
- * What is left to pay today: balance minus logged payments (loans, cards) or total minus logged payments (plans).
- * A card also adds the purchases recorded on it after its balance date (actual ones, not planned).
+ * What is left to pay at the end of `date`, by the same rules as the balances: scheduled payments up to then count as
+ * made, a card adds what was charged to it. Never below zero.
  */
-export function remainingOf(debt: Debt, input: PlanInput): Fils {
-  if (debt.type === 'plan') return Math.max(0, debt.total - sum(paymentsOf(input, debt.id)));
-  const bought = debt.type === 'card' ? sum(cardPurchases(debt, input, '9999-12-31', true)) : 0;
-  return Math.max(0, debt.balance + bought - sum(loggedAfter(input, debt.id, debt.balanceDate)));
+export function remainingOf(debt: Debt, input: PlanInput, date: ISODate): Fils {
+  if (debt.type === 'card') return Math.max(0, cardOwedAt(debt, input, date));
+  if (debt.type === 'plan') {
+    const { payments } = planInstalments(debt, input);
+    const paid = sum(payments.filter((p) => compareDates(p.date, date) <= 0));
+    return Math.max(0, debt.total - sum(paymentsOf(input, debt.id)) - paid);
+  }
+  const { payments, remaining } = loanSim(debt, input, date);
+  // A payment moved to a later date is still owed.
+  return remaining + sum(payments.filter((p) => compareDates(p.date, date) > 0));
+}
+
+/** The plan without card purchases after `date`: for "when is what I owe today paid off?" new purchases never end. */
+export function withoutNewPurchases(input: PlanInput, date: ISODate): PlanInput {
+  const cards = new Set(activeDebts(input).filter((d) => d.type === 'card').map((d) => d.id));
+  const onCard = (x: { cardId?: string | null }) => !!x.cardId && cards.has(x.cardId);
+  if (!input.recurring.some(onCard) && !input.transactions.some(onCard)) return input;
+  return {
+    ...input,
+    transactions: input.transactions.filter((t) => !onCard(t) || compareDates(t.date, date) <= 0),
+    recurring: input.recurring.map((r) => (onCard(r) && (r.endDate == null || compareDates(r.endDate, date) > 0) ? { ...r, endDate: date } : r)),
+  };
 }
 
 /** True when a loan's schedule includes estimated interest (an annual rate is set). */

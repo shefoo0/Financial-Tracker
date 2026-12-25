@@ -1,6 +1,6 @@
 import { addDays, today } from '@/lib/dates';
 import type { AppAlert, BillReminders } from '@/types';
-import { alertRoute, type BillDue, GENERIC_BODY, GENERIC_TITLE, MAX_NOTIFICATIONS, planNotifications, sortBySeverity, validateThresholds } from '../plan';
+import { alertRoute, type BillDue, GENERIC_BODY, GENERIC_TITLE, MAX_NOTIFICATIONS, planNotifications, shownOnly, sortBySeverity, validateThresholds, withoutRepeats } from '../plan';
 
 const alert = (id: string, notifyOn: string | null, severity: AppAlert['severity'] = 'caution'): AppAlert => ({
   id,
@@ -125,5 +125,28 @@ describe('bill reminders', () => {
     expect(out.some((n) => n.alertId === 'hi')).toBe(true);
     expect(out.filter((n) => n.alertId.startsWith('i'))).toHaveLength(4);
     for (let i = 1; i < out.length; i++) expect(out[i].at.getTime()).toBeGreaterThanOrEqual(out[i - 1].at.getTime());
+  });
+});
+
+describe('a reminder is shown once', () => {
+  const at = (h: number, m = 0, d = 20) => new Date(2026, 11, d, h, m);
+  const bill: BillDue = { key: 'dewa', refId: 'dewa', date: '2026-12-20', title: 'DEWA', amount: 'AED 400' };
+  const plan = (now: Date) => planNotifications([], false, now, [bill], { on: true, leadDays: 0, muted: [] });
+  it('opening the app again after it showed does not bring it back', () => {
+    const first = withoutRepeats(plan(at(10)), {}, at(10));
+    expect(first.planned.map((n) => n.at)).toEqual([at(10, 1)]);
+    // Half a minute later it is still on its way, at its own time.
+    const soon = new Date(at(10).getTime() + 30_000);
+    expect(withoutRepeats(plan(soon), first.shown, soon).planned.map((n) => n.at)).toEqual([at(10, 1)]);
+    expect(withoutRepeats(plan(at(11)), first.shown, at(11)).planned).toEqual([]);
+  });
+  it('the one at 9:00, planned the day before, does not come again when the app opens at 9:30', () => {
+    const eve = withoutRepeats(plan(at(20, 0, 19)), {}, at(20, 0, 19));
+    expect(eve.planned.map((n) => n.at)).toEqual([at(9)]);
+    expect(withoutRepeats(plan(at(9, 30)), eve.shown, at(9, 30)).planned).toEqual([]);
+  });
+  it('one that was cancelled before it showed is still due', () => {
+    const eve = withoutRepeats(plan(at(20, 0, 19)), {}, at(20, 0, 19));
+    expect(withoutRepeats(plan(at(9, 30)), shownOnly(eve.shown, at(20, 1, 19)), at(9, 30)).planned).toHaveLength(1);
   });
 });

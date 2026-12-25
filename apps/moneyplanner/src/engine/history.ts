@@ -6,7 +6,7 @@ import { addDays, compareDates, diffDays } from '@/lib/dates';
 import { accountOf, cardOf } from './accounts';
 import { transfersOn } from './balances';
 import { chequeDay } from './debts/cheques';
-import { cardOwedAt } from './debts/schedule';
+import { cardOwedUpTo } from './debts/schedule';
 import { occurrencesInRange } from './recurring';
 import { MAIN_ACCOUNT_ID } from '@/types';
 
@@ -102,7 +102,8 @@ export function balanceHistory(input: PlanInput, today: ISODate, days: number): 
   const sameDay = (id: string, d: ISODate): Fils => (compareDates(d, today) > 0 ? 0 : transfersOn(input, id, d));
   // What the cards owed at the end of each day comes off the balance (as in the forecast).
   const cards = (input.debts ?? []).filter((x): x is CreditCard => x.type === 'card' && !x.archived);
-  const owedOn = (d: ISODate): Fils => cards.reduce((s, c) => s + cardOwedAt(c, input, d), 0);
+  const owedBy = cards.map((c) => cardOwedUpTo(c, input, today));
+  const owedOn = (d: ISODate): Fils => owedBy.reduce((s, owed) => s + owed(d), 0);
   /** The other accounts' balances at the end of `d`: each starting balance moved by its flows since its date. */
   const othersAt = (d: ISODate): Fils =>
     others.reduce((s, a) => s + a.startingBalance + sameDay(a.id, a.startingBalanceDate) + cumIn(a.id, d) - cumIn(a.id, a.startingBalanceDate), 0);

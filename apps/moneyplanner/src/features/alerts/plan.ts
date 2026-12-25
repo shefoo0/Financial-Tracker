@@ -197,3 +197,31 @@ export function validateThresholds(d: ThresholdDrafts): { errors: ThresholdError
   if (Object.keys(errors).length) return { errors, value: null };
   return { errors, value: { debtCautionPct: caution, debtHighPct: high, cardUsagePct: card } };
 }
+
+/** When each notification was last due to show (alert id -> time), so that one is never shown twice. */
+export type Shown = Record<string, number>;
+const KEEP_SHOWN_MS = 48 * 60 * 60 * 1000;
+
+/**
+ * Leaves out today's reminders that were already shown: the list is rebuilt each time the app opens or something
+ * changes, and "in a minute" would otherwise come again every time. One still on its way keeps its time.
+ */
+export function withoutRepeats(planned: PlannedNotification[], shown: Shown, now: Date): { planned: PlannedNotification[]; shown: Shown } {
+  const t = now.getTime();
+  const out: PlannedNotification[] = [];
+  for (const n of planned) {
+    const before = shown[n.alertId];
+    const sameDay = before != null && today(new Date(before)) === today(n.at);
+    if (sameDay && before <= t) continue;
+    out.push(sameDay && before < n.at.getTime() ? { ...n, at: new Date(before) } : n);
+  }
+  const next = shownOnly(shown, now);
+  for (const n of out) next[n.alertId] = n.at.getTime();
+  return { planned: out, shown: next };
+}
+
+/** Without the ones that never showed (cancelled) and the old ones. */
+export function shownOnly(shown: Shown, now: Date): Shown {
+  const t = now.getTime();
+  return Object.fromEntries(Object.entries(shown).filter(([, at]) => at <= t && at > t - KEEP_SHOWN_MS));
+}

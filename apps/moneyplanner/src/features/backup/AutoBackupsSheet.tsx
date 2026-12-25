@@ -6,6 +6,7 @@ import { Button, ListRow, Sheet, T } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { type AutoBackupInfo, formatBackupTime, restoreAutoBackup } from '@/data/backup/auto';
 import { useData } from '@/data/DataProvider';
+import { proveOwner } from '@/features/lock/biometrics';
 import { formatDate } from '@/lib/dates';
 
 const KIND_LABEL = { daily: 'Automatic copy', 'before-restore': 'Safety copy before a restore', 'before-delete': 'Safety copy before deleting', 'deleted-profile': 'Kept for 7 days after deleting' } as const;
@@ -49,7 +50,7 @@ export function AutoBackupsSheet({
           onPress: async () => {
             setBusy(true);
             try {
-              await restoreAutoBackup(repo, c.uri, profileId);
+              await restoreAutoBackup(repo, c.uri, profileId, new Date(), proveOwner);
               onRestored();
               onClose();
               Alert.alert('Copy restored', 'Your data has been replaced with that copy.');

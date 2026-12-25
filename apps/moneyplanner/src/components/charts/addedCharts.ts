@@ -1,6 +1,6 @@
 // The charts a user can add to Home: Income vs spending (free), Debt payoff, Savings rate and Budget history (Pro). Each is a
 // ChartDef: build(input, range, today) gives the series, the shared ChartCard draws them. Pure: no React.
-import { debtLifetime, remainingOf, activeDebts } from '@/engine/debts/schedule';
+import { activeDebts, debtLifetime, remainingOf, withoutNewPurchases } from '@/engine/debts/schedule';
 import { budgetPeriodFor, monthSummary, periodBudget, periodMonth, shiftPeriod } from '@/engine';
 import { addMonthKey, addMonths, compareDates, MONTHS, monthEnd, monthKey, parseISODate } from '@/lib/dates';
 import { formatMoneyTrim } from '@/lib/money';
@@ -115,8 +115,8 @@ export const debtPayoffChart: ChartDef = {
     const horizon = addMonths(today, 360);
     const parts = activeDebts(input)
       .map((d) => {
-        const remaining = remainingOf(d, input);
-        const life = debtLifetime(d, input, horizon);
+        const remaining = remainingOf(d, input, today);
+        const life = debtLifetime(d, withoutNewPurchases(input, today), horizon);
         // Only what is still to come: payments dated before today are history (a logged payment already lowered `remaining`).
         const payments = life.payments.filter((p) => compareDates(p.date, today) > 0).sort((a, b) => compareDates(a.date, b.date));
         const paid = payments.reduce((s, p) => s + p.amount, 0);

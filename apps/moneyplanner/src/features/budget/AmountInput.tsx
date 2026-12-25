@@ -7,7 +7,7 @@ import { T } from '@/components/ui';
 import { DoneBar } from '@/components/ui/KeyboardDoneBar';
 import { FontFamily, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
-import { formatAmount, parseAmount } from '@/lib/money';
+import { formatAmount, parseTyped } from '@/lib/money';
 import type { Fils } from '@/types';
 
 export function AmountInput({
@@ -41,7 +41,7 @@ export function AmountInput({
         value={text}
         onChangeText={(t) => {
           setText(t);
-          const parsed = parseAmount(t);
+          const parsed = parseTyped(t);
           onChange(parsed == null ? null : Math.abs(parsed));
         }}
         placeholder={`${currency} —`}

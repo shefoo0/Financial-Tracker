@@ -206,10 +206,10 @@ export function validateTransaction(
 
 // ---- Categories ----
 
-/** Categories for a kind: not archived (unless it's the current one), sorted. */
+/** Categories for a kind: not archived, sorted, plus the current one whatever it is (a refund is income in a spending category). */
 export function categoryOptions(categories: Category[], kind: Kind, currentId: string | null) {
   return categories
-    .filter((c) => c.kind === kind && (!c.archived || c.id === currentId))
+    .filter((c) => (c.kind === kind && !c.archived) || c.id === currentId)
     .sort((a, b) => a.sort - b.sort || a.name.localeCompare(b.name))
     .map((c) => ({ value: c.id, label: c.archived ? `${c.name} (archived)` : c.name }));
 }

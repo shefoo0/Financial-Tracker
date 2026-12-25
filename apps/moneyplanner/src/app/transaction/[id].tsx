@@ -126,7 +126,7 @@ function TransactionEditor({ input, item, initialKind, initialDate }: { input: P
 
   const onDelete = () => {
     if (!item) return;
-    Alert.alert('Delete this item?', `"${item.description}" will be removed. This can't be undone.`, [
+    Alert.alert('Delete this item?', item.transferId ? 'The money goes back: both sides of this move between your accounts are removed.' : `"${item.description}" will be removed. This can't be undone.`, [
       { text: 'Cancel', style: 'cancel' },
       {
         text: 'Delete',
@@ -156,16 +156,22 @@ function TransactionEditor({ input, item, initialKind, initialDate }: { input: P
       <Screen testID="transaction-screen">
         {!item && <RecentChips suggestions={suggestions} currency={currency} onPick={pickSuggestion} />}
         <Card style={styles.group}>
-          <Segmented
-            label="Type"
-            value={form.kind}
-            onChange={(k) => setForm((f) => ({ ...f, kind: k, categoryId: item ? null : lastTransactionCategory(input.transactions, k, input.categories) }))}
-            options={[
-              { value: 'income', label: 'Income' },
-              { value: 'cost', label: 'Spend' },
-            ]}
-            testID="transaction-kind"
-          />
+          {item?.transferId ? (
+            <T tone="secondary" testID="transaction-is-transfer">
+              Money moved between your own accounts. The other side changes with this one.
+            </T>
+          ) : (
+            <Segmented
+              label="Type"
+              value={form.kind}
+              onChange={(k) => setForm((f) => ({ ...f, kind: k, categoryId: item ? null : lastTransactionCategory(input.transactions, k, input.categories) }))}
+              options={[
+                { value: 'income', label: 'Income' },
+                { value: 'cost', label: 'Spend' },
+              ]}
+              testID="transaction-kind"
+            />
+          )}
           <AmountField
             autoFocus={!item}
             focusToken={focusToken}
@@ -174,7 +180,7 @@ function TransactionEditor({ input, item, initialKind, initialDate }: { input: P
             onChange={(v) => set('amount', v)}
             currency={currency}
             error={errors.amount}
-            hint="Enter a positive number. The type above says whether it is income or spend."
+            hint={item?.transferId ? undefined : 'Enter a positive number. The type above says whether it is income or spend.'}
             testID="transaction-amount"
           />
         </Card>
@@ -201,13 +207,15 @@ function TransactionEditor({ input, item, initialKind, initialDate }: { input: P
             error={errors.date}
             testID="transaction-date"
           />
-          <SelectField
-            label="Category"
-            value={form.categoryId ?? 'none'}
-            options={[{ value: 'none', label: 'No category' }, ...categories]}
-            onChange={(v) => set('categoryId', v === 'none' ? null : v)}
-            testID="transaction-category"
-          />
+          {item?.transferId ? null : (
+            <SelectField
+              label="Category"
+              value={form.categoryId ?? 'none'}
+              options={[{ value: 'none', label: 'No category' }, ...categories]}
+              onChange={(v) => set('categoryId', v === 'none' ? null : v)}
+              testID="transaction-category"
+            />
+          )}
           {item?.transferId ? null : <WhereField input={input} kind={form.kind} value={form.where} onChange={(w) => set('where', w)} testID="transaction-where" />}
         </Card>
 
@@ -225,7 +233,7 @@ function TransactionEditor({ input, item, initialKind, initialDate }: { input: P
           <TextField label="Note (optional)" value={form.note} onChangeText={(t) => set('note', t)} multiline testID="transaction-note" />
         </Card>
         <Button label={item ? 'Save changes' : form.kind === 'income' ? 'Add income' : 'Add spend'} onPress={onSave} disabled={saving} testID="transaction-save-bottom" />
-        {item && <Button label="Repeat this every month" variant="secondary" onPress={onRepeat} testID="transaction-repeat" />}
+        {item && !item.transferId && <Button label="Repeat this every month" variant="secondary" onPress={onRepeat} testID="transaction-repeat" />}
         {item && <Button label="Delete" variant="destructive" onPress={onDelete} testID="transaction-delete" />}
       </Screen>
     </KeyboardAvoidingView>

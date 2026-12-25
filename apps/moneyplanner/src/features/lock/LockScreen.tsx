@@ -154,7 +154,7 @@ export function LockScreen({ profile, onUnlocked }: { profile: Profile; onUnlock
       <Sheet visible={forgot} onClose={() => (busy ? undefined : setForgot(false))} title="Forgot your PIN?" testID="lock-forgot-sheet">
         <View style={{ gap: Spacing.three }}>
           <T>
-            {`The PIN can't be recovered or reset, so that nobody else can see your money. The only way back in is to delete this profile with everything in it: its items, balances and settings. The other profiles on this phone are not touched. A safety copy is kept for 7 days in Automatic backups.${others.length === 0 ? ' This is your only profile, so a new empty profile starts with the setup wizard.' : ''}`}
+            {`The PIN can't be recovered or reset, so that nobody else can see your money. The only way back in is to delete this profile with everything in it: its items, balances and settings. The other profiles on this phone are not touched. A safety copy is kept for 7 days in Automatic backups; restoring it asks for this phone's own screen lock.${others.length === 0 ? ' This is your only profile, so a new empty profile starts with the setup wizard.' : ''}`}
           </T>
           {others.length > 0 ? (
             <View style={{ gap: Spacing.two }}>

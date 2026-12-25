@@ -6,7 +6,8 @@ import { addDays, addMonthKey, addMonths, compareDates, diffDays, monthEnd, mont
 import { formatMoneyTrim, percent } from '@/lib/money';
 
 import { occurrencesInRange } from './recurring';
-import { activeDebts, debtLifetime, debtOutflows, debtSchedule, interestFor } from './debts/schedule';
+import { refundsIn } from './refunds';
+import { activeDebts, debtOutflows, debtSchedule, interestFor, remainingOf } from './debts/schedule';
 import { isTransfer } from './accounts';
 import { totalBalanceAt } from './balances';
 import { cardsWithPurchases, UNCATEGORIZED } from './forecast';
@@ -289,7 +290,8 @@ function flowsIn(input: PlanInput, from: ISODate, to: ISODate): Flows {
   const costKey = (id: string | null) => (id && catNames.has(id) ? id : UNCATEGORIZED);
   const costName = (id: string) => catNames.get(id) ?? 'Uncategorized';
 
-  for (const o of occurrencesInRange(input.recurring, input.overrides, from, to)) {
+  const occs = occurrencesInRange(input.recurring, input.overrides, from, to);
+  for (const o of occs) {
     if (o.kind === 'income') {
       f.recurringIncome += o.amount;
       bump(f.incomeBy, `rec:${o.recurringId}`, o.name, o.amount);
@@ -313,6 +315,16 @@ function flowsIn(input: PlanInput, from: ISODate, to: ISODate): Flows {
       bump(f.costBy, k, costName(k), t.amount);
     }
   }
+  const back = refundsIn(input.categories, occs, input.transactions.filter((t) => compareDates(t.date, from) >= 0 && compareDates(t.date, to) <= 0));
+  f.oneTimeIncome -= back.oneTime + back.recurring;
+  f.oneTimeCosts -= back.oneTime;
+  f.recurringCosts -= back.recurring;
+  for (const [id, amount] of back.byCategory) {
+    for (const [map, key] of [[f.costBy, id], [f.incomeBy, `cat:${id}`]] as const) {
+      bump(map, key, '', -amount);
+      if (map.get(key)?.amount === 0) map.delete(key);
+    }
+  }
   // A payment to a card whose purchases are recorded only settles the card: the purchases are the spending.
   const cards = cardsWithPurchases(input);
   f.debt = debtOutflows(input, from, to)
@@ -331,21 +343,12 @@ const balanceAt = (input: PlanInput, date: ISODate): Fils => totalBalanceAt(inpu
 
 // ---- Debts ----
 
-const FAR_YEARS = 30;
-
-/** What is owed on one debt at the end of a date (an estimate: it works back from the schedule). */
+/** What is owed on one debt at the end of a date. Before its balance was entered it is worked back from the payments. */
 function owedAt(input: PlanInput, debtId: string, date: ISODate, todayStr: ISODate): Fils {
   const debt = activeDebts(input).find((d) => d.id === debtId);
   if (!debt) return 0;
-  const far = addMonths(todayStr, FAR_YEARS * 12);
-  const life = debtLifetime(debt, input, far);
-  const after = addDays(date, 1);
-  const scheduled = life.payments.filter((p) => compareDates(p.date, after) >= 0).reduce((s, p) => s + p.amount, 0);
-  const start = debt.type === 'plan' ? '0000-01-01' : debt.balanceDate;
-  const logged = (input.debtPayments ?? [])
-    .filter((p) => p.debtId === debtId && compareDates(p.date, after) >= 0 && compareDates(p.date, start) >= 0)
-    .reduce((s, p) => s + p.amount, 0);
-  return Math.max(0, life.remaining + scheduled + logged);
+  if (debt.type === 'loan' && compareDates(date, debt.balanceDate) < 0) return debt.balance;
+  return remainingOf(debt, input, compareDates(date, todayStr) > 0 ? todayStr : date);
 }
 
 function owedTotal(input: PlanInput, date: ISODate, todayStr: ISODate): Fils {

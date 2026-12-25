@@ -194,7 +194,7 @@ export default function Accounts() {
         {cards.length === 0 ? (
           <T tone="secondary">No cards yet. A credit card is what you owe: add it with &quot;Add a credit card&quot;.</T>
         ) : (
-          cards.map((d, n) => row(d.id, d.name, 'Card · owed today, off your balance', formatMoney(-d.owed, currency), () => router.push(`/debts/${d.id}`), n === cards.length - 1, `account-card-${d.id}`))
+          cards.map((d, n) => row(d.id, d.name, d.owed < 0 ? 'Card · in credit, part of your balance' : 'Card · owed today, off your balance', formatMoney(-d.owed, currency), () => router.push(`/debts/${d.id}`), n === cards.length - 1, `account-card-${d.id}`))
         )}
       </Card>
       <Button label="Add a credit card" variant="secondary" onPress={() => router.push('/debts/new?type=card')} testID="accounts-add-card" />

@@ -226,6 +226,7 @@ describe('copies of deleted profiles', () => {
 
   it('restores into another profile, and stops when the copy cannot be saved', async () => {
     const source = await repoWithData();
+    await source.updateSettings({ lockEnabled: false });
     await saveDeletedProfileCopy(source, 'Layla', at(2026, 11, 21));
     const copy = listAutoBackups('p2', at(2026, 11, 22))[0];
     const target = createMemoryRepository({ settings });
@@ -234,6 +235,18 @@ describe('copies of deleted profiles', () => {
     expect((await target.exportAll()).transactions).toHaveLength(1);
     fsMock.__state.failWrite = true;
     await expect(saveDeletedProfileCopy(source, 'X')).rejects.toThrow(/nothing was deleted/);
+  });
+
+  it('the copy of a profile with a PIN opens only for the owner of the phone', async () => {
+    const source = createMemoryRepository({ settings: { ...settings, lockEnabled: true } });
+    await source.init();
+    await saveDeletedProfileCopy(source, 'Layla', at(2026, 11, 21));
+    const copy = listAutoBackups('p2', at(2026, 11, 22))[0];
+    const target = await repoWithData();
+    await expect(restoreAutoBackup(target, copy.uri, 'p2', at(2026, 11, 22), async () => false)).rejects.toThrow(/had a PIN/);
+    expect((await target.exportAll()).transactions).toHaveLength(1);
+    await restoreAutoBackup(target, copy.uri, 'p2', at(2026, 11, 22), async () => true);
+    expect((await target.exportAll()).transactions).toHaveLength(0);
   });
 
   it('old copies are dropped when the next copy is written', async () => {

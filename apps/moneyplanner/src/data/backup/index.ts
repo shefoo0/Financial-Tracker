@@ -3,7 +3,7 @@ import { File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 
 import { BACKUP_FORMAT, BACKUP_VERSION, type BackupData, type Repository } from '@/data/repository';
-import { inRange, isAmount, isBool, isDate, isId, isInt, isObj, isStr, nullOr } from '@/data/guards';
+import { inRange, isAmount, isBool, isDate, isId, isInt, isMoney, isObj, isStr, nullOr } from '@/data/guards';
 import { readBackupSettings } from '@/data/settingsSchema';
 import { MAIN_ACCOUNT_ID } from '@/types';
 import { DEFAULT_GROUPS } from '@/data/defaults';
@@ -134,7 +134,7 @@ function readDebt(v: unknown): Debt | null {
   }
   if (v.type === 'card') {
     if (
-      !isAmount(v.limit) || !isAmount(v.balance) || !isDate(v.balanceDate) || !inRange(v.statementDay, 1, 31) ||
+      !isAmount(v.limit) || !isMoney(v.balance) || !isDate(v.balanceDate) || !inRange(v.statementDay, 1, 31) ||
       !inRange(v.dueDay, 1, 31) || typeof v.minPct !== 'number' || !(v.minPct >= 0 && v.minPct <= 100) ||
       !isAmount(v.minFloor) || !isRate(v.monthlyRatePct) || !(v.plan === 'full' || v.plan === 'minimum' || v.plan === 'fixed') ||
       !nullOr(v.fixedAmount, isAmount)

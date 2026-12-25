@@ -24,3 +24,14 @@ export async function authenticateWithBiometrics(profileName: string): Promise<b
     return false;
   }
 }
+
+/** Asks for the phone's own lock: fingerprint, face, or its PIN, pattern or password. False when the phone has none. */
+export async function proveOwner(): Promise<boolean> {
+  if (Platform.OS === 'web') return false;
+  try {
+    if ((await LocalAuthentication.getEnrolledLevelAsync()) === LocalAuthentication.SecurityLevel.NONE) return false;
+    return (await LocalAuthentication.authenticateAsync({ promptMessage: 'Confirm it is you to restore this profile', disableDeviceFallback: false })).success;
+  } catch {
+    return false;
+  }
+}

@@ -17,7 +17,7 @@ const AD = { width: 320, height: 50 };
 
 /** The ad itself; tells when there is none to show, so its frame can go. */
 function useSlot(onNone?: () => void) {
-  const { on, sdk } = useAds();
+  const { on, sdk, covering } = useAds();
   const [none, setNone] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const onLoaded = useCallback(() => setLoaded(true), []);
@@ -27,7 +27,7 @@ function useSlot(onNone?: () => void) {
   }, [onNone]);
   // A later refresh that finds no ad keeps the one that is there.
   const show = on && (!none || loaded);
-  return { show, ad: show ? <View style={styles.ad}><sdk.Banner onLoaded={onLoaded} onFailed={onFailed} /></View> : null };
+  return { show, ad: show ? <View style={styles.ad}>{covering ? null : <sdk.Banner onLoaded={onLoaded} onFailed={onFailed} />}</View> : null };
 }
 
 export function AdCard({ testID = 'ad-card' }: { testID?: string }) {

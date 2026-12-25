@@ -1,6 +1,7 @@
 // The planning engine: pure TypeScript on 'YYYY-MM-DD' strings and integer fils.
 // No React, no storage, no Date objects in outputs.
 import type {
+  Category,
   Fils,
   Forecast,
   ForecastDay,
@@ -26,6 +27,7 @@ import {
 
 import { accountOf, cardOf, cashAccounts, countsAfterStart, isTransfer, startOf, totalStartingBalance } from './accounts';
 import { occurrencesInRange } from './recurring';
+import { refundsIn } from './refunds';
 import { activeDebts, cardCharges, cardOwedAt, debtOutflows } from './debts/schedule';
 import { chequeDay, chequeOutflows } from './debts/cheques';
 
@@ -55,7 +57,7 @@ function splitDebt(payments: { debtId: string; amount: Fils }[], cards: Set<stri
   return { debt, toCards };
 }
 
-function summarize(month: MonthKey, occs: Occurrence[], txs: Transaction[], debtPayments: Fils = 0, cheques: Fils = 0, paidToCards: Fils = 0): MonthSummary {
+function summarize(categories: Category[], month: MonthKey, occs: Occurrence[], txs: Transaction[], debtPayments: Fils = 0, cheques: Fils = 0, paidToCards: Fils = 0): MonthSummary {
   let recurringIncome = 0;
   let oneTimeIncome = 0;
   let recurringCosts = 0;
@@ -80,6 +82,14 @@ function summarize(month: MonthKey, occs: Occurrence[], txs: Transaction[], debt
       oneTimeCosts += t.amount;
       addCost(t.categoryId, t.amount);
     }
+  }
+  const back = refundsIn(categories, occs, txs);
+  oneTimeIncome -= back.oneTime + back.recurring;
+  oneTimeCosts -= back.oneTime;
+  recurringCosts -= back.recurring;
+  for (const [id, amount] of back.byCategory) {
+    costsByCategory[id] -= amount;
+    if (costsByCategory[id] === 0) delete costsByCategory[id];
   }
   const totalIncome = recurringIncome + oneTimeIncome;
   const totalSpend = recurringCosts + oneTimeCosts + debtPayments + cheques;
@@ -108,7 +118,7 @@ export function monthSummary(month: MonthKey, input: PlanInput): MonthSummary {
   const txs = input.transactions.filter((t) => monthKey(t.date) === month);
   const { debt, toCards } = splitDebt(debtOutflows(input, from, to), cardsWithPurchases(input));
   const chq = chequeOutflows(input, from, to).reduce((t, c) => t + c.amount, 0);
-  return summarize(month, occs, txs, debt, chq, toCards);
+  return summarize(input.categories, month, occs, txs, debt, chq, toCards);
 }
 
 /** The spreadsheet's year dashboard. */
@@ -130,7 +140,7 @@ export function yearSummary(year: number, input: PlanInput): YearSummary {
   }
   const chqBy = new Map<MonthKey, Fils>();
   for (const c of chequeOutflows(input, monthStart(keys[0]), monthEnd(keys[11]))) chqBy.set(monthKey(chequeDay(c)), (chqBy.get(monthKey(chequeDay(c))) ?? 0) + c.amount);
-  const months = keys.map((k) => summarize(k, occBy.get(k) ?? [], txBy.get(k) ?? [], debtBy.get(k) ?? 0, chqBy.get(k) ?? 0, toCardsBy.get(k) ?? 0));
+  const months = keys.map((k) => summarize(input.categories, k, occBy.get(k) ?? [], txBy.get(k) ?? [], debtBy.get(k) ?? 0, chqBy.get(k) ?? 0, toCardsBy.get(k) ?? 0));
   let totalIncome = 0;
   let totalSpend = 0;
   let running = 0;

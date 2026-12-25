@@ -39,6 +39,8 @@ export interface ReviewRow {
   pairWith?: string;
   /** The account of that saved item, for the label "Transfer: A → B". */
   pairAccount?: string;
+  /** The user said this row is not a payment to a card: ordinary spending or income. */
+  notCard?: boolean;
   /** The user undid a pairing: never paired again in this review. */
   unpaired?: boolean;
 }
@@ -70,6 +72,14 @@ export const paysCard = (r: ReviewRow) => !!r.cardPayment && !!r.cardId;
 
 /** Payments into a card account: they reduce what is owed, they are not income. */
 export const CARD_PAYMENT = /\b(payment received|payment[\s-]+thank you|thank you for (your )?payment|card payment|credit card payment|cc payment|autopay|auto[\s-]?pay|direct debit payment|payment by direct debit)\b|سداد البطاقة|سداد بطاقة|دفعة بطاقة/i;
+
+/**
+ * Money out of a bank account that pays a credit card. Stricter than the above: "card payment to Carrefour" is a
+ * purchase with the bank card, and "autopay" is as often the phone bill.
+ */
+const NAMES_A_CARD = /\b(credit|cc|visa|master ?card|amex)\b|بطاق/i;
+const ONLY_THE_WORDS = /^\W*(card payment|payment to card)[\W\d]*$/i;
+export const paysACard = (description: string) => (CARD_PAYMENT.test(description) && NAMES_A_CARD.test(description)) || ONLY_THE_WORDS.test(description);
 
 /** A money-in row that pays off a card. */
 export const isCardPayment = (description: string, kind: Kind) => kind === 'income' && CARD_PAYMENT.test(description);

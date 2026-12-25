@@ -2,7 +2,7 @@ import { card } from '@/engine/test-fixtures';
 import type { Account, DebtPayment, Transaction } from '@/types';
 import type { ReviewRow } from '../review';
 import { paysCard, summarise, toCardPayments, toTransactions } from '../review';
-import { applyTarget, defaultTarget, MAIN_TARGET, pairedUpdates, pairTransfers, unpair } from '../target';
+import { applyTarget, notCardPayment, defaultTarget, MAIN_TARGET, pairedUpdates, pairTransfers, unpair } from '../target';
 
 const row = (over: Partial<ReviewRow>): ReviewRow => ({
   index: 0, date: '2026-10-05', description: 'CARREFOUR', amount: 10000, kind: 'cost', categoryId: 'groceries', selected: true,
@@ -51,6 +51,19 @@ describe('applyTarget', () => {
     expect(paysCard(rows[1])).toBe(true);
     expect(toTransactions(rows, 'imp', ids).map((t) => [t.description, t.accountId])).toEqual([['CARREFOUR', 'sav']]);
     expect(summarise(rows)).toMatchObject({ spending: 10000, cardPayments: 80000 });
+  });
+
+  it('a purchase with the bank card and a bill on autopay are spending, not payments to the credit card', () => {
+    const at = (description: string) => applyTarget([row({ description })], { kind: 'account', id: 'sav' }, [visa], [])[0];
+    for (const d of ['CARD PAYMENT TO CARREFOUR', 'AUTOPAY DU TELECOM', 'DIRECT DEBIT PAYMENT DEWA']) expect(at(d)).toMatchObject({ cardPayment: false, cardId: null, selected: true });
+    for (const d of ['CREDIT CARD PAYMENT', 'CARD PAYMENT', 'AUTOPAY VISA', 'AUTOPAY 4417']) expect(at(d)).toMatchObject({ cardPayment: true, cardId: visa.id });
+  });
+
+  it('"Not a card payment" makes a row ordinary spending, also after choosing another account', () => {
+    const rows = applyTarget([row({ description: 'CREDIT CARD PAYMENT' })], { kind: 'account', id: 'sav' }, [visa], []);
+    const fixed = notCardPayment(rows, rows[0].index, { kind: 'account', id: 'sav' });
+    expect(fixed[0]).toMatchObject({ cardPayment: false, cardId: null, selected: true });
+    expect(applyTarget(fixed, { kind: 'account', id: 'main' }, [visa], [])[0]).toMatchObject({ cardPayment: false, accountId: 'main' });
   });
 
   it('a card payment the card statement already logged is the same money: unticked, not counted twice', () => {

@@ -89,12 +89,30 @@ const newToday = (t: Transaction | null, today: ISODate): Fils => (t && t.date =
 
 /** Saves (`next`) or deletes (`next` null) a one-time item, so that one dated today moves a balance typed today as well. */
 export async function saveOneTime(repo: Repository, next: Transaction | null, before: Transaction | null, today: ISODate): Promise<void> {
+  if (before?.transferId) return saveTransferSide(repo, next, before);
   if (next) await repo.upsertTransaction(next);
   else if (before) await repo.deleteTransaction(before.id);
   const was = newToday(before, today);
   const is = newToday(next, today);
   if (before && was) await addToTodaysBalance(repo, before, today, -was);
   if (next && is) await addToTodaysBalance(repo, next, today, is);
+}
+
+/**
+ * A move between accounts has two sides and both must agree, or money appears or disappears: the other side gets the
+ * new amount (and the new date, note and "planned" when they were the same), and goes with a deleted one. A side read
+ * from a bank statement stays as an ordinary item: it is on that statement.
+ */
+async function saveTransferSide(repo: Repository, next: Transaction | null, before: Transaction): Promise<void> {
+  const other = (await repo.listTransactions()).find((t) => t.transferId === before.transferId && t.id !== before.id);
+  if (next) {
+    const same = other && { ...other, amount: next.amount, planned: next.planned, date: other.date === before.date ? next.date : other.date, note: other.note === before.note ? next.note : other.note };
+    await repo.upsertTransactions(same ? [next, same] : [next]);
+    return;
+  }
+  await repo.deleteTransaction(before.id);
+  if (other?.source === 'manual') await repo.deleteTransaction(other.id);
+  else if (other) await repo.upsertTransaction({ ...other, transferId: null });
 }
 
 /** The same for a payment in a debt's log (it leaves the main account). */

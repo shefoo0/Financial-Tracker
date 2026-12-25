@@ -42,7 +42,7 @@ import {
   type ReviewRow,
 } from './review';
 import { resetSession, useSession, type ImportSession } from './session';
-import { applyTarget, defaultTarget, pairedUpdates, pairTransfers, unpair, type ImportTarget } from './target';
+import { applyTarget, defaultTarget, notCardPayment, pairedUpdates, pairTransfers, unpair, type ImportTarget } from './target';
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
@@ -64,6 +64,7 @@ function RowView({
   onChooseCard,
   transferLabel,
   onUnpair,
+  onNotCard,
 }: {
   row: ReviewRow;
   currency: string;
@@ -76,6 +77,7 @@ function RowView({
   /** "Transfer: ENBD → ADCB" when the row is paired with a saved item in another account. */
   transferLabel?: string | null;
   onUnpair?: () => void;
+  onNotCard?: () => void;
   similarCount: number;
   expanded: boolean;
   dateOpen: boolean;
@@ -165,6 +167,7 @@ function RowView({
             {`Pays off ${cardName ?? 'your card'}: saved as a payment on the card in Debts, not as income.`}
           </T>
           {onChooseCard ? <Button label="Change card" variant="plain" onPress={onChooseCard} testID={`review-card-change-${i}`} /> : null}
+          {onNotCard ? <Button label="Not a card payment" variant="plain" onPress={onNotCard} testID={`review-notcard-${i}`} /> : null}
         </View>
       ) : cardPayment ? (
         <View style={{ gap: Spacing.one }}>
@@ -174,6 +177,7 @@ function RowView({
               : 'A payment to your card, not income, so it is left out. Add the card in Debts to log its payments.'}
           </T>
           {hasCards && onChooseCard ? <Button label="Choose the card" variant="secondary" onPress={onChooseCard} testID={`review-card-choose-${i}`} /> : null}
+          {onNotCard ? <Button label="Not a card payment" variant="plain" onPress={onNotCard} testID={`review-notcard-${i}`} /> : null}
         </View>
       ) : null}
       {low ? (
@@ -452,6 +456,7 @@ function ReviewBody({ session, data }: { session: ImportSession; data: ReviewDat
                 cardName={cards.find((d) => d.id === r.cardId)?.name ?? null}
                 hasCards={cards.length > 0}
                 onChooseCard={r.cardPayment && (cards.length > 1 || (cards.length === 1 && !r.cardId)) ? () => setCardSheet(true) : undefined}
+                onNotCard={() => setRows((rs) => notCardPayment(rs, r.index, target))}
                 transferLabel={transferLabel(r)}
                 onUnpair={() => setRows((rs) => unpair(rs, r.index))}
               />

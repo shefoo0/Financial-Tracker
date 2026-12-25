@@ -57,6 +57,11 @@ export class FullAds {
     return this.due && !this.showing && this.state !== 'off';
   }
 
+  /** Whether a start ad can show at once. */
+  ready() {
+    return this.expected() && this.isOn() && !!this.held?.ready;
+  }
+
   /** The first visit, straight after setup, is not interrupted. */
   skipThisStart() {
     this.due = false;

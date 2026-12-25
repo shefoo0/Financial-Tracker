@@ -11,6 +11,7 @@ import {
   loanHasRate,
   interestFor,
   remainingOf,
+  withoutNewPurchases,
 } from './schedule';
 
 export interface DebtStatsItem {
@@ -60,9 +61,9 @@ export function debtStats(input: PlanInput, today: ISODate): DebtStats {
   let last: ISODate | null = null;
 
   for (const debt of debts) {
-    const remaining = remainingOf(debt, input);
+    const remaining = remainingOf(debt, input, today);
     totalRemaining += remaining;
-    const life = debtLifetime(debt, input, horizon);
+    const life = debtLifetime(debt, debt.type === 'card' ? withoutNewPurchases(input, today) : input, horizon);
     const linked = debt.type === 'plan' && isLinked(debt, debts);
     const own = [...life.payments].sort((x, y) => compareDates(x.date, y.date));
 

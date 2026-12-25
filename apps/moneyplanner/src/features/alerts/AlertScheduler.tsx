@@ -8,7 +8,8 @@ import { AppState } from 'react-native';
 import { usePlanInput } from '@/data/DataProvider';
 import { alertsFor } from '@/features/plan/memo';
 import { cancelAll, getPermission, installForegroundHandler, scheduleAt, ensureChannel } from './notifications';
-import { buildBills, buildCheques, buildIncome, planNotifications } from './plan';
+import { buildBills, buildCheques, buildIncome, planNotifications, shownOnly, withoutRepeats } from './plan';
+import { readShown, writeShown } from './shownStore';
 import { useDay } from './useDay';
 
 const DEBOUNCE_MS = 1000;
@@ -39,15 +40,19 @@ export function AlertScheduler() {
           if (cancelled) return;
           if (!data.settings.notificationsOn || permission.state !== 'granted') {
             await cancelAll();
+            writeShown(shownOnly(readShown(), new Date()));
             return;
           }
-          const planned = planNotifications(alertsFor(data, day), data.settings.lockEnabled, new Date(), buildBills(data, day), data.settings.billReminders, buildIncome(data, day), buildCheques(data, day));
+          const now = new Date();
+          const wanted = planNotifications(alertsFor(data, day), data.settings.lockEnabled, now, buildBills(data, day), data.settings.billReminders, buildIncome(data, day), buildCheques(data, day));
+          const { planned, shown } = withoutRepeats(wanted, readShown(), now);
           await ensureChannel();
           await cancelAll();
           for (const n of planned) {
             if (cancelled) return;
             await scheduleAt(n.at, n.title, n.body, { alertId: n.alertId });
           }
+          writeShown(shown);
         })
         .catch(() => undefined); // notifications are best effort; the in-app list still works
     }, DEBOUNCE_MS);
@@ -60,7 +65,12 @@ export function AlertScheduler() {
   // Profile switch (or leaving the app tree): clear this profile's notifications.
   useEffect(
     () => () => {
-      queue = queue.then(() => cancelAll()).catch(() => undefined);
+      queue = queue
+        .then(async () => {
+          await cancelAll();
+          writeShown(shownOnly(readShown(), new Date()));
+        })
+        .catch(() => undefined);
     },
     [],
   );

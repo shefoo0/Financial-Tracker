@@ -6,7 +6,7 @@ import { InputAccessoryView, Keyboard, Platform, Pressable, StyleSheet, TextInpu
 import { T } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
-import { formatAmount, parseAmount } from '@/lib/money';
+import { formatAmount, parseTyped } from '@/lib/money';
 import type { Fils } from '@/types';
 
 const toText = (v: Fils | null) => (v == null ? '' : formatAmount(v).replace(/,/g, ''));
@@ -40,7 +40,7 @@ export function AmountField({
   const doneBarId = 'done' + useId().replace(/[^a-zA-Z0-9]/g, '');
   const numericOnIOS = Platform.OS === 'ios';
   // The form changed the value from outside (a chip): show it.
-  if (parseAmount(text) !== value && !(value == null && parseAmount(text) == null)) setText(toText(value));
+  if (parseTyped(text) !== value && !(value == null && parseTyped(text) == null)) setText(toText(value));
 
   useEffect(() => {
     if (!focusToken) return;
@@ -68,7 +68,7 @@ export function AmountField({
         value={text}
         onChangeText={(t) => {
           setText(t);
-          const parsed = parseAmount(t);
+          const parsed = parseTyped(t);
           onChange(parsed == null ? null : Math.abs(parsed));
         }}
         placeholder="0.00"

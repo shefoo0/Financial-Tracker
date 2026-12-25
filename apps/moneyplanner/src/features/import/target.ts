@@ -4,7 +4,7 @@ import { accountOf } from '@/engine/accounts';
 import { diffDays } from '@/lib/dates';
 import { MAIN_ACCOUNT_ID, type Account, type Debt, type DebtPayment, type Settings, type Transaction } from '@/types';
 
-import { CARD_PAYMENT, matchCard, type ReviewRow } from './review';
+import { CARD_PAYMENT, matchCard, paysACard, type ReviewRow } from './review';
 
 export type ImportTarget = { kind: 'account'; id: string } | { kind: 'card'; id: string };
 
@@ -45,12 +45,18 @@ export function defaultTarget(args: {
   return MAIN_TARGET;
 }
 
+/** The card whose last 4 digits are in the description. */
+function cardByDigits(description: string, debts: Debt[]): string | null {
+  const digits = description.match(/\d{4}(?!\d)/g) ?? [];
+  const found = liveCards(debts).filter((c) => digits.some((d) => c.name.includes(d) || c.note.includes(d)));
+  return found.length === 1 ? found[0].id : null;
+}
+
 /** The card a bank row pays: the one whose last 4 digits are in the description, else the only card. */
 function cardInDescription(description: string, debts: Debt[]): string | null {
+  const named = cardByDigits(description, debts);
+  if (named) return named;
   const cards = liveCards(debts);
-  const digits = description.match(/\d{4}(?!\d)/g) ?? [];
-  const byDigits = cards.filter((c) => digits.some((d) => c.name.includes(d) || c.note.includes(d)));
-  if (byDigits.length === 1) return byDigits[0].id;
   return cards.length === 1 ? cards[0].id : null;
 }
 
@@ -71,9 +77,10 @@ export function applyTarget(rows: ReviewRow[], target: ImportTarget, debts: Debt
     const savedDup = r.duplicateOf && !r.duplicateOf.startsWith('payment:') ? r.duplicateOf : undefined;
     const base: ReviewRow = { ...r, duplicateOf: savedDup, pairWith: undefined };
     const card = target.kind === 'card' ? target.id : null;
-    const paysOut = target.kind === 'account' && r.kind === 'cost' && CARD_PAYMENT.test(r.description);
+    const paysOut =
+      target.kind === 'account' && r.kind === 'cost' && !r.notCard && (paysACard(r.description) || (CARD_PAYMENT.test(r.description) && !!cardByDigits(r.description, debts)));
     // Money in that pays off a card is never income, whatever the target (left out when no card matches).
-    const paysIn = r.kind === 'income' && CARD_PAYMENT.test(r.description);
+    const paysIn = r.kind === 'income' && !r.notCard && CARD_PAYMENT.test(r.description);
     if (paysIn || paysOut) {
       const paid = card ?? cardInDescription(r.description, debts);
       const logged = paid ? alreadyLogged(paid, r, payments) : undefined;
@@ -121,6 +128,15 @@ export function pairTransfers(rows: ReviewRow[], target: ImportTarget, existing:
     used.add(match.id);
     return { ...r, pairWith: match.id, pairAccount: accountOf(match, input), categoryId: null };
   });
+}
+
+/** The row is not a payment to a card after all: ordinary spending or income, ticked. */
+export function notCardPayment(rows: ReviewRow[], index: number, target: ImportTarget): ReviewRow[] {
+  return rows.map((r) =>
+    r.index === index
+      ? { ...r, notCard: true, cardPayment: false, cardId: target.kind === 'card' ? target.id : null, duplicateOf: r.duplicateOf?.startsWith('payment:') ? undefined : r.duplicateOf, selected: true }
+      : r,
+  );
 }
 
 /** Undoes a pairing: the row is ordinary spending or income again. */

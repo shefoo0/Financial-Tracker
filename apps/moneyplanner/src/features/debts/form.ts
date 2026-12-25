@@ -163,7 +163,8 @@ export function validateDebt(form: DebtForm, id: string, existing: Debt | null, 
 
   if (form.type === 'card') {
     if (form.limit == null || form.limit < 0) errors.limit = 'Enter the credit limit (zero or more).';
-    if (form.balance == null || form.balance < 0) errors.balance = 'Enter the balance owed (zero if none).';
+    // Below zero only when the app made it so: money back on a card that owed less.
+    if (form.balance == null || (form.balance < 0 && !(existing?.type === 'card' && existing.balance === form.balance))) errors.balance = 'Enter the balance owed (zero if none).';
     if (!isValidISODate(form.balanceDate)) errors.balanceDate = 'Choose the date of this balance.';
     const sErr = checkDay(form.statementDay);
     if (sErr) errors.statementDay = sErr;

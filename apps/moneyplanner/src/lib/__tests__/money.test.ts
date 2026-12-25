@@ -1,4 +1,4 @@
-import { formatAmount, formatCompact, formatMoney, formatMoneyTrim, parseAmount, percent } from '@/lib/money';
+import { formatAmount, formatCompact, formatMoney, formatMoneyTrim, parseAmount, parseTyped, percent } from '@/lib/money';
 
 describe('money', () => {
   it('formats fils', () => {
@@ -73,5 +73,11 @@ describe('formatMoneyTrim', () => {
     expect(formatMoneyTrim(-650000, 'AED')).toBe('-AED 6,500');
     expect(formatMoneyTrim(-650025, 'AED')).toBe('-AED 6,500.25');
     expect(formatMoneyTrim(123_456_700, 'AED')).toBe('AED 1,234,567');
+  });
+});
+
+describe('parseTyped', () => {
+  it.each([['45,50', 4550], ['45,5', 4550], ['1,234', 123400], ['1,234.50', 123450], ['٤٥٫٥٠', 4550], ['۱۲', 1200], ['12.', 1200], ['12,', 1200], ['1,23,4', null], ['', null]])('%s', (text, fils) => {
+    expect(parseTyped(text)).toBe(fils);
   });
 });

@@ -36,7 +36,7 @@ export function AccountBreakdown({ onNavigate }: { onNavigate?: () => void }) {
         By account
       </T>
       {balances.map((b) => line(b.id, b.name, formatMoney(b.balance, currency), `balance-account-${b.id}`))}
-      {cards.map((d) => line(d.id, `${d.name} (owed)`, formatMoney(-d.owed, currency), `balance-card-${d.id}`, 'secondary'))}
+      {cards.map((d) => line(d.id, `${d.name} (${d.owed < 0 ? 'in credit' : 'owed'})`, formatMoney(-d.owed, currency), `balance-card-${d.id}`, 'secondary'))}
       <T variant="caption" tone="secondary">
         The balance is your bank and cash accounts minus what you owe on your cards. A card purchase lowers it the day you buy; paying the card only moves money from the bank to the card.
       </T>

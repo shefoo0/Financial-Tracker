@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-import { formatAmount, parseAmount } from '@/lib/money';
+import { formatAmount, parseTyped } from '@/lib/money';
 import type { Fils } from '@/types';
 import { TextField } from './TextField';
 
@@ -37,7 +37,7 @@ export function MoneyField({
       testID={testID}
       onChangeText={(t) => {
         setText(t);
-        const parsed = parseAmount(t);
+        const parsed = parseTyped(t);
         onChange(parsed == null ? null : Math.abs(parsed));
       }}
     />

@@ -276,8 +276,10 @@ export async function backupBeforeChange(repo: Repository, profileId: string, ki
 /**
  * Restores one of the copies. The file is checked first (a bad file changes nothing), a safety copy
  * of the current data is saved, then everything is replaced. The lock setting of this phone is kept.
+ * The copy of a deleted profile that had a PIN needs `proveOwner` (the phone's own lock): otherwise "Forgot PIN" and
+ * a restore would open anyone's locked profile.
  */
-export async function restoreAutoBackup(repo: Repository, uri: string, profileId: string, now: Date = new Date()): Promise<void> {
+export async function restoreAutoBackup(repo: Repository, uri: string, profileId: string, now: Date = new Date(), proveOwner: () => Promise<boolean> = async () => false): Promise<void> {
   const prefixes = [folder(profileId), deletedFolder()].map((d) => d.uri.replace(/\/?$/, '/'));
   if (!prefixes.some((p) => uri.startsWith(p))) throw new Error("That copy isn't one of this profile's automatic backups.");
   let text: string;
@@ -287,6 +289,11 @@ export async function restoreAutoBackup(repo: Repository, uri: string, profileId
     throw new Error("Couldn't read that copy. It may have been removed.");
   }
   const data = parseBackup(text);
+  // Read from the file itself: a restore always leaves out the lock, which belongs to the phone.
+  const hadPin = (JSON.parse(text.replace(/^\uFEFF/, '')) as { settings: { lockEnabled?: boolean } }).settings.lockEnabled === true;
+  if (hadPin && uri.startsWith(prefixes[1]) && !(await proveOwner())) {
+    throw new Error("That profile had a PIN, so it opens only with this phone's own screen lock (fingerprint, face, pattern or PIN). Nothing was changed.");
+  }
   await backupBeforeChange(repo, profileId, 'before-restore', now);
   await repo.importAll(data);
   notify();

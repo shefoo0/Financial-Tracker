@@ -34,9 +34,7 @@ export default function TransferScreen() {
 }
 
 function TransferEditor({ accounts, currency }: { accounts: { id: string; name: string }[]; currency: string }) {
-  const save = useRepoMutation(async (r, items: Transaction[]) => {
-    for (const t of items) await r.upsertTransaction(t);
-  });
+  const save = useRepoMutation((r, items: Transaction[]) => r.upsertTransactions(items));
   const [form, setForm] = useState<TransferForm>(() => ({ from: accounts[0].id, to: accounts[1].id, amount: null, date: today(), note: '' }));
   const [errors, setErrors] = useState<TransferErrors>({});
   const [saving, setSaving] = useState(false);

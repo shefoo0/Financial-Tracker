@@ -127,7 +127,9 @@ describe('purchases on a card (the card model follows the actual purchases)', ()
 
   it('what is left to pay counts actual purchases on the card, not planned ones', () => {
     const inp = input({ settings: base, debts: [visa], transactions: [tx({ date: '2026-09-20', amount: 25000, cardId: 'visa' }), tx({ id: 'plan', date: '2026-10-20', amount: 9000, cardId: 'visa', planned: true })] });
-    expect(remainingOf(visa, inp)).toBe(25000);
+    expect(remainingOf(visa, inp, '2026-10-01')).toBe(25000);
+    // Paid in full on 14 October; the planned one counts from its day.
+    expect([remainingOf(visa, inp, '2026-10-15'), remainingOf(visa, inp, '2026-10-21')]).toEqual([0, 9000]);
   });
 
   it('Month: card purchases are spending; the payment is "paid to cards", not spent again', () => {

@@ -38,8 +38,11 @@ interface Ads {
   privacyOptions: boolean;
   sdk: AdSdk;
   full: FullAds | null;
+  /** A start ad is coming: small ads wait, as Google does not allow one on top of other ads. */
+  covering: boolean;
+  setCovering: (on: boolean) => void;
 }
-const AdsContext = createContext<Ads>({ on: false, privacyOptions: false, sdk: adSdk, full: null });
+const AdsContext = createContext<Ads>({ on: false, privacyOptions: false, sdk: adSdk, full: null, covering: false, setCovering: () => {} });
 export const useAds = () => useContext(AdsContext);
 
 export function AdsProvider({ children, sdk = adSdk }: { children: ReactNode; sdk?: AdSdk }) {
@@ -48,6 +51,8 @@ export function AdsProvider({ children, sdk = adSdk }: { children: ReactNode; sd
   const [started, setStarted] = useState<AdState | null>(null);
   const asked = useRef(false);
   const [full] = useState(() => fullFor(sdk));
+
+  const [covering, setCovering] = useState(() => full.expected());
 
   const known = !proLoading && settings !== undefined;
   const setup = settings?.onboarded === false;
@@ -77,7 +82,7 @@ export function AdsProvider({ children, sdk = adSdk }: { children: ReactNode; sd
     return () => sub.remove();
   }, [full]);
 
-  const value = useMemo(() => ({ on, privacyOptions: wanted && started?.privacyOptions === true, sdk, full }), [on, wanted, started, sdk, full]);
+  const value = useMemo(() => ({ on, privacyOptions: wanted && started?.privacyOptions === true, sdk, full, covering, setCovering }), [on, wanted, started, sdk, full, covering]);
   return <AdsContext.Provider value={value}>{children}</AdsContext.Provider>;
 }
 
@@ -87,25 +92,41 @@ export function AdsProvider({ children, sdk = adSdk }: { children: ReactNode; sd
  * someone is about to tap.
  */
 export function StartAd() {
-  const { full } = useAds();
+  const { full, setCovering } = useAds();
   const [cover, setCover] = useState(() => openingPlayed() && !!full?.expected());
   useEffect(() => {
     if (!full) return;
     let timer: ReturnType<typeof setTimeout> | undefined;
     let alive = true;
-    const opening = setOpeningHold(() => full.start(START_WAIT_MS));
-    if (!opening) void full.start(START_WAIT_MS).finally(() => alive && setCover(false));
+    const done = () => {
+      if (!alive) return;
+      setCover(false);
+      setCovering(false);
+    };
+    // Whatever goes wrong with the opening, the small ads don't wait for ever.
+    const late = setTimeout(() => setCovering(false), START_WAIT_MS * 2);
+    const start = (wait: number) => full.start(wait).finally(done);
+    const opening = setOpeningHold(() => start(START_WAIT_MS));
+    if (!opening) void start(START_WAIT_MS);
     // After AdsProvider's own listener has noted the return, and after the lock had its turn to close the app.
     const sub = AppState.addEventListener('change', (s) => {
-      if (s === 'active') timer = setTimeout(() => void full.start(0), 50);
+      if (s !== 'active') return;
+      timer = setTimeout(() => {
+        if (!full.ready()) return void full.start(0);
+        // Back in the app: the picture covers the screen first, so the ad opens before the app does, as at a start.
+        setCover(true);
+        setCovering(true);
+        timer = setTimeout(() => void start(0), 100);
+      }, 50);
     });
     return () => {
       alive = false;
       clearTimeout(timer);
+      clearTimeout(late);
       sub.remove();
       setOpeningHold(null);
     };
-  }, [full]);
+  }, [full, setCovering]);
   return cover ? <OpeningStill testID="start-wait" /> : null;
 }
 

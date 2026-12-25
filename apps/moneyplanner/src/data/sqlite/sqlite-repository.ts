@@ -731,9 +731,9 @@ export function createSqliteRepository(dbName: string = DB_NAME): Repository {
       await write((db) => writeNote(db, note));
     },
 
-    async exportAll(): Promise<BackupData> {
-      const db = await getDb();
-      return {
+    // In the queue of writes, so that a copy never holds half of a change.
+    exportAll: (): Promise<BackupData> =>
+      write(async (db) => ({
         format: BACKUP_FORMAT,
         version: BACKUP_VERSION,
         exportedAt: new Date().toISOString(),
@@ -756,8 +756,7 @@ export function createSqliteRepository(dbName: string = DB_NAME): Repository {
         goals: (await db.getAllAsync<Row>('SELECT * FROM goals ORDER BY sort, id')).map(toGoal),
         goalMoves: (await db.getAllAsync<Row>('SELECT * FROM goal_moves ORDER BY date, id')).map(toGoalMove),
         periodNotes: (await db.getAllAsync<Row>('SELECT * FROM period_notes ORDER BY period_start')).map(toNote),
-      };
-    },
+      })),
     async importAll(data) {
       await write((db) =>
         transaction(db, async (txn) => {
