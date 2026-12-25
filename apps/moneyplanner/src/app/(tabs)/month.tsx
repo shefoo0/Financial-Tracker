@@ -2,7 +2,7 @@
 // on each day, and what is free at the end. ‹ › and swipes move between months; tapping a day shows only that day.
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AccessibilityInfo, PanResponder, Pressable, StyleSheet, View } from 'react-native';
+import { AccessibilityInfo, PanResponder, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { Button, Card, FieldButton, Pill, Screen, ScreenHeader, T } from '@/components/ui';
 import { hiddenFromA11y } from '@/components/ui/internal';
@@ -31,6 +31,7 @@ export default function MonthScreen() {
 function MonthBody({ input }: { input: PlanInput }) {
   const router = useRouter();
   const c = useTheme();
+  const { width } = useWindowDimensions();
   const todayStr = useToday();
   const currentMonth = monthKey(todayStr);
   const [month, setMonthOnly] = useState(currentMonth);
@@ -103,6 +104,7 @@ function MonthBody({ input }: { input: PlanInput }) {
       <ScreenHeader
         onField
         title={formatMonth(month)}
+        small={width < 360}
         right={
           <View style={styles.stepper}>
             <FieldButton onPress={() => router.push('/search')} label="Search everything you've added" testID="month-search">

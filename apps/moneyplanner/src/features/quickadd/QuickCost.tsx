@@ -18,6 +18,9 @@ import type { Fils, ISODate, PlanInput, Transaction } from '@/types';
 
 import { amountSize, chipOrder, padDisplay, padFils, padText, pressKey, quickItem, usualCosts, type PadKey, type UsualCost } from './pad';
 
+/** "Transport & Car" -> "Transport", for tight places. */
+const shortName = (name: string) => name.split(/ & | and /)[0];
+
 export interface QuickSaved {
   item: Transaction;
   /** The snackbar text: what was added and, for a budgeted category, what is left this period. */
@@ -65,7 +68,9 @@ export function QuickCost({
 
   const amount: Fils = padFils(text);
   // The whole amount is always in view: it gets smaller instead of ending in dots.
-  const { width, fontScale } = useWindowDimensions();
+  const { width, height, fontScale } = useWindowDimensions();
+  // On a short phone the "Add again" row is one line and the keys are lower, so the Add button stays in view.
+  const tight = usual.length > 0 && height < 700;
   const typed = `${refund ? '+' : ''}${currency} ${padDisplay(text)}`;
   const room = Math.min(width, MaxContentWidth) - Spacing.gutter * 2 - SIGN_WIDTH - Spacing.two;
   const size = amountSize(typed, room / Math.min(Math.max(fontScale, 1), 1.2));
@@ -132,12 +137,14 @@ export function QuickCost({
 
       {usual.length > 0 ? (
         <View style={styles.again} testID="quick-again">
-          <View style={styles.againHead}>
-            <LineIcon name="again" size={16} color={c.accent} />
-            <T variant="label" accessibilityRole="header">
-              Add again
-            </T>
-          </View>
+          {tight ? null : (
+            <View style={styles.againHead}>
+              <LineIcon name="again" size={16} color={c.accent} />
+              <T variant="label" accessibilityRole="header">
+                Add again
+              </T>
+            </View>
+          )}
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips} keyboardShouldPersistTaps="handled">
             {usual.map((u, i) => {
               const on = again?.key === u.key;
@@ -149,8 +156,9 @@ export function QuickCost({
                   accessibilityState={{ selected: on }}
                   accessibilityLabel={`Add ${u.name} again, ${money(u.amount)}`}
                   testID={`quick-again-${i}`}
-                  style={[styles.usual, { borderColor: on ? c.accent : c.soft, backgroundColor: on ? c.backgroundSelected : c.soft }]}>
-                  <T variant="label" numberOfLines={1} maxFontSizeMultiplier={1.4}>
+                  style={[styles.usual, tight && styles.usualTight, { borderColor: on ? c.accent : c.soft, backgroundColor: on ? c.backgroundSelected : c.soft }]}>
+                  {tight ? <LineIcon name="again" size={14} color={c.accent} /> : null}
+                  <T variant="label" numberOfLines={1} maxFontSizeMultiplier={1.4} style={styles.usualName}>
                     {u.name}
                   </T>
                   <T variant="caption" tone="secondary" numberOfLines={1} maxFontSizeMultiplier={1.4}>
@@ -230,7 +238,7 @@ export function QuickCost({
               style={[styles.chip, { width: Math.round(84 * Math.min(Math.max(fontScale, 1), 1.5)) }, { borderColor: on ? c.accent : c.soft, backgroundColor: on ? c.backgroundSelected : c.soft }]}>
               <CategoryTile categoryId={cat.id} index={input.categories.indexOf(cat)} size={32} />
               <T variant="caption" numberOfLines={1} style={styles.chipName} maxFontSizeMultiplier={1.4}>
-                {cat.name.split(/ & | and /)[0]}
+                {shortName(cat.name)}
               </T>
               <T variant="caption" numberOfLines={1} style={[styles.chipLeft, { color: tone }]} maxFontSizeMultiplier={1.2}>
                 {l == null ? ' ' : l < 0 ? `${formatCompact(-l)} over` : `${formatCompact(l)} left`}
@@ -248,7 +256,7 @@ export function QuickCost({
             accessibilityRole="button"
             accessibilityLabel={KEY_LABEL[k]}
             testID={`quick-key-${k === '.' ? 'dot' : k}`}
-            style={({ pressed }) => [styles.key, { backgroundColor: pressed ? c.backgroundSelected : 'transparent' }]}>
+            style={({ pressed }) => [styles.key, tight && styles.keyTight, { backgroundColor: pressed ? c.backgroundSelected : 'transparent' }]}>
             {k === 'back' ? <LineIcon name="backspace" size={26} color={c.text} /> : <T variant="heading" style={styles.keyText}>{k}</T>}
           </Pressable>
         ))}
@@ -258,7 +266,7 @@ export function QuickCost({
           {error}
         </T>
       ) : null}
-      <Button label={saving ? 'Saving…' : chosen ? (again && !refund && again.name !== chosen.name ? `Add ${again.name} to ${chosen.name}` : `Add to ${chosen.name}`) : 'Add'} onPress={save} disabled={saving} testID="quick-cost-save" />
+      <Button label={saving ? 'Saving…' : chosen ? (again && !refund && again.name !== chosen.name ? `Add ${again.name} to ${shortName(chosen.name)}` : `Add to ${chosen.name}`) : 'Add'} onPress={save} disabled={saving} testID="quick-cost-save" />
     </View>
   );
 }
@@ -280,9 +288,12 @@ const styles = StyleSheet.create({
   again: { gap: Spacing.one },
   againHead: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   usual: { minWidth: 104, maxWidth: 180, minHeight: 56, justifyContent: 'center', paddingVertical: Spacing.two, paddingHorizontal: 12, borderRadius: 18, borderWidth: 2 },
+  usualTight: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-start', gap: 6, minHeight: 44, paddingVertical: 0 },
+  usualName: { flexShrink: 1 },
   chipName: { fontWeight: '700' },
   chipLeft: { fontSize: 11 },
   pad: { flexDirection: 'row', flexWrap: 'wrap', gap: 2 },
   key: { width: '32%', flexGrow: 1, height: 54, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
+  keyTight: { height: 44 },
   keyText: { fontSize: 26, lineHeight: 32, fontWeight: '400' },
 });

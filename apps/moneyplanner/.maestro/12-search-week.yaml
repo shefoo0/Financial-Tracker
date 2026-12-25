@@ -16,7 +16,8 @@ name: Search and Your week
     id: search-input
 - inputText: "careem"
 - runFlow: common/dismiss-text-keyboard.yaml
-- assertVisible: "Nothing found for.*"
+- assertVisible: "careem"
+- assertVisible: "Nothing added yet.*"
 - tapOn:
     id: search-filter-bills
 - runFlow:

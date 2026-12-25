@@ -79,7 +79,7 @@ export function Screen({
 }
 
 /** Big title row: small subtitle above the title and an optional right element. `onField` for use inside a hero. */
-export function ScreenHeader({ title, subtitle, right, testID, onField = false }: { title: string; subtitle?: string; right?: ReactNode; testID?: string; onField?: boolean }) {
+export function ScreenHeader({ title, subtitle, right, testID, onField = false, small = false }: { title: string; subtitle?: string; right?: ReactNode; testID?: string; onField?: boolean; /** A smaller title, to keep it on one line beside several buttons on a narrow phone. */ small?: boolean }) {
   const c = useTheme();
   return (
     <View style={styles.screenHeader} testID={testID}>
@@ -89,7 +89,7 @@ export function ScreenHeader({ title, subtitle, right, testID, onField = false }
             {subtitle}
           </T>
         ) : null}
-        <T variant="title" accessibilityRole="header" style={onField ? { color: c.fieldInk } : undefined} numberOfLines={2}>
+        <T variant="title" accessibilityRole="header" style={[onField && { color: c.fieldInk }, small && styles.smallTitle]} numberOfLines={2}>
           {title}
         </T>
       </View>
@@ -100,6 +100,7 @@ export function ScreenHeader({ title, subtitle, right, testID, onField = false }
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
+  smallTitle: { fontSize: 24, lineHeight: 32 },
   screenHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: Spacing.two, minHeight: 48 },
   above: { position: 'absolute', left: 0, right: 0, top: -600, height: 600 },
   hero: { width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center', paddingHorizontal: Spacing.gutter, paddingTop: Spacing.one, paddingBottom: Radius.sheet + Spacing.three },

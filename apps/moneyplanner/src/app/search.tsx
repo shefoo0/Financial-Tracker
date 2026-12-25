@@ -166,7 +166,7 @@ const styles = StyleSheet.create({
   hero: { gap: Spacing.three },
   field: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, minHeight: 50, borderRadius: Radius.pill, paddingLeft: Spacing.three, borderWidth: 2 },
   // The round field shows the focus; the browser's own box inside it does not.
-  input: { ...(Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : null), flex: 1, minHeight: 50, fontSize: 16, fontFamily: FontFamily.regular, paddingVertical: 0 },
+  input: { ...(Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : null), flex: 1, minWidth: 0, minHeight: 50, fontSize: 16, fontFamily: FontFamily.regular, paddingVertical: 0 },
   clear: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
   chips: { gap: Spacing.two },
   chip: { minHeight: 44, paddingHorizontal: 16, borderRadius: Radius.pill, alignItems: 'center', justifyContent: 'center' },

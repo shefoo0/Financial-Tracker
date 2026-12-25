@@ -1125,8 +1125,11 @@ add('18 Search, Add again and Your week', async (d, step) => {
     await addCost('Desert Cab', '25', day(0)); await addCost('Desert Cab', '28', day(4)); await addCost('Costa', '22', day(5));
   });
   await step('the magnifier on Month opens Search; it finds by part of a name and adds it up', async () => {
-    await d.tab('Month'); await d.tap('#month-search'); await d.see('#search-screen'); await d.see('#search-item-0'); await d.notSee('#search-total');
-    await d.type('#search-input', 'desert c'); await d.seeText('#search-total', /2 items, spent in total.*AED 53\.00/); await d.notSee('Costa', { exact: true }); await d.shot('search');
+    await d.tab('Month'); await d.shot('month-with-search'); await d.tap('#month-search'); await d.see('#search-screen'); await d.see('#search-item-0'); await d.notSee('#search-total');
+    await d.type('#search-input', 'desert c'); await d.seeText('#search-total', /2 items, spent in total.*AED 53\.00/);
+    const clear = await d.page.locator('[data-testid="search-clear"]').boundingBox();
+    if (clear.x + clear.width > d.page.viewportSize().width - 20) throw new Error('the clear button runs off the field');
+    await d.notSee('Costa', { exact: true }); await d.shot('search');
   });
   await step('Search by amount, by kind, and with nothing found', async () => {
     await d.type('#search-input', '22'); await d.see('Costa', { exact: true });
@@ -1141,6 +1144,9 @@ add('18 Search, Add again and Your week', async (d, step) => {
     await d.tab('Home'); await d.tap('#quick-add'); await d.see('#quick-again');
     const chip = d.page.locator('[data-testid^="quick-again-"]').filter({ hasText: 'Desert Cab' }).filter({ visible: true }).first();
     await chip.click(); await d.seeText('#quick-cost-amount', /28/); await d.seeText('#quick-cost-save', /Add Desert Cab to Transport/); await d.shot('add-again');
+    // The Add button is in view without scrolling, on the small phone too.
+    const save = await d.page.locator('[data-testid="quick-cost-save"]').filter({ visible: true }).first().boundingBox();
+    if (save.y + save.height > d.page.viewportSize().height) throw new Error(`Add is below the screen (${Math.round(save.y + save.height)})`);
     await d.tap('#quick-cost-save'); await d.notSee('#quick-add-sheet'); await d.seeText('#quick-cost-undo', /Desert Cab, AED 28\.00, added to Transport/);
     await d.tap('Undo');
   });
