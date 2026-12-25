@@ -184,6 +184,20 @@ describe('Budget setup', () => {
     expect(router.back).toHaveBeenCalled();
   });
 
+  it('a period picked and then skipped is not used for the amounts', async () => {
+    const salary = recurring({ id: 's', name: 'Salary', kind: 'income', categoryId: 'salary', amount: 1800000, schedule: { type: 'monthly', day: 25 } });
+    const paydayWay = { ...settings, budgetPeriod: 'payday' as const };
+    const { repo } = await renderWithRepo(<BudgetSetup />, { settings: paydayWay, recurring: [salary] });
+    await fireEvent.press(await screen.findByTestId('budget-setup-period-month'));
+    await fireEvent.press(screen.getByTestId('budget-setup-skip'));
+    expect(await screen.findByText('Step 2 of 3')).toBeTruthy();
+    await fireEvent.changeText(screen.getByTestId('budget-setup-amount-dining'), '600');
+    await fireEvent.press(screen.getByTestId('budget-setup-next'));
+    expect(await screen.findByText('Step 3 of 3')).toBeTruthy();
+    expect((await repo.getSettings()).budgetPeriod).toBe('payday');
+    expect(await repo.listBudgets()).toEqual([{ categoryId: 'dining', periodStart: budgetPeriodFor(today(), { settings: paydayWay, recurring: [salary] }).start, amount: 60000 }]);
+  });
+
   it('opens on the amounts from "Plan it", and Fill is Pro', async () => {
     params.current = { step: 'amounts' };
     await renderWithRepo(<BudgetSetup />, { settings, categories: withLimit });

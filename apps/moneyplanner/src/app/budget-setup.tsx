@@ -110,7 +110,11 @@ function SetupBody({ input, start }: { input: PlanInput; start: Step }) {
       setSaving(false);
     }
   };
-  const skip = () => (step === 3 ? router.back() : setStep((step + 1) as Step));
+  const skip = () => {
+    // A period picked and then skipped was not saved, so the amounts must not be for it either.
+    if (step === 1) setKind(input.settings.budgetPeriod);
+    setStep((step + 1) as Step);
+  };
 
   const fill = () => {
     if (!isPro) return showPro();

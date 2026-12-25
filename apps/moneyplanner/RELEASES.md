@@ -1,5 +1,9 @@
 # Money Planner releases
 
+## 1.0.0 (versionCode 2), closed test update
+
+Fixes from the full review of 2026-12-25 (see the release notes in store/listing.md). Store forms and listing text: no change.
+
 ## 1.0.0 (versionCode 1), Google Play closed test
 
 | Step | Status |
