@@ -13,7 +13,8 @@ export type SearchFilter = 'all' | SearchKind;
 export interface SearchItem extends Pick<MonthItem, 'key' | 'date' | 'title' | 'kind' | 'amount' | 'href'> {
   categoryId: string | null;
   categoryName: string | null;
-  group: SearchKind;
+  /** Null = a move between the user's own accounts: only in All. */
+  group: SearchKind | null;
   /** The next time it happens, not in the total. */
   coming: boolean;
   /** What it adds to the total: money back lowers spending; a move between accounts or paying a card adds nothing. */
@@ -40,7 +41,7 @@ export function searchItems(input: PlanInput, today: ISODate): SearchItem[] {
     const categoryId = tx ? tx.categoryId : item ? item.categoryId : screen === 'debts' ? 'loans-cards' : null;
     const category = categoryId ? categories.get(categoryId) : undefined;
     const refund = it.kind === 'income' && category?.kind === 'cost';
-    const group: SearchKind = tx ? (it.kind === 'income' && !refund ? 'income' : 'spending') : it.kind === 'income' ? 'income' : 'bills';
+    const group = tx?.transferId ? null : tx ? (it.kind === 'income' && !refund ? 'income' : 'spending') : it.kind === 'income' ? 'income' : 'bills';
     const nothing = coming || !!tx?.transferId || (screen === 'debts' && cards.has(id));
     const note = tx?.note ?? item?.note ?? (screen === 'debts' ? debts.get(id)?.name : cheques.get(id)?.purpose) ?? '';
     return {

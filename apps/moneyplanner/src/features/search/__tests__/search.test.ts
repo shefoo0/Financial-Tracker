@@ -63,6 +63,8 @@ describe('search', () => {
     const past = searchItems(p, TODAY).filter((x) => !x.coming);
     expect(past.some((x) => x.key.startsWith('d-v'))).toBe(true);
     expect(totalOf(past)).toMatchObject({ count: 1, spent: 4000 });
+    expect(keys(p, 'savings')).toEqual(['t-m']);
+    expect(keys(p, 'savings', 'spending')).toEqual([]);
   });
   it('stays quick with ten years of items', () => {
     const many = Array.from({ length: 20000 }, (_, i) => tx(`t${i}`, `20${String(17 + (i % 10)).padStart(2, '0')}-0${1 + (i % 9)}-1${i % 10}`, `Shop ${i}`, 100 + i));

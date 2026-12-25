@@ -1122,11 +1122,11 @@ add('18 Search, Add again and Your week', async (d, step) => {
     await d.tap('#transaction-save-bottom'); await d.notSee('#transaction-screen');
   };
   await step('three costs in the week that is shown', async () => {
-    await addCost('Careem', '25', day(0)); await addCost('Careem', '28', day(4)); await addCost('Costa', '22', day(5));
+    await addCost('Desert Cab', '25', day(0)); await addCost('Desert Cab', '28', day(4)); await addCost('Costa', '22', day(5));
   });
   await step('the magnifier on Month opens Search; it finds by part of a name and adds it up', async () => {
     await d.tab('Month'); await d.tap('#month-search'); await d.see('#search-screen'); await d.see('#search-item-0'); await d.notSee('#search-total');
-    await d.type('#search-input', 'caree'); await d.seeText('#search-total', /2 items, spent in total.*AED 53\.00/); await d.notSee('Costa', { exact: true }); await d.shot('search');
+    await d.type('#search-input', 'desert c'); await d.seeText('#search-total', /2 items, spent in total.*AED 53\.00/); await d.notSee('Costa', { exact: true }); await d.shot('search');
   });
   await step('Search by amount, by kind, and with nothing found', async () => {
     await d.type('#search-input', '22'); await d.see('Costa', { exact: true });
@@ -1137,11 +1137,11 @@ add('18 Search, Add again and Your week', async (d, step) => {
     await d.tap('#search-filter-all'); await d.type('#search-input', 'costa'); await d.tap('#search-item-0'); await d.see('#transaction-screen');
     await d.back(); await d.see('#search-screen'); await d.back(); await d.see('#month-screen');
   });
-  await step('Add again: one tap fills in Careem, Save keeps its name, Undo', async () => {
+  await step('Add again: one tap fills in Desert Cab, Save keeps its name, Undo', async () => {
     await d.tab('Home'); await d.tap('#quick-add'); await d.see('#quick-again');
-    const chip = d.page.locator('[data-testid^="quick-again-"]').filter({ hasText: 'Careem' }).filter({ visible: true }).first();
-    await chip.click(); await d.seeText('#quick-cost-amount', /28/); await d.seeText('#quick-cost-save', /Add Careem to Transport/); await d.shot('add-again');
-    await d.tap('#quick-cost-save'); await d.notSee('#quick-add-sheet'); await d.seeText('#quick-cost-undo', /Careem, AED 28\.00, added to Transport/);
+    const chip = d.page.locator('[data-testid^="quick-again-"]').filter({ hasText: 'Desert Cab' }).filter({ visible: true }).first();
+    await chip.click(); await d.seeText('#quick-cost-amount', /28/); await d.seeText('#quick-cost-save', /Add Desert Cab to Transport/); await d.shot('add-again');
+    await d.tap('#quick-cost-save'); await d.notSee('#quick-add-sheet'); await d.seeText('#quick-cost-undo', /Desert Cab, AED 28\.00, added to Transport/);
     await d.tap('Undo');
   });
   await step('Your week from Home: the total and the days; the comparison is Pro', async () => {
@@ -1157,7 +1157,7 @@ add('18 Search, Add again and Your week', async (d, step) => {
   });
   await step('dark mode', async () => {
     await setAppearance(d, 'dark'); await d.tab('Home'); await d.tap('#week-open'); await d.see('#week-screen'); await d.shot('week-dark'); await d.back();
-    await d.tab('Month'); await d.tap('#month-search'); await d.type('#search-input', 'caree'); await d.see('#search-total'); await d.shot('search-dark'); await d.back();
+    await d.tab('Month'); await d.tap('#month-search'); await d.type('#search-input', 'desert c'); await d.see('#search-total'); await d.shot('search-dark'); await d.back();
     await setAppearance(d, 'light');
   });
 });
