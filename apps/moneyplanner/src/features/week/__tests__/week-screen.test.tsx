@@ -63,6 +63,15 @@ it.each(['2999-01-04', 'x'])('falls back to the latest week for %s', async (of) 
   expect((await screen.findByTestId('week-total')).props.accessibilityLabel).toBe('AED 885.00');
 });
 
+it('leaves out what is due next once that week is over too', async () => {
+  pro(false);
+  params.current = { of: addDays(week, -21) };
+  await renderWithRepo(<WeekScreen />, seed);
+  await screen.findByTestId('week-total');
+  expect(screen.queryByText('Next week')).toBeNull();
+  expect(screen.queryByText('This week')).toBeNull();
+});
+
 it('says so when nothing was spent', async () => {
   pro(true);
   await renderWithRepo(<WeekScreen />, { settings: seed.settings });

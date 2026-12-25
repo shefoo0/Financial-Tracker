@@ -76,44 +76,47 @@ function WeekBody({ input }: { input: PlanInput }) {
       ) : null}
       {isPro && week.categories.length > 0 ? <Where week={week} input={input} money={money} /> : null}
 
-      <View>
-        <T variant="heading" accessibilityRole="header">
-          {today >= nextStart ? 'This week' : 'Next week'}
-        </T>
-        {next.length === 0 ? (
-          <T tone="secondary" style={styles.none} testID="week-next-empty">
-            {nextEnd < today ? 'That week is over.' : 'Nothing due.'}
+      {/* An older week, opened from a late notification: the week after it is over too. */}
+      {nextEnd < today ? null : (
+        <View>
+          <T variant="heading" accessibilityRole="header">
+            {today >= nextStart ? 'This week' : 'Next week'}
           </T>
-        ) : (
-          next.map((u, i) => {
-            const income = u.kind === 'income';
-            const when = dayOf(u.date, today);
-            return (
-              <Pressable
-                key={u.key}
-                onPress={() => router.push(u.href as never)}
-                accessibilityRole="button"
-                accessibilityLabel={`${u.title}, ${u.delayed ? 'delayed, ' : ''}${when}, ${income ? 'income' : 'cost'} ${formatMoney(u.amount, currency)}`}
-                testID={`week-next-${i}`}
-                style={({ pressed }) => [styles.row, pressed && { opacity: 0.6 }]}>
-                {income ? <IconBadge glyph="↓" color={c.warning} size={40} /> : <CategoryTile categoryId={u.categoryId ?? ''} index={input.categories.findIndex((x) => x.id === u.categoryId)} />}
-                <View style={styles.flex}>
-                  <T style={{ fontWeight: '500' }} numberOfLines={2}>
-                    {u.title}
+          {next.length === 0 ? (
+            <T tone="secondary" style={styles.none} testID="week-next-empty">
+              Nothing due.
+            </T>
+          ) : (
+            next.map((u, i) => {
+              const income = u.kind === 'income';
+              const when = dayOf(u.date, today);
+              return (
+                <Pressable
+                  key={u.key}
+                  onPress={() => router.push(u.href as never)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${u.title}, ${u.delayed ? 'delayed, ' : ''}${when}, ${income ? 'income' : 'cost'} ${formatMoney(u.amount, currency)}`}
+                  testID={`week-next-${i}`}
+                  style={({ pressed }) => [styles.row, pressed && { opacity: 0.6 }]}>
+                  {income ? <IconBadge glyph="↓" color={c.warning} size={40} /> : <CategoryTile categoryId={u.categoryId ?? ''} index={input.categories.findIndex((x) => x.id === u.categoryId)} />}
+                  <View style={styles.flex}>
+                    <T style={{ fontWeight: '500' }} numberOfLines={2}>
+                      {u.title}
+                    </T>
+                    <T variant="caption" tone={u.delayed ? 'warning' : 'secondary'}>
+                      {u.delayed ? `Delayed, ${u.when}` : when}
+                    </T>
+                  </View>
+                  <T variant="number" tone={income ? 'positive' : 'default'}>
+                    {income ? '+' : ''}
+                    {money(u.amount)}
                   </T>
-                  <T variant="caption" tone={u.delayed ? 'warning' : 'secondary'}>
-                    {u.delayed ? `Delayed, ${u.when}` : when}
-                  </T>
-                </View>
-                <T variant="number" tone={income ? 'positive' : 'default'}>
-                  {income ? '+' : ''}
-                  {money(u.amount)}
-                </T>
-              </Pressable>
-            );
-          })
-        )}
-      </View>
+                </Pressable>
+              );
+            })
+          )}
+        </View>
+      )}
 
       {isPro ? null : (
         <Card style={styles.pro} testID="week-pro">
