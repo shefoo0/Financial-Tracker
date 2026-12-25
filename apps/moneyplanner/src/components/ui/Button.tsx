@@ -35,7 +35,7 @@ export function Button({
         styles.button,
         { backgroundColor: bg, opacity: disabled ? 0.5 : 1, transform: [{ scale: pressed ? 0.98 : 1 }] },
       ]}>
-      <T variant="label" style={{ fontSize: 16, lineHeight: 22, color: fg }}>
+      <T variant="label" style={{ fontSize: 16, lineHeight: 22, color: fg, textAlign: 'center' }}>
         {label}
       </T>
     </Pressable>
