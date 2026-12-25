@@ -10,7 +10,7 @@
 | European consent form | Run 51665625366 (ee101eb): 3 of 3 flows passed |
 | Test build | Run 51660238465 (ee101eb): 11 of 11 flows passed |
 | Signed release, sample ads (`real_ads=false`) | Run 51669034698 (main, ee101eb): 11 of 11 flows passed; artifact `moneyplanner-1.0.0-1-android`, kept until 2027-01-07 |
-| Upload to the closed testing track | Waiting for the developer |
+| Upload to the closed testing track | Uploaded and sent for review by the developer (told 2026-12-25); waiting for Google |
 | 12 or more testers for 14 days in a row | Not started: write the start date here |
 | Pro products and the Play licence key | After the first upload |
 | Production access, then a release with `real_ads=true` | After the closed test |
