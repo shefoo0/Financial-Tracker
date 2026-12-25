@@ -8,7 +8,7 @@ import { AppState } from 'react-native';
 import { usePlanInput } from '@/data/DataProvider';
 import { alertsFor } from '@/features/plan/memo';
 import { cancelAll, getPermission, installForegroundHandler, scheduleAt, ensureChannel } from './notifications';
-import { buildBills, buildCheques, buildIncome, planNotifications, shownOnly, withoutRepeats } from './plan';
+import { buildBills, buildCheques, buildIncome, planNotifications, planWeeks, shownOnly, withoutRepeats } from './plan';
 import { readShown, writeShown } from './shownStore';
 import { useDay } from './useDay';
 
@@ -44,13 +44,13 @@ export function AlertScheduler() {
             return;
           }
           const now = new Date();
-          const wanted = planNotifications(alertsFor(data, day), data.settings.lockEnabled, now, buildBills(data, day), data.settings.billReminders, buildIncome(data, day), buildCheques(data, day));
+          const wanted = [...planNotifications(alertsFor(data, day), data.settings.lockEnabled, now, buildBills(data, day), data.settings.billReminders, buildIncome(data, day), buildCheques(data, day)), ...planWeeks(data, now)];
           const { planned, shown } = withoutRepeats(wanted, readShown(), now);
           await ensureChannel();
           await cancelAll();
           for (const n of planned) {
             if (cancelled) return;
-            await scheduleAt(n.at, n.title, n.body, { alertId: n.alertId });
+            await scheduleAt(n.at, n.title, n.body, n.href ? { alertId: n.alertId, href: n.href } : { alertId: n.alertId });
           }
           writeShown(shown);
         })

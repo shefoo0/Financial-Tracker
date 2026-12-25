@@ -111,5 +111,27 @@ describe('Add a cost', () => {
       ]),
     );
   });
-});
 
+  it('Add again fills in a usual cost, which can still be changed, and keeps its name', async () => {
+    const careem = (id: string, amount: number, ago: number) => ({ id, kind: 'cost' as const, date: addDays(today(), -ago), description: 'Careem', categoryId: 'transport', amount, note: '', source: 'manual' as const, importId: null, planned: false });
+    const { repo } = await renderWithRepo(<QuickAddButton />, { settings, categories, transactions: [careem('a', 2500, 9), careem('b', 2800, 2)] });
+    await fireEvent.press(screen.getByTestId('quick-add'));
+    const chip = await screen.findByTestId('quick-again-0');
+    expect(chip.props.accessibilityLabel).toBe('Add Careem again, AED 28.00');
+    await fireEvent.press(chip);
+    expect(screen.getByTestId('quick-cost-amount').props.children).toBe('AED 28');
+    expect(screen.getByLabelText(/^Add Careem to Transport/)).toBeTruthy();
+    // A second tap clears it.
+    await fireEvent.press(screen.getByTestId('quick-again-0'));
+    expect(screen.getByTestId('quick-cost-amount').props.children).toBe('AED 0');
+    await fireEvent.press(screen.getByTestId('quick-again-0'));
+    await fireEvent.press(screen.getByTestId('quick-key-back'));
+    await fireEvent.press(screen.getByTestId('quick-cost-save'));
+    await waitFor(async () => expect((await repo.listTransactions()).find((t) => t.date === today())).toMatchObject({ description: 'Careem', amount: 200, categoryId: 'transport' }));
+  });
+
+  it('has no Add again row until something was bought twice', async () => {
+    await open();
+    expect(screen.queryByTestId('quick-again')).toBeNull();
+  });
+});

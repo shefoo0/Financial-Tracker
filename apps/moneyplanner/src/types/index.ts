@@ -188,6 +188,8 @@ export interface Settings {
   budgetAlertsMuted: string[];
   /** Safe to spend also takes off what is left in this period's budgets (the user's choice; off by default). */
   safeAfterBudgets: boolean;
+  /** A notification on Sunday evening with the way to "Your week" (on by default). */
+  weeklySummary: boolean;
 }
 
 export type BudgetPeriodKind = 'payday' | 'month';

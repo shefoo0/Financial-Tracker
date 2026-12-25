@@ -1,0 +1,45 @@
+# Month -> Search finds an item; Home -> Your week opens.
+appId: com.shefoo.moneyplanner
+name: Search and Your week
+---
+- launchApp:
+    clearState: true
+- runFlow: common/skip-setup.yaml
+- tapOn:
+    id: tab-month
+- tapOn:
+    id: month-search
+- assertVisible:
+    id: search-screen
+- assertVisible: "Nothing added yet.*"
+- tapOn:
+    id: search-input
+- inputText: "careem"
+- runFlow: common/dismiss-text-keyboard.yaml
+- assertVisible: "Nothing found for.*"
+- tapOn:
+    id: search-filter-bills
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - back
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn: "Month"
+- assertVisible:
+    id: month-screen
+- tapOn:
+    id: tab-home
+- scrollUntilVisible:
+    element:
+      id: week-open
+    direction: DOWN
+- tapOn:
+    id: week-open
+- assertVisible:
+    id: week-screen
+- assertVisible:
+    id: week-total

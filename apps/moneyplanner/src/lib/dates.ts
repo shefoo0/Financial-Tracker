@@ -89,6 +89,18 @@ export function formatDate(d: ISODate): string {
   return `${day} ${MONTHS[month - 1]} ${year}`;
 }
 
+/** Monday first. */
+export const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+export const weekdayName = (d: ISODate): string => WEEKDAYS[(weekday(d) + 6) % 7];
+
+/** '2026-12-14', '2026-12-20' -> '14 to 20 Dec 2026'; the first month (and year) shows only when it differs. */
+export function formatRange(from: ISODate, to: ISODate): string {
+  const a = parseISODate(from);
+  const b = parseISODate(to);
+  const month = a.month === b.month && a.year === b.year ? '' : ` ${MONTHS[a.month - 1]}`;
+  return `${a.day}${month}${a.year === b.year ? '' : ` ${a.year}`} to ${formatDate(to)}`;
+}
+
 export const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 export const compareDates = (a: ISODate, b: ISODate) => (a < b ? -1 : a > b ? 1 : 0);

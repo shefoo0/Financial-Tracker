@@ -4,7 +4,7 @@ import { addDays, compareDates } from '@/lib/dates';
 import { parseAmount } from '@/lib/money';
 import type { Category, Fils, ISODate, Transaction } from '@/types';
 
-import { placeOf, type Where } from '@/features/accounts/where';
+import { placeOf, whereOf, type Where } from '@/features/accounts/where';
 
 export type PadKey = '0' | '1' | '2' | '3' | '4' | '5' | '6' | '7' | '8' | '9' | '.' | 'back';
 
@@ -61,16 +61,54 @@ export function chipOrder(categories: Category[], transactions: Transaction[], b
     );
 }
 
+export interface UsualCost {
+  key: string;
+  name: string;
+  /** What it cost last time. */
+  amount: Fils;
+  categoryId: string;
+  where: Where;
+}
+
+/**
+ * "Add again": what was bought at least twice in the last 90 days, the most often first, at its latest price. A cost
+ * saved with only its category's name ("Dining") counts per amount, as there is no other name to tell them apart.
+ */
+export function usualCosts(categories: Category[], transactions: Transaction[], today: ISODate, limit = 8): UsualCost[] {
+  const since = addDays(today, -90);
+  const open = new Map(categories.filter((c) => c.kind === 'cost' && !c.archived).map((c) => [c.id, c]));
+  const groups = new Map<string, { uses: number; last: Transaction }>();
+  for (const t of transactions) {
+    const category = t.categoryId ? open.get(t.categoryId) : undefined;
+    const name = t.description.trim();
+    if (t.kind !== 'cost' || !category || !name || t.transferId || t.planned || t.amount <= 0 || t.date < since || t.date > today) continue;
+    const plain = name.toLowerCase();
+    const key = plain === category.name.toLowerCase() ? `${plain}|${t.amount}` : plain;
+    const g = groups.get(key);
+    if (!g) groups.set(key, { uses: 1, last: t });
+    else groups.set(key, { uses: g.uses + 1, last: t.date >= g.last.date ? t : g.last });
+  }
+  return [...groups]
+    .filter(([, g]) => g.uses >= 2)
+    .sort(([ka, a], [kb, b]) => b.uses - a.uses || compareDates(b.last.date, a.last.date) || (ka < kb ? -1 : 1))
+    .slice(0, limit)
+    .map(([key, { last }]) => ({ key, name: last.description.trim(), amount: last.amount, categoryId: last.categoryId as string, where: whereOf(last) }));
+}
+
+/** Fils as the number pad would have typed them: 2800 -> "28", 21450 -> "214.50". */
+export const padText = (amount: Fils): string => (amount % 100 === 0 ? String(amount / 100) : (amount / 100).toFixed(2));
+
 /**
  * The item quick add saves: a cost in the category, or with refund on, money back in that category (income in a
  * cost category lowers its spending).
  */
-export function quickItem(args: { id: string; amount: Fils; category: Category; refund: boolean; date: ISODate; where: Where; today: ISODate }): Transaction {
+export function quickItem(args: { id: string; amount: Fils; category: Category; refund: boolean; date: ISODate; where: Where; today: ISODate; name?: string }): Transaction {
+  const name = args.name ?? args.category.name;
   return {
     id: args.id,
     kind: args.refund ? 'income' : 'cost',
     date: args.date,
-    description: args.refund ? `${args.category.name} refund` : args.category.name,
+    description: args.refund ? `${name} refund` : name,
     categoryId: args.category.id,
     amount: args.amount,
     note: '',

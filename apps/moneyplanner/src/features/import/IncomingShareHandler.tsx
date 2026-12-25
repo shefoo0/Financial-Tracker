@@ -59,7 +59,7 @@ function Receiver() {
 }
 
 /** Sharing in is not available on the web or in a browser preview, and a missing native module must never crash the app. */
-class Quiet extends Component<{ children: ReactNode }, { failed: boolean }> {
+export class Quiet extends Component<{ children: ReactNode }, { failed: boolean }> {
   state = { failed: false };
   static getDerivedStateFromError() {
     return { failed: true };

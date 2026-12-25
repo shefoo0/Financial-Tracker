@@ -70,6 +70,9 @@ const PATHS = {
   tabPlan: 'M17 3l3 3-3 3M20 6H8a4 4 0 0 0-4 4M7 21l-3-3 3-3M4 18h12a4 4 0 0 0 4-4',
   bell: 'M6 17V11a6 6 0 0 1 12 0v6l1.5 2h-15zM10 21.5h4',
   bellOff: 'M8 5.5A6 6 0 0 1 18 11v4M6 9v8l-1.5 2H17M10 21.5h4M4 3l16 18',
+  search: 'M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM15.5 15.5 20.5 20.5',
+  close: 'M6 6l12 12M18 6 6 18',
+  again: 'M4 11a8 8 0 0 1 14-4.5L20 9M20 4v5h-5M20 13a8 8 0 0 1-14 4.5L4 15M4 20v-5h5',
   pencil: 'M4 20l1-4.5L16 4.5l3.5 3.5L8.5 19z',
 } as const;
 export type IconName = keyof typeof PATHS;

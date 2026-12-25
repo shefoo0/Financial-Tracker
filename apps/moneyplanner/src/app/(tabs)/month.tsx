@@ -105,6 +105,9 @@ function MonthBody({ input }: { input: PlanInput }) {
         title={formatMonth(month)}
         right={
           <View style={styles.stepper}>
+            <FieldButton onPress={() => router.push('/search')} label="Search everything you've added" testID="month-search">
+              <LineIcon name="search" color={c.fieldInk} />
+            </FieldButton>
             <FieldButton onPress={() => setMonth(addMonthKey(month, -1))} label="Previous month" testID="month-prev">
               <LineIcon name="left" color={c.fieldInk} />
             </FieldButton>

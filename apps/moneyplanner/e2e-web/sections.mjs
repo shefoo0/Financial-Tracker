@@ -1107,3 +1107,57 @@ add('17 Goals, set-aside and Pro budget items (B4)', async (d, step) => {
     await d.back(); await setAppearance(d, 'light');
   });
 });
+
+add('18 Search, Add again and Your week', async (d, step) => {
+  const proBuild = process.env.EXPO_PUBLIC_PRO_PREVIEW === '1';
+  const pad = (n) => String(n).padStart(2, '0');
+  const isoOf = (t) => `${t.getFullYear()}-${pad(t.getMonth() + 1)}-${pad(t.getDate())}`;
+  // The Monday of the week the screen shows: this week on a Sunday, otherwise the last one that ended.
+  const now = new Date(); const back = now.getDay() === 0 ? 6 : now.getDay() + 6;
+  const day = (n) => isoOf(new Date(now.getFullYear(), now.getMonth(), now.getDate() - back + n));
+  const addCost = async (name, amount, date) => {
+    await d.tab('Month'); await d.tap('#month-add-item'); await d.see('#transaction-screen');
+    await d.type('#transaction-description', name); await d.type('#transaction-amount', amount); await d.type('#transaction-date', date);
+    await d.tap('#transaction-category'); await d.tap(`#transaction-category-option-${name === 'Costa' ? 'dining' : 'transport'}`);
+    await d.tap('#transaction-save-bottom'); await d.notSee('#transaction-screen');
+  };
+  await step('three costs in the week that is shown', async () => {
+    await addCost('Careem', '25', day(0)); await addCost('Careem', '28', day(4)); await addCost('Costa', '22', day(5));
+  });
+  await step('the magnifier on Month opens Search; it finds by part of a name and adds it up', async () => {
+    await d.tab('Month'); await d.tap('#month-search'); await d.see('#search-screen'); await d.see('#search-item-0'); await d.notSee('#search-total');
+    await d.type('#search-input', 'caree'); await d.seeText('#search-total', /2 items, spent in total.*AED 53\.00/); await d.notSee('Costa', { exact: true }); await d.shot('search');
+  });
+  await step('Search by amount, by kind, and with nothing found', async () => {
+    await d.type('#search-input', '22'); await d.see('Costa', { exact: true });
+    await d.type('#search-input', 'zzzz'); await d.seeText('#search-empty', /Nothing found for/); await d.shot('search-empty');
+    await d.tap('#search-clear'); await d.tap('#search-filter-spending'); await d.see('#search-item-0'); await d.see('#search-total'); await d.shot('search-spending');
+  });
+  await step('a result opens its item, and Back returns to the search', async () => {
+    await d.tap('#search-filter-all'); await d.type('#search-input', 'costa'); await d.tap('#search-item-0'); await d.see('#transaction-screen');
+    await d.back(); await d.see('#search-screen'); await d.back(); await d.see('#month-screen');
+  });
+  await step('Add again: one tap fills in Careem, Save keeps its name, Undo', async () => {
+    await d.tab('Home'); await d.tap('#quick-add'); await d.see('#quick-again');
+    const chip = d.page.locator('[data-testid^="quick-again-"]').filter({ hasText: 'Careem' }).filter({ visible: true }).first();
+    await chip.click(); await d.seeText('#quick-cost-amount', /28/); await d.seeText('#quick-cost-save', /Add Careem to Transport/); await d.shot('add-again');
+    await d.tap('#quick-cost-save'); await d.notSee('#quick-add-sheet'); await d.seeText('#quick-cost-undo', /Careem, AED 28\.00, added to Transport/);
+    await d.tap('Undo');
+  });
+  await step('Your week from Home: the total and the days; the comparison is Pro', async () => {
+    await d.tab('Home'); await d.tap('#week-open'); await d.see('#week-screen');
+    await d.seeText('#week-total', /AED/); await d.see('#week-bars');
+    if (proBuild) { await d.see('#week-usual'); await d.seeText('#week-where', /Transport/); await d.notSee('#week-pro'); }
+    else { await d.see('#week-pro'); await d.notSee('#week-where'); await d.notSee('#week-usual'); }
+    await d.shot('week');
+  });
+  await step('the Sunday notification can be turned off', async () => {
+    await d.back(); await d.tab('Settings'); await d.tap('#settings-notifications-row'); await d.see('#settings-weekly-summary'); await d.shot('week-setting');
+    await d.tap('#settings-weekly-summary'); await closeSheet(d);
+  });
+  await step('dark mode', async () => {
+    await setAppearance(d, 'dark'); await d.tab('Home'); await d.tap('#week-open'); await d.see('#week-screen'); await d.shot('week-dark'); await d.back();
+    await d.tab('Month'); await d.tap('#month-search'); await d.type('#search-input', 'caree'); await d.see('#search-total'); await d.shot('search-dark'); await d.back();
+    await setAppearance(d, 'light');
+  });
+});

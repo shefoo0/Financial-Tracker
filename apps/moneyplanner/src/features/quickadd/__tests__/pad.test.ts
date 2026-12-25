@@ -1,4 +1,5 @@
-import { amountSize, chipOrder, padDisplay, padFils, pressKey, quickItem, type PadKey } from '@/features/quickadd/pad';
+import { DEFAULT_CATEGORIES } from '@/data/defaults';
+import { amountSize, chipOrder, padDisplay, padFils, padText, pressKey, quickItem, usualCosts, type PadKey } from '@/features/quickadd/pad';
 import type { Category, Transaction } from '@/types';
 
 const type = (keys: PadKey[]) => keys.reduce(pressKey, '');
@@ -67,5 +68,31 @@ describe('the size of the typed amount', () => {
     expect(amountSize('AED 45.50', 176)).toBeLessThan(42);
     expect(amountSize('AED 1,234.50', 176)).toBeLessThan(amountSize('AED 1,234.50', 246));
     expect(amountSize('+AED 999,999,999.99', 176)).toBeGreaterThanOrEqual(12);
+  });
+});
+
+describe('usualCosts', () => {
+  const T = '2026-12-20';
+  let n = 0;
+  const t = (description: string, amount: number, date: string, p: Partial<Transaction> = {}): Transaction => ({
+    id: `u${n++}`, kind: 'cost', date, description, categoryId: 'transport', amount, note: '', source: 'manual', importId: null, planned: false, ...p,
+  });
+  const names = (txs: Transaction[]) => usualCosts(DEFAULT_CATEGORIES, txs, T).map((u) => `${u.name} ${u.amount}`);
+
+  it('offers what was bought twice or more, the most often first, at the latest price', () => {
+    expect(names([t('Careem', 2500, '2026-12-01'), t('Costa', 2200, '2026-12-19', { categoryId: 'dining' }), t('careem', 2800, '2026-12-18'), t('Careem ', 2600, '2026-12-10'), t('Costa', 2000, '2026-12-02', { categoryId: 'dining' }), t('Ikea', 90000, '2026-12-03')])).toEqual(['careem 2800', 'Costa 2200']);
+  });
+  it('leaves out old, planned, moved, income and removed-category items', () => {
+    const twice = (p: Partial<Transaction>, date = '2026-12-10') => [t('X', 100, date, p), t('X', 100, date, p)];
+    expect(names([...twice({}, '2026-08-01'), ...twice({}, '2026-12-21'), ...twice({ planned: true }), ...twice({ transferId: 'm' }), ...twice({ kind: 'income' }), ...twice({ categoryId: null }), ...twice({ categoryId: 'gone' })])).toEqual([]);
+  });
+  it('tells costs with only a category name apart by amount', () => {
+    const dining = DEFAULT_CATEGORIES.find((c) => c.id === 'dining')!.name;
+    expect(names([t(dining, 2200, '2026-12-10', { categoryId: 'dining' }), t(dining, 2200, '2026-12-11', { categoryId: 'dining' }), t(dining, 9000, '2026-12-12', { categoryId: 'dining' })])).toEqual([`${dining} 2200`]);
+  });
+  it('types the amount the way the pad would', () => {
+    for (const v of [1, 50, 100, 2200, 21450, 99999999999]) expect(padFils(padText(v))).toBe(v);
+    expect(padText(2800)).toBe('28');
+    expect(padText(21450)).toBe('214.50');
   });
 });

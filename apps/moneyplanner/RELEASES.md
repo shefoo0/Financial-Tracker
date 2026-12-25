@@ -1,5 +1,9 @@
 # Money Planner releases
 
+## 1.0.0 (versionCode 3), closed test update
+
+New: Search, Add again and Your week (design agreed 2026-12-25). Listing: both descriptions and the release notes changed (store/listing.md); store forms: no change (nothing new is collected, no new permission).
+
 ## 1.0.0 (versionCode 2), closed test update
 
 Fixes from the full review of 2026-12-25 (see the release notes in store/listing.md). Store forms and listing text: no change.

@@ -13,10 +13,10 @@ import { CategoryTile, LineIcon } from '@/features/budget/visuals';
 import { useTheme } from '@/hooks/use-theme';
 import { addDays } from '@/lib/dates';
 import { newId } from '@/lib/id';
-import { formatCompact, formatMoney } from '@/lib/money';
+import { formatAmount, formatCompact, formatMoney } from '@/lib/money';
 import type { Fils, ISODate, PlanInput, Transaction } from '@/types';
 
-import { amountSize, chipOrder, padDisplay, padFils, pressKey, quickItem, type PadKey } from './pad';
+import { amountSize, chipOrder, padDisplay, padFils, padText, pressKey, quickItem, usualCosts, type PadKey, type UsualCost } from './pad';
 
 export interface QuickSaved {
   item: Transaction;
@@ -54,6 +54,9 @@ export function QuickCost({
   const left = useMemo(() => new Map(pb.categories.map((b) => [b.categoryId, b.left])), [pb]);
   const chips = useMemo(() => chipOrder(input.categories, input.transactions, new Set(left.keys()), today), [input.categories, input.transactions, left, today]);
 
+  const usual = useMemo(() => usualCosts(input.categories, input.transactions, today), [input.categories, input.transactions, today]);
+  const [again, setAgain] = useState<UsualCost | null>(null);
+
   const accounts = input.accounts ?? [];
   const startWhere = defaultWhere(input.settings, accounts, isPro);
   const [where, setWhere] = useState<Where>(startWhere);
@@ -73,6 +76,18 @@ export function QuickCost({
 
   const chosen = input.categories.find((x) => x.id === categoryId);
 
+  // A usual cost fills in the amount, the category and where it was paid from; all of them can still be changed. A
+  // second tap clears it.
+  const pickUsual = (u: UsualCost) => {
+    const on = again?.key === u.key;
+    setAgain(on ? null : u);
+    setText(on ? '' : padText(u.amount));
+    setCategoryId(on ? null : u.categoryId);
+    setWhere(!on && places.some((p) => p.value === u.where) ? u.where : startWhere);
+    setRefund(false);
+    setError(null);
+  };
+
   const save = async () => {
     const category = chosen;
     if (amount <= 0) return setError('Type an amount first.');
@@ -80,12 +95,12 @@ export function QuickCost({
     setError(null);
     setSaving(true);
     try {
-      const item = quickItem({ id: newId(), amount, category, refund, date, where, today });
+      const item = quickItem({ id: newId(), amount, category, refund, date, where, today, name: again?.name });
       const before = left.get(category.id);
       // Only a date in this period changes what the snackbar says is left.
       const inPeriod = date >= pb.period.start && date <= pb.period.end;
       const after = before == null || !inPeriod ? null : before + (refund ? amount : -amount);
-      const head = refund ? `${snack(amount)} back in ${category.name}` : `${snack(amount)} added to ${category.name}`;
+      const head = refund ? `${snack(amount)} back in ${category.name}` : again ? `${again.name}, ${snack(amount)}, added to ${category.name}` : `${snack(amount)} added to ${category.name}`;
       const tail = after == null ? '' : after < 0 ? ` · ${snack(-after)} over this period` : ` · ${snack(after)} left this period`;
       await onSave(item, head + tail);
     } catch {
@@ -114,6 +129,39 @@ export function QuickCost({
           </Pressable>
         )}
       </View>
+
+      {usual.length > 0 ? (
+        <View style={styles.again} testID="quick-again">
+          <View style={styles.againHead}>
+            <LineIcon name="again" size={16} color={c.accent} />
+            <T variant="label" accessibilityRole="header">
+              Add again
+            </T>
+          </View>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips} keyboardShouldPersistTaps="handled">
+            {usual.map((u, i) => {
+              const on = again?.key === u.key;
+              return (
+                <Pressable
+                  key={u.key}
+                  onPress={() => pickUsual(u)}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: on }}
+                  accessibilityLabel={`Add ${u.name} again, ${money(u.amount)}`}
+                  testID={`quick-again-${i}`}
+                  style={[styles.usual, { borderColor: on ? c.accent : c.soft, backgroundColor: on ? c.backgroundSelected : c.soft }]}>
+                  <T variant="label" numberOfLines={1} maxFontSizeMultiplier={1.4}>
+                    {u.name}
+                  </T>
+                  <T variant="caption" tone="secondary" numberOfLines={1} maxFontSizeMultiplier={1.4}>
+                    {formatAmount(u.amount)}
+                  </T>
+                </Pressable>
+              );
+            })}
+          </ScrollView>
+        </View>
+      ) : null}
 
       <View style={styles.row}>
         <T
@@ -210,7 +258,7 @@ export function QuickCost({
           {error}
         </T>
       ) : null}
-      <Button label={saving ? 'Saving…' : chosen ? `Add to ${chosen.name}` : 'Add'} onPress={save} disabled={saving} testID="quick-cost-save" />
+      <Button label={saving ? 'Saving…' : chosen ? (again && !refund && again.name !== chosen.name ? `Add ${again.name} to ${chosen.name}` : `Add to ${chosen.name}`) : 'Add'} onPress={save} disabled={saving} testID="quick-cost-save" />
     </View>
   );
 }
@@ -229,6 +277,9 @@ const styles = StyleSheet.create({
   places: { gap: Spacing.two },
   chips: { gap: Spacing.two, paddingVertical: 2 },
   chip: { alignItems: 'center', gap: 2, paddingVertical: Spacing.two, paddingHorizontal: 4, borderRadius: 20, borderWidth: 2 },
+  again: { gap: Spacing.one },
+  againHead: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  usual: { minWidth: 104, maxWidth: 180, minHeight: 56, justifyContent: 'center', paddingVertical: Spacing.two, paddingHorizontal: 12, borderRadius: 18, borderWidth: 2 },
   chipName: { fontWeight: '700' },
   chipLeft: { fontSize: 11 },
   pad: { flexDirection: 'row', flexWrap: 'wrap', gap: 2 },

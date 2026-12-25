@@ -60,6 +60,23 @@ export function ReportsCard({ input }: { input: PlanInput | null }) {
           ›
         </T>
       </Pressable>
+      <Pressable
+        onPress={() => open('/week' as Href)}
+        accessibilityRole="button"
+        accessibilityLabel="Your week. What you spent, day by day"
+        testID="week-open"
+        style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: Spacing.three, minHeight: 48, opacity: pressed ? 0.7 : 1 })}>
+        <IconBadge glyph="▥" color={c.accent} />
+        <View style={{ flex: 1 }}>
+          <T variant="label">Your week</T>
+          <T variant="caption" tone="secondary">
+            What you spent, day by day
+          </T>
+        </View>
+        <T tone="secondary" accessibilityLabel="">
+          ›
+        </T>
+      </Pressable>
     </Card>
   );
 }

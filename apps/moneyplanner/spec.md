@@ -248,3 +248,8 @@ Each milestone ends with a working, tested app: code review, the test engineer's
 - **Render tests:** at least one per screen, including empty states.
 - **Maestro** (`.maestro/`, `appId: com.shefoo.moneyplanner`): first launch and setup; add salary and rent and see the forecast; add a card and an instalment plan and see the debt-to-income figure; import a CSV and confirm rows; backup and restore.
 - **Real-device checks:** OCR and notifications on Android (APK from GitHub Actions), and on iPhone via TestFlight at release.
+
+### Search, Add again and Your week (developer, 2026-12-25)
+- **Search** (free): the magnifier on Month opens a list of everything added, newest first, found by name, category, note or the start of an amount (accents, Arabic spellings and Arabic digits are the same). All / Spending / Income / Bills. The total leaves out what is still to come, moves between accounts and payments to cards whose purchases are recorded; money back lowers spending.
+- **Add again** (free): the Add sheet offers what was bought at least twice in the last 90 days, the most often first, at its latest price. It fills in the amount, category and where it was paid from, all still changeable; the item keeps its name.
+- **Your week**: Monday to Sunday, one-time costs without bills. A notification on Sunday at 18:00 (no amounts in it; off in Settings > Notifications) and a row in Home's Reports card open it. Free: total, bars per day, what is due next, one ad card. Pro: against the usual week (the middle one of the last 8, from 2 full weeks) and spending by category.

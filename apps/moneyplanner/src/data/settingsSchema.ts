@@ -70,6 +70,7 @@ export const SETTINGS_SCHEMA: { [K in keyof Settings]-?: SettingDescriptor<Setti
   budgetPeriod: { default: () => 'payday', validate: (v) => (v === 'payday' || v === 'month' ? v : undefined) },
   budgetAlertsMuted: { default: () => [], validate: (v) => (Array.isArray(v) && v.every(isStr) ? [...new Set(v)] : undefined) },
   safeAfterBudgets: { default: () => false, validate: (v) => (isBool(v) ? v : undefined) },
+  weeklySummary: { default: () => true, validate: (v) => (isBool(v) ? v : undefined) },
 };
 
 type Key = keyof Settings;

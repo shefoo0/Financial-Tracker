@@ -12,6 +12,8 @@ export { chequeDay, chequeOutflows, chequesInRange, isHeld } from './debts/chequ
 export { debtStats } from './debts/stats';
 export type { DebtStats, DebtStatsItem } from './debts/stats';
 export { buildAlerts, alertId, ALERT_DAYS } from './alerts';
+export { weekView, weekStart, latestWeek } from './week';
+export type { WeekView } from './week';
 export { paydayView } from './payday';
 export type { PaydayView, PaydayItem } from './payday';
 export { periodsWithData, periodForKey, buildReport, budgetReport, sampleReport, sampleInput } from './reports';

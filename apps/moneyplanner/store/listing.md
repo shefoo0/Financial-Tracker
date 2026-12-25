@@ -43,13 +43,13 @@ PLAN YOUR MONEY
 - Recurring income and costs: monthly (a day or the last day), weekly, every 2 weeks, every N weeks or months, yearly
 - Skip one payment, move it, change its amount or mark it paid, without touching the rest
 - A month calendar with your bills and payday
-- Categories you can rename
+- Search everything by name, category or amount
 
 BUDGET FROM PAYDAY TO PAYDAY
 - A budget for each category, payday to payday or by calendar month
 - Bars show what is left and if you are on track for today
 - Left to plan: income minus bills, budgets and goals
-- Add a cost in two taps and see what is left in its budget, with Undo
+- Add a cost in two taps, or a usual one again, and see what is left
 - Alerts at 80% and when a category goes over, and a note for each period
 - Savings goals (school fees, the rent cheque, Eid, an emergency fund) with the amount to set aside each month
 
@@ -69,7 +69,8 @@ DEBTS, CARDS AND CHEQUES
 REMINDERS
 - Notifications on your phone for upcoming bills, instalments and cheques, and for forecast alerts
 - You choose the lead time, and switch them on or off
-- Notifications are created on the device; nothing is sent from a server
+- Your week on Sundays: what you spent, day by day
+- Created on your phone, not sent from a server
 
 PRIVATE BY DESIGN
 - No account and no sign-up
@@ -83,7 +84,7 @@ PRIVATE BY DESIGN
 
 MONEY PLANNER PRO
 Planning, forecast, budgets, 2 savings goals, debts, cheques, alerts, profiles, lock and backups are free. Get Pro monthly, yearly (3 days free) or once for life:
-- Charts on Home, and quarterly and yearly reports: income, spending, saved, savings rate, cash flow, debts and key figures compared with earlier periods, with a PDF you can share
+- Charts on Home, and quarterly and yearly reports: income, spending, saved, savings rate, cash flow, debts and key figures, with a PDF. Your week against your usual one
 - Statement import from CSV, Excel, OFX, PDF, photos and shared text (your first import is free). Reading happens on your phone and the files never leave it
 - Several bank and cash accounts, the account of each item and a default account, and statements imported straight into an account or onto a card
 - Budget extras: suggestions from 3 months, carry-over, your own groups, unlimited goals, budget vs actual and a budget history chart
@@ -116,13 +117,13 @@ PLAN YOUR MONEY
 • Recurring income and costs: monthly (a chosen day or the last day), weekly, every 2 weeks, every N weeks or months, yearly
 • Skip one payment, move it, change its amount or mark it paid, without changing the rest
 • A month calendar with your bills and payday
-• Categories you can rename
+• Search everything by name, category or amount
 
 BUDGET FROM PAYDAY TO PAYDAY
 • A budget for each category, payday to payday or by calendar month
 • Bars show what is left and if you are on track for today
 • Left to plan: income minus bills, budgets and goals
-• Add a cost in two taps and see what is left in its budget, with Undo
+• Add a cost in two taps, or a usual one again, and see what is left
 • Alerts at 80% and when a category goes over, and a note for each period
 • Savings goals (school fees, the rent cheque, Eid, an emergency fund) with the amount to set aside each month
 
@@ -142,13 +143,13 @@ DEBTS, CARDS AND CHEQUES
 BILL REMINDERS
 • Notifications for upcoming bills, instalments and cheques, and for forecast alerts
 • Choose the lead time and switch each one on or off
-• Created on your phone, with no server involved
+• Your week on Sundays: what you spent, day by day
+• Created on your phone, with no server
 
 PRIVATE BY DESIGN
 • No account, no sign-up
 • No bank link: add items yourself or import a statement file
 • Works offline
-• No bank login
 • Your data is kept on your phone, not on our servers
 • A PIN lock for each profile, with fingerprint or face unlock if your phone supports it
 • Profiles for a partner or a shared household, each with its own data and lock
@@ -157,7 +158,7 @@ PRIVATE BY DESIGN
 
 MONEY PLANNER PRO
 The planner is free to use: forecast, budgets, 2 savings goals, debts, cheques, alerts, profiles, lock and backups. Pro is monthly, yearly (3 days free) or paid once for life.
-• Charts on Home, and quarterly and yearly reports: income, spending, saved, savings rate, cash flow, debts and key figures compared with earlier periods, with a shareable PDF
+• Charts on Home, and quarterly and yearly reports: income, spending, saved, savings rate, cash flow, debts and key figures, with a PDF. Your week against your usual one
 • Statement import from CSV, Excel, OFX, PDF, photos and shared text, read on your phone (first import free). The files never leave it
 • Several bank and cash accounts, the account of each item and a default account, and statements imported straight into an account or onto a card
 • Budget extras: suggestions from 3 months, carry-over, your own groups, unlimited goals, budget vs actual and a budget history chart
@@ -235,12 +236,8 @@ No login or account: everything works offline on the device. Pro is sold three w
 
 ## Release notes
 
-Closed test update:
-- Fixed: a card payment could count twice; money back on a card was lost.
-- Fixed: instalment plans, loan balances and refunds add up everywhere.
-- Changing or deleting a transfer updates both accounts.
-- Reminders no longer repeat when you open the app.
-- Type amounts with a comma or Arabic digits.
-- Import: mark a bill as "Not a card payment".
-- The 1-year balance opens much faster.
+New:
+- Search everything you've added, from the magnifier on Month, and see what it comes to.
+- Add again: your usual costs are one tap away in the Add sheet.
+- Your week: every Sunday evening, what you spent day by day and what is due next. Turn it off in Settings > Notifications.
 Tell us what is slow or confusing.

@@ -46,6 +46,20 @@ export function BillRemindersEditor({ settings }: { settings: Settings }) {
   );
 }
 
+/** The Sunday summary on/off. */
+function WeeklySummaryEditor({ settings }: { settings: Settings }) {
+  const { set } = useSettingSetter();
+  return (
+    <ToggleRow
+      label="Your week, on Sundays"
+      description="A notification on Sunday at 18:00: what you spent in the week, and what is due next."
+      value={settings.weeklySummary}
+      onChange={(weeklySummary) => void set({ weeklySummary })}
+      testID="settings-weekly-summary"
+    />
+  );
+}
+
 /** The three alert levels; each is checked and saved when its field loses focus. */
 export function AlertLevelsEditor({ settings }: { settings: Settings }) {
   const { set } = useSettingSetter();
@@ -142,6 +156,7 @@ export function AlertsSettings({ settings, withReminders = false }: { settings: 
         ) : null}
       </View>
       {withReminders ? <BillRemindersEditor settings={settings} /> : null}
+      {withReminders ? <WeeklySummaryEditor settings={settings} /> : null}
       <AlertLevelsEditor settings={settings} />
     </View>
   );

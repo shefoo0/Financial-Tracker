@@ -83,6 +83,7 @@ export const SETTING_SAMPLES: Settings = {
   budgetPeriod: 'month',
   budgetAlertsMuted: ['dining'],
   safeAfterBudgets: true,
+  weeklySummary: false,
 };
 
 export function runRepositoryContract(name: string, make: () => Promise<Repository>) {

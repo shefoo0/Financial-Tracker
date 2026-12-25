@@ -14,6 +14,7 @@ import { ProfileProvider } from "@/data/profiles/ProfileProvider";
 import { ProProvider } from "@/lib/pro";
 import { AdsProvider, StartAd } from "@/features/ads/AdsProvider";
 import { AlertScheduler } from "@/features/alerts/AlertScheduler";
+import { NotificationOpener } from "@/features/alerts/NotificationOpener";
 import { AutoBackup } from "@/features/backup/AutoBackup";
 import { WidgetSync } from "@/features/widgets/WidgetSync";
 import { IncomingShareHandler } from "@/features/import/IncomingShareHandler";
@@ -102,6 +103,8 @@ function AppStack() {
         name="backups"
         options={{ title: "Backups & export" }}
       />
+      <Stack.Screen name="search" options={{ title: "", headerBackTitle: "Month" }} />
+      <Stack.Screen name="week" options={{ title: "", headerBackTitle: "Home" }} />
       <Stack.Screen name="about" options={{ title: "About" }} />
       <Stack.Screen name="lock-settings" options={{ title: "Lock" }} />
       <Stack.Screen
@@ -209,6 +212,7 @@ export default function RootLayout() {
           <AdsProvider>
           <LockGate>
             <IncomingShareHandler />
+            <NotificationOpener />
             <AppStack />
             <StartAd />
             <Opening />

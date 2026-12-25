@@ -1,8 +1,8 @@
 // Which alerts become notifications, and what they say. Pure.
-import { addDays, diffDays, parseISODate, today } from '@/lib/dates';
+import { addDays, diffDays, formatRange, parseISODate, today } from '@/lib/dates';
 import { formatMoneyTrim } from '@/lib/money';
 import type { AppAlert, BillReminders, ISODate, PlanInput } from '@/types';
-import { chequesInRange, isHeld } from '@/engine';
+import { chequesInRange, isHeld, weekStart } from '@/engine';
 import { listUpcoming } from '@/features/dashboard/upcoming';
 
 export const MAX_NOTIFICATIONS = 20;
@@ -69,6 +69,34 @@ export interface PlannedNotification {
   at: Date;
   title: string;
   body: string;
+  /** The screen a tap opens; without it the app just opens. */
+  href?: string;
+}
+
+/** Sundays planned ahead, so the summary still comes when the app isn't opened for a while. */
+const WEEKS_AHEAD = 4;
+export const WEEK_TITLE = 'Your week is ready';
+
+/**
+ * "Your week" on the next Sundays at 18:00, once there is something to sum up. It has no amounts, so it says the same
+ * when the profile is locked.
+ */
+export function planWeeks(input: PlanInput, now: Date): PlannedNotification[] {
+  if (!input.settings.weeklySummary || !input.transactions.some((t) => t.kind === 'cost' && !t.transferId)) return [];
+  const start = weekStart(today(now));
+  return Array.from({ length: WEEKS_AHEAD + 1 }, (_, i) => addDays(start, i * 7))
+    .map((monday) => {
+      const { year, month, day } = parseISODate(addDays(monday, 6));
+      return {
+        alertId: `week-${monday}`,
+        at: new Date(year, month - 1, day, 18, 0, 0),
+        title: WEEK_TITLE,
+        body: `See what you spent from ${formatRange(monday, addDays(monday, 6))}, and what is due next week.`,
+        href: `/week?of=${monday}`,
+      };
+    })
+    .filter((n) => n.at.getTime() > now.getTime())
+    .slice(0, WEEKS_AHEAD);
 }
 
 /**
