@@ -82,3 +82,12 @@ test("a bare amount asserted as exact text fails (on iPhone it is inside a row's
   assert.equal(errors.filter((e) => e.includes("a.yaml") && e.includes("bare amount")).length, 2);
   assert.ok(!errors.some((e) => e.includes("b.yaml")), errors.join("\n"));
 });
+
+test("a tab id must be one of the app's tabs, though `tab-${route.name}` would match any name", () => {
+  const dir = fakeApp({ "a.yaml": "- tapOn:\n    id: tab-home\n", "b.yaml": "- tapOn:\n    id: tab-index\n" }, "const id = `tab-${route.name}`;");
+  mkdirSync(join(dir, "src", "app", "(tabs)"), { recursive: true });
+  for (const f of ["_layout.tsx", "index.tsx", "month.tsx"]) writeFileSync(join(dir, "src", "app", "(tabs)", f), "");
+  const { errors } = checkApp(dir);
+  assert.equal(errors.length, 1);
+  assert.match(errors[0], /a\.yaml.*"tab-home" isn't a tab \(tabs: tab-index, tab-month\)/);
+});

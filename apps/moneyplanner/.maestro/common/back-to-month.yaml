@@ -1,0 +1,25 @@
+# From Search back to Month: Android's Back (the first one may only close the keyboard), iPhone's back button.
+# This file lives in a subfolder so the flow runner does not run it as a flow.
+appId: com.shefoo.moneyplanner
+---
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - back
+      # Not while Search is still sliding away: a second Back would then leave Month.
+      - waitForAnimationToEnd:
+          timeout: 3000
+      - runFlow:
+          when:
+            visible:
+              id: search-screen
+          commands:
+            - back
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn: "Month"
+- assertVisible:
+    id: month-screen

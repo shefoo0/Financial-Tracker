@@ -32,6 +32,13 @@ export function latestWeek(today: ISODate): ISODate {
   return addDays(start, 6) === today ? start : addDays(start, -7);
 }
 
+/** The same, but this week while the last one is empty: someone who starts today sees what they just added. */
+export function weekToShow(input: PlanInput, today: ISODate): ISODate {
+  const start = latestWeek(today);
+  if (start === weekStart(today) || costsIn(input, start, today).some((t) => t.amount > 0)) return start;
+  return costsIn(input, weekStart(today), today).some((t) => t.amount > 0) ? weekStart(today) : start;
+}
+
 /** One-time costs in the week up to today, after money back is taken off (from the latest cost in its category first). */
 function costsIn(input: PlanInput, start: ISODate, today: ISODate): Transaction[] {
   const end = addDays(start, 6);

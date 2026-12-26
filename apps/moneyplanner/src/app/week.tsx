@@ -7,7 +7,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { Card, HeroAmount, IconBadge, Pill, Screen, ScreenHeader, T } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { usePlanInput } from '@/data/DataProvider';
-import { latestWeek, weekStart, weekView, type WeekView } from '@/engine';
+import { weekStart, weekToShow, weekView, type WeekView } from '@/engine';
 import { AdCard } from '@/features/ads/AdCard';
 import { CategoryTile } from '@/features/budget/visuals';
 import { ErrorScreen, LoadingScreen } from '@/features/dashboard/Parts';
@@ -34,7 +34,7 @@ function WeekBody({ input }: { input: PlanInput }) {
   const today = useToday();
   const { of } = useLocalSearchParams<{ of?: string }>();
   // A week that hasn't begun has nothing to show.
-  const start = of && isValidISODate(of) && of <= today ? weekStart(of) : latestWeek(today);
+  const start = of && isValidISODate(of) && of <= today ? weekStart(of) : weekToShow(input, today);
   const week = useMemo(() => weekView(input, start, today), [input, start, today]);
   const { currency } = input.settings;
   const money = (v: number) => formatMoneyTrim(v, currency).slice(currency.length + 1);
@@ -59,7 +59,7 @@ function WeekBody({ input }: { input: PlanInput }) {
         <HeroAmount fils={week.total} currency={currency} testID="week-total" />
         {isPro ? (
           <T style={{ color: c.fieldInk }} testID="week-usual">
-            {againstUsual(week, currency)}
+            {againstUsual(week, currency, week.end > today)}
           </T>
         ) : null}
       </View>

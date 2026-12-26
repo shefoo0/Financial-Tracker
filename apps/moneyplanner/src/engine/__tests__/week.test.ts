@@ -2,7 +2,7 @@ import { DEFAULT_CATEGORIES, defaultSettings } from '@/data/defaults';
 import { addDays } from '@/lib/dates';
 import type { PlanInput, Transaction } from '@/types';
 
-import { latestWeek, weekStart, weekView } from '../week';
+import { latestWeek, weekStart, weekToShow, weekView } from '../week';
 
 let n = 0;
 const tx = (date: string, amount: number, p: Partial<Transaction> = {}): Transaction => ({
@@ -22,6 +22,15 @@ describe('which week', () => {
   it('shows this week on Sunday, and the finished one on the other days', () => {
     expect(latestWeek(SUN)).toBe(MON);
     for (let i = 1; i < 7; i++) expect(latestWeek(addDays(SUN, i))).toBe(MON);
+  });
+  it('shows this week while the last one is empty and this one is not', () => {
+    const next = addDays(MON, 7);
+    const wed = addDays(MON, 9);
+    expect(weekToShow(plan([]), wed)).toBe(MON);
+    expect(weekToShow(plan([tx(wed, 25)]), wed)).toBe(next);
+    expect(weekToShow(plan([tx(wed, 25), tx(SUN, 10)]), wed)).toBe(MON);
+    expect(weekToShow(plan([tx(addDays(wed, 1), 25, { planned: true })]), wed)).toBe(MON);
+    expect(weekToShow(plan([tx(addDays(MON, -1), 25)]), SUN)).toBe(MON);
   });
 });
 

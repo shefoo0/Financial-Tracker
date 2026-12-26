@@ -1,10 +1,11 @@
-# Month -> Search finds an item; Home -> Your week opens.
+# Quick add a cost -> Search finds it; Home -> Your week counts it.
 appId: com.shefoo.moneyplanner
 name: Search and Your week
 ---
 - launchApp:
     clearState: true
 - runFlow: common/skip-setup.yaml
+# An empty app says so in Search.
 - tapOn:
     id: tab-month
 - tapOn:
@@ -12,32 +13,52 @@ name: Search and Your week
 - assertVisible:
     id: search-screen
 - assertVisible: "Nothing added yet.*"
+- runFlow: common/back-to-month.yaml
+# A cost of 25 in Groceries, today.
+- tapOn:
+    id: quick-add
+- assertVisible:
+    id: quick-key-2
+- tapOn:
+    id: quick-key-2
+- tapOn:
+    id: quick-key-5
+- tapOn:
+    id: quick-cost-cat-groceries
+- scrollUntilVisible:
+    element:
+      id: quick-cost-save
+    direction: DOWN
+    visibilityPercentage: 50
+- tapOn:
+    id: quick-cost-save
+- assertVisible:
+    id: quick-cost-undo
+# Search finds it by part of its name, and says so when there is nothing.
+- tapOn:
+    id: tab-month
+- tapOn:
+    id: month-search
 - tapOn:
     id: search-input
-- inputText: "careem"
+- inputText: "groc"
 - runFlow: common/dismiss-text-keyboard.yaml
-- assertVisible: "careem"
-- assertVisible: "Nothing added yet.*"
-- tapOn:
-    id: search-filter-bills
-- runFlow:
-    when:
-      platform: Android
-    commands:
-      - back
-- runFlow:
-    when:
-      platform: iOS
-    commands:
-      - tapOn: "Month"
 - assertVisible:
-    id: month-screen
+    id: search-item-0
+- assertVisible:
+    id: search-total
 - tapOn:
-    id: tab-home
+    id: search-filter-income
+- assertVisible: "Nothing found for.*"
+- runFlow: common/back-to-month.yaml
+# Your week, from Home.
+- tapOn:
+    id: tab-index
 - scrollUntilVisible:
     element:
       id: week-open
     direction: DOWN
+    visibilityPercentage: 50
 - tapOn:
     id: week-open
 - assertVisible:

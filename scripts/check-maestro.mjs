@@ -90,7 +90,14 @@ function selectors(cmd) {
   return out;
 }
 
-export function checkFlow(file, source, known) {
+/** Tab names (`tab-<name>` ids come from `tab-${route.name}`, so the template alone would accept any name). */
+export function tabNames(appDir) {
+  const dir = join(appDir, "src", "app", "(tabs)");
+  if (!existsSync(dir)) return null;
+  return readdirSync(dir).filter((f) => /\.tsx$/.test(f) && f !== "_layout.tsx").map((f) => f.replace(/\.tsx$/, ""));
+}
+
+export function checkFlow(file, source, known, tabs = null) {
   const errors = [];
   const warnings = [];
   const docs = parseAllDocuments(readFileSync(file, "utf8")).map((d) => d.toJS());
@@ -108,6 +115,9 @@ export function checkFlow(file, source, known) {
     }
     for (const s of selectors(cmd)) {
       if (s.id && !idExists(s.id, known)) errors.push(`${file}: ${s.command} id "${s.id}" doesn't exist in the app's source`);
+      else if (s.id && tabs && known.prefixes.has("tab-") && /^tab-/.test(s.id) && !known.literal.has(s.id) && !tabs.includes(s.id.slice(4))) {
+        errors.push(`${file}: ${s.command} id "${s.id}" isn't a tab (tabs: ${tabs.map((t) => `tab-${t}`).join(", ")})`);
+      }
       if (s.text && s.command === "assertVisible" && platform !== "Android" && /^[-+]?(?:[A-Z]{3} )?\d[\d,.]*$/.test(s.text)) {
         errors.push(`${file}: assertVisible "${s.text}" is a bare amount: on iPhone it sits inside its row's or card's label (one accessibility label), so it never matches on its own — use ".*${s.text}.*"`);
         continue;
@@ -131,6 +141,7 @@ export function checkFlow(file, source, known) {
 export function checkApp(appDir) {
   const source = readSources(appDir);
   const known = knownIds(source);
+  const tabs = tabNames(appDir);
   const files = [];
   for (const dir of [".maestro", ".maestro-screens", ".maestro-consent"]) {
     const d = join(appDir, dir);
@@ -142,7 +153,7 @@ export function checkApp(appDir) {
   const errors = [];
   const warnings = [];
   for (const f of files) {
-    const r = checkFlow(f, source, known);
+    const r = checkFlow(f, source, known, tabs);
     errors.push(...r.errors);
     warnings.push(...r.warnings);
   }

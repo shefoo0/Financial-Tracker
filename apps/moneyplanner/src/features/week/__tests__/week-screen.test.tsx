@@ -91,3 +91,8 @@ it('formats ranges', () => {
   expect(formatRange('2026-11-30', '2026-12-06')).toBe('30 Nov to 6 Dec 2026');
   expect(formatRange('2026-12-28', '2027-01-03')).toBe('28 Dec 2026 to 3 Jan 2027');
 });
+
+it('a week still going on is never called less than usual, only more', () => {
+  expect(againstUsual({ total: 5000, usual: 60000 }, 'AED', true)).toBe('So far. Your usual week is AED 600');
+  expect(againstUsual({ total: 90000, usual: 60000 }, 'AED', true)).toBe('AED 300 more than your usual week');
+});
