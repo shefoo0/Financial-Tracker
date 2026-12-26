@@ -66,6 +66,10 @@ for flow in "$flows_dir"/*.yaml; do
     retries=$((retries + 1))
     close_system_dialogs hard
     echo "::warning::The emulator dropped out or showed a system pop-up during $name; waiting for it and retrying ($retries of ${MAESTRO_INFRA_RETRIES:-2})."
+    # The evidence, and where it stopped: drop-outs that always come at the same step would point at the app.
+    grep -rhoE "[^ ]*(device offline|DeviceServerDiedException|device .* not found).*" "$debug_dir/$name.out" "$debug_dir/$name" 2>/dev/null | sort -u | head -3 | cut -c1-300 || true
+    find "$debug_dir/$name" -name 'maestro.log' -exec grep -hE 'Tapping on' {} + 2>/dev/null | tail -1 | grep -oE '^[0-9:.]+|(accessibilityText|resource-id)=[^,]+' | tr '\n' ' ' || true
+    if [ "$android" = 1 ]; then limit 30 adb logcat -d -b crash 2>/dev/null | grep -F "com.shefoo" | tail -5 || true; fi
     wait_for_steady_device
     run_flow "$@" && ok=1
   done

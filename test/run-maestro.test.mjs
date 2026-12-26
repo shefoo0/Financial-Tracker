@@ -78,6 +78,7 @@ test("Android runner: retries a flow when maestro.log says the emulator went off
   const r = run(dir, env);
   assert.equal(r.status, 0, r.stdout + r.stderr);
   assert.match(r.stdout, /dropped out or showed a system pop-up during 01-a; waiting for it and retrying \(1 of 2\)/);
+  assert.match(r.stdout, /retrying \(1 of 2\)\.\n(device|.*offline)/); // and why
   assert.match(r.stdout, /All Maestro flows passed/);
 });
 

@@ -260,6 +260,10 @@ jobs:
           arch: x86_64
           target: google_apis
           disable-animations: true
+          # The standard runner has 4 cores and 16 GB. With the defaults (2 cores, little memory) the emulator kept
+          # dropping offline during the flows.
+          cores: 3
+          ram-size: 4096M
           script: |
             adb install -r out/*.apk
             mkdir -p maestro-debug && scripts/run-maestro.sh "apps/$APP/$FLOWS" maestro-debug
