@@ -203,11 +203,13 @@ add('3 One-time items and Month', async (d, step) => {
     await d.see('Taxi'); await d.seeText('#month-spent', /45/); await d.shot('month-with-taxi');
   });
   await step('pick today in the calendar: only its items show, then all again', async () => {
+    // Set up after this month's payday, the salary starts next month: then only the button and Rent show that all days are back.
+    const hasSalary = await d.has('Salary', { exact: true });
     await d.tap('#month-day-' + new Date().getDate()); await d.see('Taxi');
     // On the 25th, payday, the salary is one of the day's items.
     if (new Date().getDate() !== 25) await d.notSee('Salary', { exact: true });
     await d.shot('month-day');
-    await d.tap('#month-show-all'); await d.see('Salary', { exact: true });
+    await d.tap('#month-show-all'); await d.notSee('#month-show-all'); await d.see(hasSalary ? 'Salary' : 'Rent', { exact: true });
   });
   await step('add one-time income Bonus 500 (planned)', async () => {
     await d.tap('#month-add-item'); await d.tap('#transaction-kind-income');
