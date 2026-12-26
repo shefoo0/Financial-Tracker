@@ -4,9 +4,13 @@
 
 New: Search, Add again and Your week (design agreed 2026-12-25). Listing: both descriptions and the release notes changed (store/listing.md); store forms: no change (nothing new is collected, no new permission).
 
+Signed release, sample ads: run 51884245301 (4fd4846), 12 of 12 flows passed without a retry; artifact `moneyplanner-1.0.0-3-android`, kept until 2027-01-09. It holds all of versionCode 2. Upload: waiting for the developer.
+
 ## 1.0.0 (versionCode 2), closed test update
 
 Fixes from the full review of 2026-12-25 (see the release notes in store/listing.md). Store forms and listing text: no change.
+
+Test build run 51853892520 and signed release run 51857870322 (a3ba64d): 11 of 11 flows passed, some after emulator drop-outs; artifact `moneyplanner-1.0.0-2-android`, kept until 2027-01-08. Not needed if versionCode 3 is uploaded.
 
 ## 1.0.0 (versionCode 1), Google Play closed test
 
