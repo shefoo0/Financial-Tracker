@@ -240,4 +240,5 @@ New:
 - Search everything you've added, from the magnifier on Month, and see what it comes to.
 - Add again: your usual costs are one tap away in the Add sheet.
 - Your week: every Sunday evening, what you spent day by day and what is due next. Turn it off in Settings > Notifications.
+Fixed: card payments counted twice, refunds, transfers, loan balances and repeated reminders.
 Tell us what is slow or confusing.
