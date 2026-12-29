@@ -991,7 +991,9 @@ add('14 Accounts (milestone 3b)', async (d, step) => {
     // The last statement comes first, with the open one under "next"; when the card was added after its due date, the open one comes first.
     if (await d.has('#card-statement-next')) { await d.seeText('#card-statement-next', /AED 706\.75/); await d.tap('#card-statement-later'); }
     else await d.seeText('#card-statement-state', /AED 200\.00 paid, AED 706\.75 left so far/);
-    await d.see('IKEA DUBAI FESTIVAL CITY'); await d.see('See all 5'); await d.shot('card-statement-open');
+    await d.see('See all 5'); await d.shot('card-statement-open');
+    // All bought on one day, so any of them can be the fifth.
+    await d.tap('#card-statement-all'); await d.see('IKEA DUBAI FESTIVAL CITY');
     await d.tap('#card-statement-item-0'); await d.see('#transaction-screen'); await d.back(); await d.see('#card-statement');
     // The later sections count spending from nothing: take the purchases away again.
     for (let n = 5; n > 0; n--) { await d.see(`What it was for (${n})`); await d.alertPick('Delete'); await d.tap('#card-statement-item-0'); await d.see('#transaction-screen'); await d.tap('#transaction-delete'); await d.notSee('#transaction-screen'); await d.see('#card-statement'); }
