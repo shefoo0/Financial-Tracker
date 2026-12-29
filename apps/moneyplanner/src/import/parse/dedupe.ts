@@ -30,12 +30,12 @@ export function descriptionSimilarity(a: string, b: string): number {
 }
 
 /** Words that say how money moved or what kind of place it is, not whose. */
-const HOW = new Set('TRANSFER TRF TFR PAYMENT PAID PURCHASE POS CARD CREDIT DEBIT CASH WITHDRAWAL DEPOSIT BANK BANKING MOBILE MOB ONLINE BILL CHEQUE FROM YOUR WITH ACCOUNT ACC THE AND FOR VIA AED DUBAI ABU DHABI SHARJAH AJMAN UAE ARE COFFEE CAFE RESTAURANT STORE SHOP MARKET SUPERMARKET TRADING GENERAL LLC FZE FZCO BRANCH'.split(' '));
+const HOW = new Set('TRANSFER TRF TFR PAYMENT PAID PURCHASE POS CARD CREDIT DEBIT CASH WITHDRAWAL DEPOSIT BANK BANKING MOBILE MOB ONLINE BILL CHEQUE FROM YOUR WITH ACCOUNT ACC THE AND FOR VIA AED DUBAI ABU DHABI SHARJAH AJMAN UAE ARE COFFEE CAFE RESTAURANT STORE SHOP MARKET SUPERMARKET TRADING GENERAL LLC FZE FZCO BRANCH COM WWW FEE FEES CHARGE CHARGES ATM TAXI PARKING VAT TAX FUEL PETROL PHARMACY HOTEL MALL INTERNATIONAL'.split(' '));
 const names = (s: string) => normaliseForRules(s).split(/[^\p{L}\p{N}]+/u).filter((w) => w.length >= 3 && !/\d/.test(w) && !HOW.has(w));
 /** The same shop or person: every name in the shorter text is in the other ("Purchase at CARREFOUR", "POS CARREFOUR HYPERMARKET"). */
 export function sameName(a: string, b: string): boolean {
   const [short, long] = [names(a), names(b)].sort((x, y) => x.length - y.length);
-  return short.length > 0 && short.every((w) => long.some((x) => x === w || (w.length >= 4 && x.length >= 4 && (x.startsWith(w) || w.startsWith(x)))));
+  return short.length > 0 && short.every((w) => long.some((x) => x === w || (Math.min(w.length, x.length) >= 6 && (x.startsWith(w) || w.startsWith(x)))));
 }
 
 /**

@@ -11,3 +11,4 @@
 - "Same shop" by words gives false matches: `merchantKey` keeps two words, so every "TRANSFER TO X" is one merchant.
 - In simulations use a real generator (mulberry32) and first check that the harness catches a known bug; a poor one passed everything.
 - Card statement: a refund after the statement closed leaves "left" above what is owed. Banks bill the same way; not a bug.
+- Guessing which bill a payment is for: test habits (always early, always late, twice a month) with the SAME amount every month, and with one earlier bill never logged; equal amounts are where the guess fails. Compare each habit with the previous commit.

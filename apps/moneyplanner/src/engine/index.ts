@@ -38,7 +38,7 @@ export type {
 export { accountOf, cardOf, isTransfer, cashAccounts, startOf } from './accounts';
 export { accountBalances, accountBalanceAt, cardsOwed, totalBalanceAt } from './balances';
 export { cardsWithPurchases } from './forecast';
-export { cardPurchases, NEAR_DAYS, skipIdOf, statementDateFor } from './debts/schedule';
+export { cardPurchases, skipIdOf, standsForDue, statementDateFor } from './debts/schedule';
 export {
   budgetAlerts,
   budgetAmount,

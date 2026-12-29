@@ -318,6 +318,12 @@ add('4 Debts', async (d, step) => {
     await d.tap('#debt-log-payment'); await d.tap('#debt-payment-kind-extra'); await d.type('#debt-payment-amount', '500'); await d.type('#debt-payment-date', iso); await d.tap('#debt-payment-save');
     await d.see('#debt-log-item-1'); await d.seeText('#debt-summary', /19,500\.00|18,500\.00/);
   });
+  await step('a payment between two due days asks which one it is for', async () => {
+    const x = new Date(Date.now() + 50 * 864e5); const iso = `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`;
+    await d.tap('#debt-log-payment'); await d.notSee('Which payment is it for?'); await d.type('#debt-payment-amount', '1500'); await d.type('#debt-payment-date', iso);
+    await d.see('Which payment is it for?'); await d.tap(/^Due 15 [A-Z]/); await d.see(/is still to pay/); await d.settle(400); await d.shot('which-payment');
+    await d.tap('#debt-payment-cancel'); await d.notSee('Which payment is it for?');
+  });
   await step('delete both logged payments', async () => {
     await d.alertPick('Delete'); await d.tap('#debt-log-delete-0'); await d.see('#debt-log-item-0'); await d.notSee('#debt-log-item-1');
     await d.tap('#debt-log-delete-0'); await d.see('#debt-log-empty'); await d.seeText('#debt-summary', /20,000\.00/); await d.clearAlerts();

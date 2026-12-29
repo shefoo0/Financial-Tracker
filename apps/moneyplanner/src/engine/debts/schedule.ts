@@ -66,30 +66,9 @@ function loggedAfter(input: PlanInput, debtId: string, after: ISODate): DebtPaym
   return paymentsOf(input, debtId).filter((p) => compareDates(p.date, after) >= 0);
 }
 
-/** How many days from a due date a payment can be and still be for that one, when it is in another month. */
-export const NEAR_DAYS = 10;
-
-/**
- * The month whose payment a regular one of a loan or plan is for: its own calendar month, or the one next to it when it
- * was paid within a few days of that due date (due the 28th, paid on the 1st) and `free` says nothing paid it yet.
- */
-function monthPaid(date: ISODate, day: (month: string) => ISODate | undefined, free: (month: string) => boolean): string {
-  const own = monthKey(date);
-  const gap = (month: string) => {
-    const due = day(month);
-    return due && free(month) ? Math.abs(diffDays(due, date)) : Infinity;
-  };
-  const near = [addMonthKey(own, -1), addMonthKey(own, 1)].sort((a, b) => gap(a) - gap(b))[0];
-  return gap(near) <= NEAR_DAYS && gap(near) < gap(own) ? near : own;
-}
-
-/** Months (YYYY-MM) whose scheduled payment a logged 'regular' payment of a loan stands for. */
-function regularMonths(loan: Loan, logs: DebtPayment[], ov: Map<ISODate, DebtOverride>): Set<string> {
-  const out = new Set<string>();
-  const day = (month: string) => dayIn(month, loan.paymentDay);
-  const free = (month: string) => !out.has(month) && compareDates(day(month), loan.balanceDate) > 0 && !ov.get(day(month))?.skip;
-  for (const p of [...logs].sort((a, b) => compareDates(a.date, b.date))) if (p.kind === 'regular') out.add(monthPaid(p.date, day, free));
-  return out;
+/** Months (YYYY-MM) that have a logged 'regular' payment: that month's scheduled payment of a loan is replaced. */
+function regularMonths(logs: DebtPayment[]): Set<string> {
+  return new Set(logs.filter((p) => p.kind === 'regular').map((p) => monthKey(p.date)));
 }
 
 /** The change that skips the due payment another payment was made for: it goes when that payment is deleted. */
@@ -123,7 +102,7 @@ function loanSim(loan: Loan, input: PlanInput, to: ISODate): Sim {
   const logs = loggedAfter(input, loan.id, loan.balanceDate);
   let remaining = Math.max(0, loan.balance - sum(logs));
   const ov = overridesOf(input, loan.id);
-  const replaced = regularMonths(loan, logs, ov);
+  const replaced = regularMonths(logs);
   const limit = extendLimit(to, ov);
   const payments: DebtScheduledPayment[] = [];
   const first = monthKey(loan.balanceDate);
@@ -182,11 +161,7 @@ export function planInstalments(plan: InstalmentPlan, input: PlanInput): { payme
   };
   for (const p of logs) {
     if (p.kind === 'extra') spare += p.amount;
-    else if (p.kind === 'partial') cover(p.amount, monthKey(p.date), false);
-    else {
-      const of = (month: string) => rows.find((r) => monthKey(r.orig) === month);
-      cover(p.amount, monthPaid(p.date, (m) => of(m)?.orig, (m) => { const r = of(m)!; return r.due === r.full && !ov.get(r.orig)?.skip; }), true);
-    }
+    else cover(p.amount, monthKey(p.date), p.kind === 'regular');
   }
   // An extra payment that stands for a skipped instalment (paid in another month) settles that one, not the last.
   for (const r of rows) {
@@ -288,7 +263,7 @@ function cardSim(card: CreditCard, input: PlanInput, to: ISODate): Sim {
   const interest: { date: ISODate; amount: Fils }[] = [];
   /**
    * Whether payments after the due day were for that bill (and marks them). Up to the next statement they are. After it
-   * they can be for the next bill too: then the amount says which, and the calendar month when both are as close.
+   * they can be for the next bill too: then the amount says which.
    */
   const paidLate = (month: string, due: ISODate, bill: Fils, owed: Fils): boolean => {
     const nextDue = dayIn(addMonthKey(month, 1), card.dueDay);
@@ -303,7 +278,9 @@ function cardSim(card: CreditCard, input: PlanInput, to: ISODate): Sim {
         const more = sum(purchases.slice(billed).filter((x) => compareDates(x.date, nextCloses) <= 0)) + sum(instalments.filter((x) => monthKey(x.date) === monthKey(nextDue)));
         const next = o?.skip ? 0 : (o?.newAmount ?? cardPaymentFor(card, owed - bill + more));
         const [here, there] = [Math.abs(p.amount - rest), Math.abs(p.amount - next)];
-        if (next > 0 && (here > there || (here === there && monthKey(p.date) !== month))) continue;
+        // Bills that come to about the same every month: the nearest due day.
+        const alike = Math.abs(rest - next) <= rest / 20;
+        if (next > 0 && (alike ? diffDays(due, p.date) >= diffDays(p.date, nextDue) : here >= there)) continue;
       }
       used.add(p.id);
       rest -= p.amount;

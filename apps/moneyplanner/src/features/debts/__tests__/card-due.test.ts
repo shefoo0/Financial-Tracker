@@ -65,10 +65,10 @@ it('"Paid" on a bill of another month, then deleting that payment: the bill is b
   expect(await r.listDebtOverrides()).toMatchObject([{ originalDate: '2027-04-28', newAmount: 5_000, skip: false }]);
 });
 
-it('a loan paid three days late, on the 1st: that month is paid once and the next one is still due', async () => {
+it('a loan paid three days late, on the 1st, when the user says so: that month is paid once and the next one is still due', async () => {
   const { r } = await person();
   await r.upsertDebt(loan({ id: 'l', balance: 1_000_000, balanceDate: '2027-01-01', monthlyPayment: 100_000, paymentDay: 28 }));
-  await saveDebtPayment(r, pay({ debtId: 'l', amount: 100_000 }), 'add', TODAY);
+  await saveDebtPayment(r, pay({ debtId: 'l', amount: 100_000 }), 'add', TODAY, undefined, '2027-03-28');
   const p = (await r.exportAll()) as unknown as PlanInput;
   // January and February on their days, March on 1 April.
   expect(accountBalances(p, TODAY)[0].balance).toBe(1_000_000 - 300_000 - 300_000);

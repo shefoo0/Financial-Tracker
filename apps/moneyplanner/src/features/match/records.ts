@@ -4,7 +4,7 @@
 import type { WriteSet } from '@/data/repository';
 import { allDebtPayments, chequeDay, occurrencesInRange } from '@/engine';
 import { payDue } from '@/features/debts/cardDue';
-import { addDays, compareDates, diffDays, monthKey } from '@/lib/dates';
+import { addDays, compareDates, diffDays } from '@/lib/dates';
 import { descriptionSimilarity } from '@/import/parse';
 import { MAIN_ACCOUNT_ID, type DebtPayment, type Fils, type ISODate, type Kind, type MatchRef, type PlanInput, type StatementMatch, type Transaction } from '@/types';
 

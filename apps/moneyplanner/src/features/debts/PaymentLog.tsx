@@ -1,10 +1,11 @@
 // The log of payments that really happened: add regular, extra or partial payments from any account, change or delete them.
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Alert, Pressable, StyleSheet, View } from 'react-native';
 
 import { Button, Card, DateField, MoneyField, SectionHeader, Segmented, SelectField, T } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { useRepoMutation } from '@/data/DataProvider';
+import { skipIdOf, standsForDue } from '@/engine';
 import { defaultWhere, placeOf, whereOf, whereOptions, type Where } from '@/features/accounts/where';
 import { MatchedLine } from '@/features/match/MatchedLine';
 import { saveDebtPayment } from '@/features/payday/early';
@@ -13,8 +14,12 @@ import { formatDate, today } from '@/lib/dates';
 import { newId } from '@/lib/id';
 import { formatMoney } from '@/lib/money';
 import { usePro } from '@/lib/pro';
-import type { Debt, DebtPayment, Fils, PlanInput } from '@/types';
+import type { Debt, DebtPayment, Fils, ISODate, PlanInput } from '@/types';
+import { duesAround, pays, withoutPayment } from './cardDue';
 import { PAYMENT_KIND_LABEL } from './helpers';
+
+/** "28 Mar" */
+const shortDay = (d: ISODate) => formatDate(d).replace(/ \d{4}$/, '');
 
 /** `due`: what the next payment comes to, filled in for a card. */
 export function PaymentLog({ debt, payments, input, due = null }: { debt: Debt; payments: DebtPayment[]; input: PlanInput; due?: Fils | null }) {
@@ -23,7 +28,7 @@ export function PaymentLog({ debt, payments, input, due = null }: { debt: Debt; 
   const debtId = debt.id;
   const isCard = debt.type === 'card';
   const { currency } = input.settings;
-  const add = useRepoMutation((r, p: DebtPayment, before?: DebtPayment) => saveDebtPayment(r, p, 'add', today(), before));
+  const add = useRepoMutation((r, p: DebtPayment, before?: DebtPayment, forDue?: ISODate | null) => saveDebtPayment(r, p, 'add', today(), before, forDue));
   const remove = useRepoMutation((r, p: DebtPayment) => saveDebtPayment(r, p, 'delete', today()));
   const [open, setOpen] = useState(false);
   /** The payment being changed; null = a new one. */
@@ -32,6 +37,8 @@ export function PaymentLog({ debt, payments, input, due = null }: { debt: Debt; 
   const [kind, setKind] = useState<DebtPayment['kind']>('regular');
   const [amount, setAmount] = useState<number | null>(null);
   const [date, setDate] = useState(() => today());
+  /** The due payment the user said it is for; null = as the app works it out. */
+  const [forDue, setForDue] = useState<ISODate | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   // MoneyField keeps its own text, so a new key clears it after saving.
@@ -46,9 +53,18 @@ export function PaymentLog({ debt, payments, input, due = null }: { debt: Debt; 
     return all.length > 1 ? all.find((o) => o.value === at)?.label : null;
   };
 
+  const kindOf = (p: DebtPayment) => (standsForDue(p, input) ? 'regular' : p.kind);
+  // Paid between two due days, it can be late for one or early for the other: the user can say which.
+  const base = useMemo(() => (open ? (editing ? withoutPayment(input, editing.id) : input) : null), [open, editing, input]);
+  const dues = base && kind === 'regular' ? duesAround(base, debtId, date) : [];
+  const picked = base && dues.length > 1 ? (forDue ?? pays(base, { id: '', debtId, date, amount: amount ?? 0, kind: 'regular', note: '' })) : null;
+
   const start = (p: DebtPayment | null) => {
     setEditing(p);
-    setKind(p?.kind ?? 'regular');
+    // An extra payment that a due one was skipped for is a regular one to the user.
+    const skip = p ? input.debtOverrides.find((o) => o.id === skipIdOf(p.id)) : undefined;
+    setForDue(skip?.originalDate ?? null);
+    setKind(p ? kindOf(p) : 'regular');
     setAmount(p?.amount ?? (isCard ? due : null));
     setDate(p?.date ?? today());
     // A new payment starts on the account the last one came from.
@@ -69,7 +85,7 @@ export function PaymentLog({ debt, payments, input, due = null }: { debt: Debt; 
     setError(null);
     setSaving(true);
     try {
-      await add({ id: editing?.id ?? newId(), debtId, date, amount, kind, note: editing?.note ?? '', ...placeOf(where) }, editing ?? undefined);
+      await add({ id: editing?.id ?? newId(), debtId, date, amount, kind, note: editing?.note ?? '', ...placeOf(where) }, editing ?? undefined, kind === 'regular' ? forDue : null);
       setOpen(false);
       setEditing(null);
     } catch {
@@ -103,7 +119,7 @@ export function PaymentLog({ debt, payments, input, due = null }: { debt: Debt; 
         <T variant="caption" tone="secondary">
           {isCard
             ? 'Paying lowers what you owe and comes off the account you paid from. Tap a payment to change it.'
-            : 'Record payments that really happened. Tap one to change it. A regular payment replaces that month’s scheduled one; extra and partial payments reduce what is left.'}
+            : 'Record payments that really happened. Tap one to change it. A regular payment stands for a scheduled one; extra and partial payments reduce what is left.'}
         </T>
         {list.length === 0 ? (
           <T tone="secondary" testID="debt-log-empty">
@@ -116,12 +132,12 @@ export function PaymentLog({ debt, payments, input, due = null }: { debt: Debt; 
               <Pressable
                 onPress={() => start(p)}
                 accessibilityRole="button"
-                accessibilityLabel={`${PAYMENT_KIND_LABEL[p.kind]} payment, ${formatMoney(p.amount, currency)}, ${formatDate(p.date)}${nameOf(p) ? `, from ${nameOf(p)}` : ''}. Change`}
+                accessibilityLabel={`${PAYMENT_KIND_LABEL[kindOf(p)]} payment, ${formatMoney(p.amount, currency)}, ${formatDate(p.date)}${nameOf(p) ? `, from ${nameOf(p)}` : ''}. Change`}
                 testID={`debt-log-edit-${i}`}
                 style={{ flex: 1, minHeight: 44, justifyContent: 'center' }}>
                 <T variant="number">{formatMoney(p.amount, currency)}</T>
                 <T variant="caption" tone="secondary">
-                  {PAYMENT_KIND_LABEL[p.kind]} · {formatDate(p.date)}
+                  {PAYMENT_KIND_LABEL[kindOf(p)]} · {formatDate(p.date)}
                   {nameOf(p) ? ` · from ${nameOf(p)}` : ''}
                 </T>
               </Pressable>
@@ -140,7 +156,7 @@ export function PaymentLog({ debt, payments, input, due = null }: { debt: Debt; 
           <View style={styles.form}>
             <MoneyField key={fieldKey} label="Amount paid" value={amount} onChange={setAmount} currency={currency} error={error} testID="debt-payment-amount" />
             {accounts.length > 1 ? <SelectField label="Paid from" value={where} options={accounts} onChange={setWhere} testID="debt-payment-from" /> : null}
-            <DateField label="Date paid" value={date} onChange={setDate} testID="debt-payment-date" />
+            <DateField label="Date paid" value={date} onChange={(d) => { setDate(d); setForDue(null); }} testID="debt-payment-date" />
             <Segmented
               label="Payment type"
               value={kind}
@@ -152,6 +168,21 @@ export function PaymentLog({ debt, payments, input, due = null }: { debt: Debt; 
               ]}
               testID="debt-payment-kind"
             />
+            {dues.length > 1 ? (
+              <View style={{ gap: Spacing.one }}>
+                <T variant="label">Which payment is it for?</T>
+                <Segmented
+                  label="Which payment is it for?"
+                  value={picked ?? ''}
+                  onChange={setForDue}
+                  options={dues.map((p) => ({ value: p.originalDate, label: `Due ${shortDay(p.originalDate)}` }))}
+                  testID="debt-payment-for"
+                />
+                <T variant="caption" tone="secondary">
+                  {picked === dues[0].originalDate ? `The one due ${shortDay(dues[1].originalDate)} is still to pay.` : `Nothing was logged for ${shortDay(dues[0].originalDate)}, so it counts as paid on that day.`}
+                </T>
+              </View>
+            ) : null}
             <Button label={editing ? 'Save changes' : 'Save payment'} onPress={save} disabled={saving} testID="debt-payment-save" />
             <Button label="Cancel" variant="secondary" onPress={() => setOpen(false)} testID="debt-payment-cancel" />
           </View>

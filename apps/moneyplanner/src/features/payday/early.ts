@@ -3,7 +3,7 @@ import type { Repository, WriteSet } from '@/data/repository';
 import { accountBalances } from '@/engine/balances';
 import { accountOf, cardOf, placeOfOccurrence, startOf } from '@/engine/accounts';
 import { applyOverridePatch, type OverrideAction } from '@/features/items/overrides';
-import { dueAgain } from '@/features/debts/cardDue';
+import { dueAgain, payDue, withoutPayment } from '@/features/debts/cardDue';
 import { saidByStatement } from '@/features/match/records';
 import { compareDates } from '@/lib/dates';
 import { MAIN_ACCOUNT_ID, type Cheque, type DebtPayment, type Fils, type ISODate, type OccurrenceOverride, type PlanInput, type RecurringItem, type Transaction } from '@/types';
@@ -160,18 +160,23 @@ async function saveTransferSide(repo: Repository, next: Transaction | null, befo
   else if (other) await repo.upsertTransaction({ ...other, transferId: null });
 }
 
-/** The same for a payment in a debt's log (it leaves the account it was paid from). `before`: the payment as it was, when it is changed. */
-export async function saveDebtPayment(repo: Repository, p: DebtPayment, action: 'add' | 'delete', today: ISODate, before?: DebtPayment): Promise<void> {
+/**
+ * The same for a payment in a debt's log (it leaves the account it was paid from). `before`: the payment as it was, when
+ * it is changed. `due`: the due payment the user said a regular one is for; left out, the engine works it out.
+ */
+export async function saveDebtPayment(repo: Repository, p: DebtPayment, action: 'add' | 'delete', today: ISODate, before?: DebtPayment, due?: ISODate | null): Promise<void> {
   const input = await repo.exportAll();
   // Read from a statement: a balance typed that day already had it.
   const moves = (x: DebtPayment | undefined): x is DebtPayment => !!x && x.date === today && !IMPORTED.test(p.note) && !saidByStatement(input, { kind: 'payment', id: p.id });
   const place = (x: DebtPayment, net: Fils): BalanceMove => ({ accountId: x.accountId, net });
   // What it was said to pay is due again when it goes, or when the user makes it an ordinary payment.
   const again = action === 'delete' || p.kind !== 'extra' ? dueAgain(input, p.id) : {};
+  // The user said which due payment it is for.
+  const said = action === 'add' && p.kind === 'regular' && due ? payDue(withoutPayment(input, p.id), p, due).writes : null;
   await repo.applyWrites({
-    debtOverrides: again.debtOverrides,
-    remove: { ...again.remove, ...(action === 'delete' ? { debtPayments: [p.id] } : {}) },
-    ...(action === 'add' ? { debtPayments: [p] } : {}),
+    debtOverrides: said?.debtOverrides ?? again.debtOverrides,
+    remove: { debtOverrides: [...(again.remove?.debtOverrides ?? []), ...(said?.remove?.debtOverrides ?? [])], ...(action === 'delete' ? { debtPayments: [p.id] } : {}) },
+    ...(action === 'add' ? { debtPayments: said?.debtPayments ?? [p] } : {}),
     ...todaysBalanceWrites(input, [...(moves(before) ? [place(before, before.amount)] : []), ...(moves(p) ? [place(p, action === 'add' ? -p.amount : p.amount)] : [])], today),
   });
 }
