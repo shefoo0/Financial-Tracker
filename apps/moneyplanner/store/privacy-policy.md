@@ -1,6 +1,6 @@
 # Money Planner privacy policy
 
-Last updated: 24 December 2026
+Last updated: 29 December 2026
 
 Money Planner ("the app") is a personal money planner. This page explains what happens to your information. In short: your money data is kept on your phone. We have no server and cannot see it. The free version shows ads from Google, which uses some information about your phone. Pro has no ads.
 
@@ -17,7 +17,7 @@ The app has no account and no sign-up, and it does not connect to your bank. It 
 
 Everything you enter, in a database inside the app on your phone: profile names, your accounts and their balances, income, bills, one-time items, categories, budgets and budget groups, savings goals and the amounts you set aside for them, notes, loans, cards, instalment plans, cheques, payment history and settings. Each profile has its own separate data.
 
-When you import a statement, the app keeps the rows you choose to import, a short record of the import (file name, date and number of rows), and, so the next statement from the same source is quicker, its column layout, the account or card it belongs to, and the category choices you asked it to remember.
+When you import a statement, the app keeps the rows you choose to import, the date, text and amount of rows you match with your records, a short record of the import (file name, date and number of rows), and, so the next statement from the same source is quicker, its column layout, the account or card it belongs to, and the category choices you asked it to remember.
 
 If you turn on the lock for a profile, the app keeps a salted hash of your PIN (not the PIN itself) in your phone's secure storage.
 

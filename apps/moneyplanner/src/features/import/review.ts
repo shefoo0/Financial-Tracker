@@ -49,6 +49,8 @@ export interface ReviewRow {
   planned?: DedupedRow['planned'];
   /** The record this row is: saving links them instead of adding the row. `mine` = the user chose or confirmed it. */
   match?: { record: MatchRecord; sure: boolean; mine?: boolean };
+  /** The user's own tick or untick: kept when the rows are pointed at another account or flipped. */
+  ticked?: boolean;
   /** The user said it is none of their records. */
   noMatch?: boolean;
   /** An earlier import already linked this row to this record: left out. */
@@ -145,12 +147,12 @@ export function lowConfidenceReason(r: ReviewRow): string {
 export const merchantName = (description: string) => merchantKey(description) || description.trim();
 
 export function setSelected(rows: ReviewRow[], index: number, selected: boolean): ReviewRow[] {
-  return rows.map((r) => (r.index === index ? { ...r, selected } : r));
+  return rows.map((r) => (r.index === index ? { ...r, selected, ticked: selected } : r));
 }
 
 export function setAllSelected(rows: ReviewRow[], selected: boolean): ReviewRow[] {
   // Linked rows are not added, so there is nothing to tick.
-  return rows.map((r) => (r.match || r.seen ? r : { ...r, selected }));
+  return rows.map((r) => (r.match || r.seen ? r : { ...r, selected, ticked: selected }));
 }
 
 /** Switches a row between income and spending. The category is suggested again for the new direction. */

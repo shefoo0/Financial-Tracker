@@ -76,6 +76,10 @@ export interface WriteSet {
   debtOverrides?: DebtOverride[];
   debts?: Debt[];
   matches?: StatementMatch[];
+  /** Known balances that move with the records. */
+  accounts?: Account[];
+  settings?: Partial<Settings>;
+  balanceSnapshots?: BalanceSnapshot[];
   /** Ids to delete. */
   remove?: { transactions?: string[]; debtPayments?: string[]; overrides?: string[]; debtOverrides?: string[]; matches?: string[] };
 }

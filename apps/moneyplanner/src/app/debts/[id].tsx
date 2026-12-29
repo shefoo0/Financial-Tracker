@@ -105,7 +105,7 @@ function DebtEditor({ data, debt, initialType }: { data: DebtData; debt: Debt | 
 
   const onDelete = () => {
     if (!debt) return;
-    Alert.alert('Delete this debt?', `"${debt.name}", its payment log and changes to its payments will be removed. This can't be undone.`, [
+    Alert.alert('Delete this debt?', `"${debt.name}", its payment log and changes to its payments will be removed. This can't be undone.${debt.archived ? '' : ' What you already paid on it goes back into your balance: to keep that, use Mark as paid off instead.'}`, [
       { text: 'Cancel', style: 'cancel' },
       {
         text: 'Delete',

@@ -300,6 +300,9 @@ export function createMemoryRepository(seed?: Partial<BackupData>): Repository {
       for (const o of s.overrides ?? []) await this.upsertOverride(o);
       for (const o of s.debtOverrides ?? []) await this.upsertDebtOverride(o);
       for (const m of clone(s.matches ?? [])) upsertById(matches, m);
+      for (const a of s.accounts ?? []) await this.upsertAccount(a);
+      for (const b of s.balanceSnapshots ?? []) await this.upsertBalanceSnapshot(b);
+      if (s.settings) await this.updateSettings(s.settings);
     },
     async listMatches() {
       return clone(matches).sort(byDateThenId);

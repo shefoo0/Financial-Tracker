@@ -19,22 +19,23 @@ const BACK = 12;
 
 export function CardStatements({ card, input, now }: { card: CreditCard; input: PlanInput; now: ISODate }) {
   const c = useTheme();
-  const [step, setStep] = useState(0);
   const [all, setAll] = useState(false);
   const current = currentDueMonth(card, now);
+  // A card whose last statement was settled before it was added starts on the one to pay next.
+  const [step, setStep] = useState(() => (cardStatement(card, input, current, now).settled ? 1 : 0));
   const s = useMemo(() => cardStatement(card, input, addMonthKey(current, step), now), [card, input, current, step, now]);
   const next = useMemo(() => cardStatement(card, input, addMonthKey(current, 1), now), [card, input, current, now]);
   const money = (n: number) => formatMoney(n, input.settings.currency);
   const accounts = cashAccounts(input);
   const from = (accountId?: string | null) => accounts.find((a) => a.id === accountOf({ accountId }, input))?.name ?? 'your account';
   const spent = s.items.reduce((n, x) => n + x.amount, 0);
-  const carried = s.open || s.settled ? 0 : s.total - spent;
+  const carried = s.settled ? 0 : s.total - spent;
   const go = (by: number) => {
     setStep((x) => x + by);
     setAll(false);
   };
   const state = s.open
-    ? { mark: null, text: `Still open. It closes on ${formatDate(s.closes)}.` }
+    ? { mark: null, text: `${s.paid === 0 ? 'Still open.' : s.left === 0 ? 'Nothing left to pay so far.' : `${money(s.paid)} paid, ${money(s.left)} left so far.`} It closes on ${formatDate(s.closes)}.` }
     : s.settled
       ? { mark: null, text: 'Older than the balance you set on this card, which already has whatever was left.' }
       : s.left === 0
@@ -57,7 +58,7 @@ export function CardStatements({ card, input, now }: { card: CreditCard; input: 
           {state.text}
         </T>
 
-        {s.payments.length > 0 ? (
+        {s.payments.length + s.expected.length > 0 ? (
           <View style={[styles.part, { borderTopColor: c.border }]}>
             <T variant="label">Paid by</T>
             {s.payments.map((p, i) => (
@@ -72,6 +73,17 @@ export function CardStatements({ card, input, now }: { card: CreditCard; input: 
                   {formatDate(p.date)}
                 </T>
                 <MatchedLine to={{ kind: 'payment', id: p.id }} />
+              </View>
+            ))}
+            {s.expected.map((p, i) => (
+              <View key={p.originalDate} testID={`card-statement-expected-${i}`}>
+                <View style={styles.line}>
+                  <T style={{ flex: 1 }}>Counted as paid when it was due</T>
+                  <T variant="number">{money(p.amount)}</T>
+                </View>
+                <T variant="caption" tone="secondary">
+                  {formatDate(p.date)}. Use Pay this card if you paid it another day or from another account.
+                </T>
               </View>
             ))}
           </View>

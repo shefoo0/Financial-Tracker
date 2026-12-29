@@ -377,6 +377,9 @@ async function writeAll(w: Writer, s: WriteSet) {
   for (const o of s.overrides ?? []) await writeOverride(w, o);
   for (const o of s.debtOverrides ?? []) await writeDebtOverride(w, o);
   for (const m of s.matches ?? []) await writeMatch(w, m);
+  for (const a of s.accounts ?? []) await writeAccount(w, a);
+  for (const b of s.balanceSnapshots ?? []) await writeSnapshot(w, b);
+  if (s.settings) await writeSettings(w, s.settings);
 }
 
 async function writeSettings(w: Writer, s: Partial<Settings>) {

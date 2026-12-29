@@ -3,7 +3,7 @@ import { addDays, addMonthKey, compareDates, monthKey } from '@/lib/dates';
 import type { CreditCard, DebtPayment, Fils, ISODate, PlanInput, Transaction } from '@/types';
 
 import { occurrencesInRange } from '../recurring';
-import { cardOwedAt, dayIn, statementDateFor } from './schedule';
+import { cardOwedAt, dayIn, debtSchedule, statementDateFor, type DebtScheduledPayment } from './schedule';
 
 export interface CardStatement {
   /** The day it closes, and the day it is due. */
@@ -20,6 +20,8 @@ export interface CardStatement {
   /** Newest first; a refund is below zero. `id` is the transaction's, null for a regular cost. */
   items: { id: string | null; refId: string; date: ISODate; title: string; amount: Fils; categoryId: string | null }[];
   payments: DebtPayment[];
+  /** Due payments the app counts as made on their day, though nobody logged them. */
+  expected: DebtScheduledPayment[];
 }
 
 const sum = (list: { amount: Fils }[]) => list.reduce((s, x) => s + x.amount, 0);
@@ -41,16 +43,28 @@ export function cardStatement(card: CreditCard, input: PlanInput, dueMonth: stri
     }
   }
   items.sort((a, b) => compareDates(b.date, a.date));
-  const payments = input.debtPayments.filter((p) => p.debtId === card.id && compareDates(p.date, closes) > 0 && compareDates(p.date, nextCloses) <= 0 && compareDates(p.date, today) <= 0).sort((a, b) => compareDates(a.date, b.date));
-  // Everything after the day the balance was set is known exactly. For a statement that closed before that day, the
-  // balance is what was left of it then, so what had been paid before it comes on top.
   const known = compareDates(card.balanceDate, until) <= 0;
-  const covers = known || compareDates(card.balanceDate, nextCloses) <= 0;
-  const owed = known ? cardOwedAt(card, input, until) : card.balance + sum(payments.filter((p) => compareDates(p.date, card.balanceDate) < 0));
-  // The open one is only its own purchases: what is left of the last statement is on that one.
-  const total = Math.max(0, covers && !open ? owed : sum(items));
-  const paid = sum(payments);
-  return { closes, due, total, paid, left: covers ? Math.max(0, total - paid) : 0, settled: !covers, open, items, payments };
+  // A balance set on the due date or later is billed on the next one: it is not what this statement came to.
+  const covers = known || compareDates(card.balanceDate, due) < 0;
+  const settled = !open && !covers;
+  const previous = open ? cardStatement(card, input, addMonthKey(dueMonth, -1), today) : null;
+  // The open one also has what was paid since the balance was set, when nothing before it was left to pay.
+  const since = open ? (previous!.settled ? card.balanceDate : addDays(closes, 1)) : addDays(closes, 1);
+  const last = settled && compareDates(card.balanceDate, nextCloses) <= 0 ? addDays(card.balanceDate, -1) : nextCloses;
+  const inside = (d: ISODate) => compareDates(d, since) >= 0 && compareDates(d, last) <= 0 && compareDates(d, today) <= 0;
+  const payments = input.debtPayments.filter((p) => p.debtId === card.id && inside(p.date)).sort((a, b) => compareDates(a.date, b.date));
+  const expected = open ? [] : debtSchedule(card, input, since, today).filter((p) => inside(p.date));
+  const paid = sum(payments) + sum(expected);
+  // Everything after the day the balance was set is known exactly. For a statement that closed before that day, the
+  // balance is what was left of it then, so what had been paid before it comes on top. The open one is what is owed
+  // now, less what is still left of the last one.
+  const owed = open
+    ? cardOwedAt(card, input, today) - previous!.left + paid
+    : known
+      ? cardOwedAt(card, input, until)
+      : card.balance + sum(payments.filter((p) => compareDates(p.date, card.balanceDate) < 0));
+  const total = Math.max(0, settled ? sum(items) : owed);
+  return { closes, due, total, paid, left: settled ? 0 : Math.max(0, total - paid), settled, open, items, payments, expected };
 }
 
 /** The month whose due date the last closed statement has: the one to pay now. */

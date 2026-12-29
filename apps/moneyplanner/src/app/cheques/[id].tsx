@@ -98,16 +98,20 @@ function ChequeEditor({ item, all, input, currency, today }: { item: Cheque | nu
     const [edited] = list;
     await r.upsertCheques(list);
     // Cleared now: it leaves the account today. A new one added as cleared before today is history.
-    if (edited.status === 'cleared' && item?.status !== 'cleared' && (item || edited.date > today)) await clearCheque(r, edited, today, inBalance);
+    if (edited.status === 'cleared' && item?.status !== 'cleared' && (item || edited.date >= today)) await clearCheque(r, edited, today, inBalance);
     // Cleared today by mistake: back into a balance typed today.
     if (item?.status === 'cleared' && edited.status !== 'cleared' && chequeDay(item) === today) await addToTodaysBalance(r, { accountId: item.accountId }, today, item.amount);
-    // Cleared today, but from another account.
-    if (item?.status === 'cleared' && edited.status === 'cleared' && chequeDay(item) === today && chequeDay(edited) === today && accountOf(item, input) !== accountOf(edited, input)) {
+    // Cleared today, but from another account or for another amount.
+    if (item?.status === 'cleared' && edited.status === 'cleared' && chequeDay(item) === today && chequeDay(edited) === today && (accountOf(item, input) !== accountOf(edited, input) || item.amount !== edited.amount)) {
       await addToTodaysBalance(r, { accountId: item.accountId }, today, item.amount);
       await addToTodaysBalance(r, { accountId: edited.accountId }, today, -edited.amount);
     }
   });
-  const remove = useRepoMutation((r, id: string) => r.deleteCheque(id));
+  const remove = useRepoMutation(async (r, id: string) => {
+    await r.deleteCheque(id);
+    // As with one-time items: what it took from a balance typed today goes back.
+    if (item?.status === 'cleared' && chequeDay(item) === today) await addToTodaysBalance(r, { accountId: item.accountId }, today, item.amount);
+  });
   const set = <K extends keyof ChequeForm>(k: K, v: ChequeForm[K]) => setForm((f) => ({ ...f, [k]: v }));
   const later = item ? laterInSeries(all, item) : [];
 

@@ -12,7 +12,6 @@ import { learnRule, type CategoryRule, type PlannedFlow } from '@/import/parse';
 import type { WriteSet } from '@/data/repository';
 import { MatchSheet } from '@/features/match/MatchSheet';
 import { liveMatches, rankRecords, refKey } from '@/features/match/records';
-import { addToTodaysBalance } from '@/features/payday/early';
 import { addDays, formatDate, today } from '@/lib/dates';
 import { newId } from '@/lib/id';
 import { formatMoney, formatMoneyTrim } from '@/lib/money';
@@ -20,7 +19,7 @@ import { MAIN_ACCOUNT_ID, type Account, type Category, type Debt, type DebtPayme
 
 import { usePro } from '@/lib/pro';
 import { announceFreeImportSpent, spendFreeImport, useImportAccess } from './access';
-import { chooseMatch, confirmMatch, linkRows, matchWrites, recordsAround, takenBy, todaysMoves } from './link';
+import { chooseMatch, confirmMatch, linkRows, matchWrites, recordsAround, takenBy, withTodaysBalance } from './link';
 import { plannedFlows } from './planned';
 import { ImportProLocked } from './ProLocked';
 import {
@@ -272,7 +271,6 @@ function ReviewBody({ session, data }: { session: ImportSession; data: ReviewDat
   const saveRule = useRepoMutation((r, rule: Parameters<typeof r.upsertCategoryRule>[0]) => r.upsertCategoryRule(rule));
   const saveImport = useRepoMutation(async (r, txns: Transaction[], paid: DebtPayment[], record: ImportRecord, template: ImportTemplate | null, writes: WriteSet) => {
     await r.saveImportBatch({ transactions: txns, debtPayments: paid, importRecord: record, template, writes });
-    for (const m of todaysMoves(data.plan, writes, today())) await addToTodaysBalance(r, m, today(), m.net);
   });
 
   const [rules, setRules] = useState<CategoryRule[]>(() => data.rules.map((r) => ({ pattern: r.pattern, categoryId: r.categoryId })));
@@ -394,7 +392,7 @@ function ReviewBody({ session, data }: { session: ImportSession; data: ReviewDat
       // "Shared text", whichever bank sent it, so nothing is remembered for it.
       const template: ImportTemplate | null =
         session.sourceName === 'Shared text' ? null : { sourceName: session.sourceName, mapping: mapping ? { ...mapping } : {}, lastUsed: now, ...link };
-      await saveImport([...txns, ...paired], paid, { id: importId, sourceName: session.sourceName, fileKind: session.fileKind, importedAt: now, rowCount: txns.length, ...link }, template, { ...matchWrites(rows, data.plan, { importId, matchId: (index) => `match-${idFor(index)}`, recordId: idFor }), ...(owing ? { debts: [owing] } : {}) });
+      await saveImport([...txns, ...paired], paid, { id: importId, sourceName: session.sourceName, fileKind: session.fileKind, importedAt: now, rowCount: txns.length, ...link }, template, withTodaysBalance(data.plan, { ...matchWrites(rows, data.plan, { importId, matchId: (index) => `match-${idFor(index)}`, recordId: idFor }), ...(owing ? { debts: [owing] } : {}) }, today()));
       // A free user's one free import is now used (Pro users are not affected).
       if (!isProNow) await spendFreeImport();
       const dates = [...txns, ...paid, ...matchedRows].map((t) => t.date).sort();

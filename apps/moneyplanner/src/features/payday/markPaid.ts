@@ -1,6 +1,7 @@
 // "Mark paid" without a form: writes the change and returns a function that reverses it.
 import type { Repository } from '@/data/repository';
 import type { MarkPaid } from '@/features/dashboard/upcoming';
+import { skipIdOf } from '@/features/debts/cardDue';
 import { placeOfOccurrence, type Placed } from '@/engine/accounts';
 import { compareDates, monthKey } from '@/lib/dates';
 import { newId } from '@/lib/id';
@@ -40,7 +41,7 @@ export async function markPaid(repo: Repository, input: PlanInput, what: MarkPai
       // A regular payment stands for its own month's. Paid in another month, it is an extra one and the due one is skipped.
       const otherMonth = monthKey(todayStr) !== monthKey(what.originalDate);
       const changed = input.debtOverrides.find((o) => o.debtId === what.debtId && o.originalDate === what.originalDate);
-      const skip = { newDate: null, newAmount: null, ...changed, id: changed?.id ?? makeId(), debtId: what.debtId, originalDate: what.originalDate, skip: true };
+      const skip = { newDate: null, newAmount: null, ...changed, id: changed?.id ?? skipIdOf(id), debtId: what.debtId, originalDate: what.originalDate, skip: true };
       await repo.upsertDebtPayment({ id, debtId: what.debtId, date: todayStr, amount: what.amount, kind: otherMonth ? 'extra' : 'regular', note: '', ...from });
       if (otherMonth) await repo.upsertDebtOverride(skip);
       if (isNew(what.date)) await addToTodaysBalance(repo, from, todayStr, -what.amount);

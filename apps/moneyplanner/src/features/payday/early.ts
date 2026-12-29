@@ -1,8 +1,9 @@
 // Money that comes or goes before its due date: it is dated the day it happened, so today's balance moves at once.
-import type { Repository } from '@/data/repository';
+import type { Repository, WriteSet } from '@/data/repository';
 import { accountBalances } from '@/engine/balances';
 import { accountOf, cardOf, placeOfOccurrence, startOf } from '@/engine/accounts';
 import { applyOverridePatch, type OverrideAction } from '@/features/items/overrides';
+import { settleCardPayment, skipIdOf } from '@/features/debts/cardDue';
 import { compareDates } from '@/lib/dates';
 import { MAIN_ACCOUNT_ID, type Cheque, type DebtPayment, type Fils, type ISODate, type OccurrenceOverride, type PlanInput, type RecurringItem, type Transaction } from '@/types';
 
@@ -36,6 +37,39 @@ export async function addToTodaysBalance(repo: Repository, place: Place, date: I
   // The balance chart starts from this day's snapshot when there is one.
   const snapshot = (await repo.listBalanceSnapshots()).find((x) => x.date === s.startingBalanceDate);
   if (snapshot) await repo.upsertBalanceSnapshot({ ...snapshot, balance: snapshot.balance + net });
+}
+
+export interface BalanceMove extends Place {
+  net: Fils;
+}
+
+/** `addToTodaysBalance` for several moves, as changes to save together with the records that cause them. */
+export function todaysBalanceWrites(input: PlanInput, moves: BalanceMove[], date: ISODate): WriteSet {
+  const debts = new Map(input.debts.map((d) => [d.id, d]));
+  const accounts = new Map((input.accounts ?? []).map((a) => [a.id, a]));
+  const changed = { debts: new Set<string>(), accounts: new Set<string>() };
+  let main = 0;
+  for (const m of moves) {
+    const card = m.cardId ? debts.get(m.cardId) : undefined;
+    if (card?.type === 'card' && !card.archived) {
+      if (compareDates(date, card.balanceDate) > 0) continue;
+      debts.set(card.id, { ...card, balance: card.balance - m.net });
+      changed.debts.add(card.id);
+      continue;
+    }
+    const account = m.accountId && m.accountId !== MAIN_ACCOUNT_ID ? accounts.get(m.accountId) : undefined;
+    if (account) {
+      if (compareDates(date, account.startingBalanceDate) > 0) continue;
+      accounts.set(account.id, { ...account, startingBalance: account.startingBalance + m.net });
+      changed.accounts.add(account.id);
+    } else if (compareDates(date, input.settings.startingBalanceDate) <= 0) main += m.net;
+  }
+  const snapshot = (input.balanceSnapshots ?? []).find((x) => x.date === input.settings.startingBalanceDate);
+  return {
+    ...(changed.debts.size ? { debts: [...changed.debts].map((id) => debts.get(id)!) } : {}),
+    ...(changed.accounts.size ? { accounts: [...changed.accounts].map((id) => accounts.get(id)!) } : {}),
+    ...(main !== 0 ? { settings: { startingBalance: input.settings.startingBalance + main }, ...(snapshot ? { balanceSnapshots: [{ ...snapshot, balance: snapshot.balance + main }] } : {}) } : {}),
+  };
 }
 
 export const signed = (x: { kind: 'income' | 'cost'; amount: Fils }): Fils => (x.kind === 'income' ? x.amount : -x.amount);
@@ -87,8 +121,11 @@ export async function clearCheque(repo: Repository, cheque: Cheque, today: ISODa
   };
 }
 
-/** The part of an item dated today that a balance typed today does not hold yet: what the user records now is new. */
-const newToday = (t: Transaction | null, today: ISODate): Fils => (t && t.date === today && !t.planned && !t.transferId ? signed(t) : 0);
+/**
+ * The part of an item dated today that a balance typed today does not hold yet: what the user records now is new.
+ * A statement row is not: it had happened when the balance was typed, so importing it never moved the balance.
+ */
+const newToday = (t: Transaction | null, today: ISODate): Fils => (t && t.date === today && !t.planned && !t.transferId && t.source !== 'import' ? signed(t) : 0);
 
 /** Saves (`next`) or deletes (`next` null) a one-time item, so that one dated today moves a balance typed today as well. */
 export async function saveOneTime(repo: Repository, next: Transaction | null, before: Transaction | null, today: ISODate): Promise<void> {
@@ -120,8 +157,14 @@ async function saveTransferSide(repo: Repository, next: Transaction | null, befo
 
 /** The same for a payment in a debt's log (it leaves the account it was paid from). `before`: the payment as it was, when it is changed. */
 export async function saveDebtPayment(repo: Repository, p: DebtPayment, action: 'add' | 'delete', today: ISODate, before?: DebtPayment): Promise<void> {
-  if (action === 'add') await repo.upsertDebtPayment(p);
-  else await repo.deleteDebtPayment(p.id);
+  // A bill it had paid in another month is due again, unless the payment still pays it.
+  const skipped = before || action === 'delete' ? (await repo.listDebtOverrides()).some((o) => o.id === skipIdOf(p.id)) : false;
+  if (skipped) await repo.deleteDebtOverride(skipIdOf(p.id));
+  if (action === 'add') {
+    const settled = settleCardPayment(await repo.exportAll(), skipped && p.kind === 'extra' ? { ...p, kind: 'regular' } : p);
+    await repo.upsertDebtPayment(settled.payment);
+    if (settled.skip) await repo.upsertDebtOverride(settled.skip);
+  } else await repo.deleteDebtPayment(p.id);
   if (before && before.date === today) await addToTodaysBalance(repo, { accountId: before.accountId }, today, before.amount);
   if (p.date === today) await addToTodaysBalance(repo, { accountId: p.accountId }, today, action === 'add' ? -p.amount : p.amount);
 }

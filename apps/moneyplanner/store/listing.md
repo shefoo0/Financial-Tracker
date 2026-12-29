@@ -197,7 +197,7 @@ Category: All other app types (not a game). Answers: violence No, sexual content
 
 Checked in the code on 2026-11-23: a search for fetch, XMLHttpRequest, WebSocket and http(s) URLs in `src/` found no network calls in the app (the one `fetch` is in `files.web.ts`, the web build's reader for a file the user picked in the browser; it is not in the phone app). Libraries used: expo-sqlite, expo-secure-store, expo-notifications (local only), expo-local-authentication, expo-sharing, expo-document-picker, expo-image-picker (camera and photo picker), expo-print, expo-file-system, expo-text-extractor (on-device text recognition: Google ML Kit on Android, Apple Vision on iOS), expo-pdf-text-extract and react-native-pdf-thumbnail (PDF text and pages, on the device). The ML Kit text model comes with Google Play services on the phone; the app makes no request of its own, but ML Kit does (see below). Android's own app backup (allowBackup) is on, so the user's Google account can hold a copy of the app's data; the privacy policy says so.
 
-- **These answers are for the version with ads (AdMob, 2026-12-24). The first closed-test build, 1.0.0 (1), has no ads: for that one leave out the ad rows and answer Ads: No.** Google's list for AdMob: https://developers.google.com/admob/android/privacy/play-data-disclosure. Re-read it when filling in the form.
+- **These answers are for the version with ads (AdMob, 2026-12-24). Every uploaded build has the ads: answer Ads: Yes.** Google's list for AdMob: https://developers.google.com/admob/android/privacy/play-data-disclosure. Re-read it when filling in the form.
 - Google's ML Kit (reads photos on Android) sends Google technical usage data, and Google says the app must declare it (https://developers.google.com/ml-kit/android-data-disclosure). Re-read that page when filling in the form. 
 - Does your app collect or share any of the required user data types? **Yes, collected and shared** (the types below; money data is neither).
 - Is all of the user data collected by your app encrypted in transit? **Yes** (ML Kit uses HTTPS).
@@ -213,7 +213,7 @@ Checked in the code on 2026-11-23: a search for fetch, XMLHttpRequest, WebSocket
 
 - **Financial features declaration:** "Other" (the form has no budgeting option; checked 2026-12-24), described as: "Personal budgeting and bill tracking. Users type in their own income and bills. The app doesn't lend, hold or move money, connect to banks or give financial advice." None of the loan, banking, payment, trading, insurance or advice options.
 - **App access (Sign-in details):** Yes, restricted (it counts in-app purchases and biometrics). No username or password. Reviewers unlock Pro free with a code: Settings > Money Planner Pro > Have a code? (`src/lib/reviewCode.ts`, Android only; the code itself is only in Play Console, never in this public repository).
-- **Ads:** Yes, the app contains ads (free version, Google AdMob). The first closed-test build, 1.0.0 (1), has none: answer No until the build with ads is uploaded.
+- **Ads:** Yes, the app contains ads (free version, Google AdMob).
 - **Advertising ID:** Yes, used for advertising or marketing, analytics, and fraud prevention (the permission com.google.android.gms.permission.AD_ID comes with Google's ad library).
 - **Permissions:** POST_NOTIFICATIONS (reminders and alerts, asked in context after an explanation), RECEIVE_BOOT_COMPLETED (so scheduled reminders survive a restart), USE_BIOMETRIC and USE_FINGERPRINT (optional unlock), CAMERA (only when the user chooses to photograph a statement or receipt to import; asked at that moment), com.android.vending.BILLING (Pro subscriptions and the lifetime purchase through Google Play). No SMS, contacts, location or storage permissions. Photos and files are picked with the system picker.
 - **Government app / health / news declarations:** No.
@@ -242,5 +242,5 @@ New:
 - Search from Month, Add again, and Your week.
 - Paid asks which bank, cash account or card it came from.
 - Spending by category and Month show cheques and debt payments.
-Fixed: card payments counted twice, older purchases on card statements, refunds and transfers.
+Fixed: late or early card payments, bank messages counted twice, refunds and transfers.
 Tell us what is slow or confusing.

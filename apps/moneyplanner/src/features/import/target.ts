@@ -90,7 +90,7 @@ export function applyTarget(rows: ReviewRow[], target: ImportTarget, debts: Debt
         cardPayment: true,
         cardId: paid,
         duplicateOf: savedDup ?? (logged ? `payment:${logged.id}` : undefined),
-        selected: !!paid && !savedDup && !logged,
+        selected: !!paid && (r.ticked ?? (!savedDup && !logged)),
       };
     }
     return {
@@ -98,7 +98,7 @@ export function applyTarget(rows: ReviewRow[], target: ImportTarget, debts: Debt
       cardPayment: false,
       accountId: target.kind === 'account' ? target.id : null,
       cardId: card,
-      selected: !savedDup,
+      selected: r.ticked ?? !savedDup,
     };
   });
 }

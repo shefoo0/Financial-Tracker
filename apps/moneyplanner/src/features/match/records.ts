@@ -3,6 +3,7 @@
 // account. Every link can be seen and changed later. Pure functions: what to save comes back as one WriteSet.
 import type { WriteSet } from '@/data/repository';
 import { allDebtPayments, chequeDay, occurrencesInRange } from '@/engine';
+import { skipIdOf } from '@/features/debts/cardDue';
 import { addDays, compareDates, diffDays, monthKey } from '@/lib/dates';
 import { descriptionSimilarity } from '@/import/parse';
 import { MAIN_ACCOUNT_ID, type DebtPayment, type Fils, type ISODate, type Kind, type MatchRef, type PlanInput, type StatementMatch, type Transaction } from '@/types';
@@ -122,7 +123,7 @@ export function linkRow(input: PlanInput, row: BankRow, ref: RecordRef, ids: { m
       const payment: DebtPayment = { id, debtId: debt.id, date: row.date, amount: row.amount, kind: otherMonth ? 'extra' : 'regular', note: '', ...paidFrom(null) };
       if (!otherMonth) return { debtPayments: [payment], matches: [link({ kind: 'payment', id }, { remove: { debtPayments: [id] } })] };
       const changed = input.debtOverrides.find((o) => o.debtId === debt.id && o.originalDate === ref.date);
-      const skip = { newDate: null, newAmount: null, ...changed, id: changed?.id ?? ids.makeId(), debtId: debt.id, originalDate: ref.date, skip: true };
+      const skip = { newDate: null, newAmount: null, ...changed, id: changed?.id ?? skipIdOf(id), debtId: debt.id, originalDate: ref.date, skip: true };
       const undo: WriteSet = { remove: { debtPayments: [id], ...(changed ? {} : { debtOverrides: [skip.id] }) }, ...(changed ? { debtOverrides: [changed] } : {}) };
       return { debtPayments: [payment], debtOverrides: [skip], matches: [link({ kind: 'payment', id }, undo)] };
     }
@@ -166,7 +167,9 @@ export function joinWrites(sets: (WriteSet | null | undefined)[]): WriteSet {
  * changed since (its name, category or note) stays.
  */
 export function unlink(input: PlanInput, m: StatementMatch): WriteSet {
-  const undo = JSON.parse(m.undo) as WriteSet;
+  let undo = JSON.parse(m.undo) as WriteSet;
+  // The card's statement and the bank's can both be linked to one payment: it goes with the last of them.
+  if (m.ref.kind === 'payment' && undo.remove?.debtPayments?.includes(m.ref.id) && matchesOf(input, m.ref).some((x) => x.id !== m.id)) undo = {};
   const back = <T extends { id: string }>(was: T[] | undefined, now: T[], keys: string[]) =>
     was?.flatMap((old) => {
       const current = now.find((x) => x.id === old.id);

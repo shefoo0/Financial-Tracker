@@ -7,8 +7,7 @@ import { Spacing } from '@/constants/theme';
 import { useRepoMutation, usePlanInput } from '@/data/DataProvider';
 import type { WriteSet } from '@/data/repository';
 import { cashAccounts } from '@/engine/accounts';
-import { todaysMoves } from '@/features/import/link';
-import { addToTodaysBalance } from '@/features/payday/early';
+import { withTodaysBalance } from '@/features/import/link';
 import { formatDate, today } from '@/lib/dates';
 import { newId } from '@/lib/id';
 import { formatMoney } from '@/lib/money';
@@ -28,10 +27,7 @@ export function MatchedLine({ to, onChanged }: { to: MatchRef; onChanged?: () =>
   // As saved, not with what waits for an answer moved to tomorrow.
   const { raw } = usePlanInput();
   const [open, setOpen] = useState<StatementMatch | null>(null);
-  const save = useRepoMutation(async (r, writes: WriteSet, plan: PlanInput) => {
-    await r.applyWrites(writes);
-    for (const m of todaysMoves(plan, writes, today())) await addToTodaysBalance(r, m, today(), m.net);
-  });
+  const save = useRepoMutation((r, writes: WriteSet, plan: PlanInput) => r.applyWrites(withTodaysBalance(plan, writes, today())));
   if (!raw) return null;
   const list = matchesOf(raw, to);
   if (list.length === 0) return null;
@@ -77,7 +73,7 @@ export function MatchedLine({ to, onChanged }: { to: MatchRef; onChanged?: () =>
 export function MatchImported({ item, onChanged }: { item: Transaction; onChanged: () => void }) {
   const { raw } = usePlanInput();
   const [open, setOpen] = useState(false);
-  const save = useRepoMutation((r, writes: WriteSet) => r.applyWrites(writes));
+  const save = useRepoMutation((r, writes: WriteSet, plan: PlanInput) => r.applyWrites(withTodaysBalance(plan, writes, today())));
   if (!raw || item.source !== 'import' || item.transferId) return null;
   return (
     <>
@@ -93,7 +89,7 @@ export function MatchImported({ item, onChanged }: { item: Transaction; onChange
         onSave={(record) => {
           setOpen(false);
           const writes = record && matchImported(raw, item, record.ref, newId);
-          if (writes) save(writes).then(onChanged, () => Alert.alert("Couldn't save", 'The match was not saved. Please try again.'));
+          if (writes) save(writes, raw).then(onChanged, () => Alert.alert("Couldn't save", 'The match was not saved. Please try again.'));
         }}
       />
     </>

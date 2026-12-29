@@ -45,7 +45,7 @@ function AheadBody({ input }: { input: PlanInput }) {
         {caption}
       </T>
       <HeroAmount fils={balance} currency={currency} size={52} accessibilityLabel={`${caption}: ${formatMoney(balance, currency)}`} testID="ahead-balance" />
-      <T numberOfLines={1} style={{ color: c.fieldInk, fontSize: 15, minHeight: 24 }} testID="ahead-note">
+      <T numberOfLines={2} style={{ color: c.fieldInk, fontSize: 15, minHeight: 24 }} testID="ahead-note">
         {day ? dayNote(day) : nextPayday(ahead, currency)}
       </T>
       <View style={styles.line}>
