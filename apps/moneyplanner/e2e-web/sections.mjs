@@ -917,18 +917,24 @@ add('14 Accounts (milestone 3b)', async (d, step) => {
   });
   await step('Pro: "Paid" on Home asks which account, uses it and can be undone; a cheque remembers its account', async () => {
     if (!proBuild) return;
-    const row = async (name) => d.page.locator('[data-testid^="dashboard-upcoming-"]').filter({ visible: true }).evaluateAll((els, x) => els.findIndex((e) => e.innerText.includes(x)), name);
-    await d.tab('Home'); await d.see('Salary');
-    await d.tap(`#upcoming-paid-${await row('Salary')}`); await d.see('Received into which account?'); await d.settle(500); await d.shot('home-received-into');
-    await d.alertPick('No, add it'); // The balance was typed today: is it already in it?
-    await d.tapIn('paid-from-sheet', 'Savings'); await d.see(/Salary marked as received into Savings/); await d.settle(400); await d.shot('home-received-undo');
-    await d.tap('Undo');
     const iso = (n) => { const x = new Date(Date.now() + n * 864e5); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`; };
+    const row = async (name) => d.page.locator('[data-testid^="dashboard-upcoming-"]').filter({ visible: true }).evaluateAll((els, x) => els.findIndex((e) => e.innerText.includes(x)), name);
+    // In the full walkthrough earlier parts have used up the salary: this brings its own income and takes it away again.
+    await d.tab('Plan'); await d.tap('#plan-add-income'); await d.type('#recurring-name', 'Bonus'); await d.type('#recurring-amount', '700');
+    await d.type('#recurring-day', String(Number(iso(5).slice(8)))); await d.tap('#recurring-save-bottom'); await d.see('#plan-screen');
+    await d.tab('Home'); await d.see('Bonus');
+    await d.tap(`#upcoming-paid-${await row('Bonus')}`); await d.see('Received into which account?'); await d.settle(500); await d.shot('home-received-into');
+    await d.alertPick('No, add it'); // The balance was typed today: is it already in it?
+    await d.tapIn('paid-from-sheet', 'Savings'); await d.see(/Bonus marked as received into Savings/); await d.settle(400); await d.shot('home-received-undo');
+    await d.tap('Undo');
     await d.tab('Plan'); await d.tap('#plan-open-cheques'); await d.tap('#cheques-add'); await d.see('#cheque-screen');
     await d.type('#cheque-payee', 'Dentist'); await d.type('#cheque-amount', '100'); await d.type('#cheque-date', iso(3));
     await d.tap('#cheque-from'); await d.tapIn('cheque-from-options', 'Savings'); await d.settle(400); await d.shot('cheque-from'); await d.tap('#cheque-save-bottom');
     await d.see('Dentist'); await d.tab('Home'); await d.see('Cheque to Dentist'); await d.alertPick('No, take it off');
-    await d.tap(`#upcoming-paid-${await row('Dentist')}`); await d.see(/Cheque to Dentist marked as cleared from Savings/); await d.tap('Undo'); await d.clearAlerts();
+    await d.tap(`#upcoming-paid-${await row('Dentist')}`); await d.see(/Cheque to Dentist marked as cleared from Savings/); await d.tap('Undo');
+    await d.alertPick('Delete');
+    await d.see('Cheque to Dentist'); await d.tap(`#dashboard-upcoming-${await row('Dentist')}`); await d.tap('#cheque-delete'); await d.see('#dashboard-screen'); await d.notSee('Cheque to Dentist');
+    await d.tap(`#dashboard-upcoming-${await row('Bonus')}`); await d.tap('#recurring-delete'); await d.see('#dashboard-screen'); await d.notSee('Bonus'); await d.clearAlerts();
   });
   await step('Pro: pay a card from Savings: the amount due is filled in and nothing is owed after; then change the account', async () => {
     if (!proBuild) return;
