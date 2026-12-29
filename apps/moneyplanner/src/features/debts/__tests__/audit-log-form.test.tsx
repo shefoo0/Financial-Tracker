@@ -92,3 +92,16 @@ it('changing the answer twice keeps an amount the user had set for a due payment
   await saveDebtPayment(repo, (await repo.listDebtPayments())[0], 'delete', '2027-03-05');
   expect(await repo.listDebtOverrides()).toMatchObject([{ originalDate: '2027-02-28', newAmount: 60_000, skip: false }]);
 });
+
+// January's payment (5 Jan) counts as paid, February's was made on 22 January and March's is made on 19 February.
+it('a loan paid two weeks early, the second month in a row, is not counted again on its day', async () => {
+  const debt = loan({ id: 'd', ...monthly, balanceDate: '2027-01-01', paymentDay: 5 });
+  const early = dpay({ id: 'p', debtId: 'd', date: '2027-01-22', amount: 50_000, kind: 'extra' });
+  const { repo, at } = await open('2027-02-19', debt, [early], [{ id: 'skip-p', debtId: 'd', originalDate: '2027-02-05', newDate: null, newAmount: null, skip: true }]);
+  await fireEvent.press(await screen.findByTestId('debt-log-payment'));
+  await fireEvent.changeText(screen.getByTestId('debt-payment-amount'), '500');
+  await fireEvent.press(screen.getByTestId('debt-payment-save'));
+  await waitFor(async () => expect(await repo.listDebtPayments()).toHaveLength(2));
+  // The balance is from 10 January, after January's payment.
+  expect(await at('2027-03-06')).toEqual({ main: 900_000, next: '2027-04-05' });
+});

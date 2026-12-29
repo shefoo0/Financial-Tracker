@@ -43,7 +43,10 @@ export function dueChoice(input: PlanInput, payment: DebtPayment): { ask: DebtSc
   const next = dues.length === 2 && addMonthKey(monthKey(dues[0].originalDate), 1) === monthKey(dues[1].originalDate);
   if (next) return { ask: dues, due: null };
   // The one before is paid, and this comes early, in the month before it is due: its own month's rule would miss it.
-  const only = dues.length === 1 && input.debts.find((d) => d.id === payment.debtId)?.type !== 'card' ? dues[0].originalDate : null;
+  // An older one that was never logged can still be in the list; then only a whole payment is taken for the next.
+  const last = dues[dues.length - 1];
+  const loan = input.debts.find((d) => d.id === payment.debtId)?.type !== 'card';
+  const only = loan && last && (dues.length === 1 || payment.amount >= last.amount) ? last.originalDate : null;
   return { ask: [], due: only && Math.abs(diffDays(payment.date, only)) <= EARLY_DAYS && pays(input, payment) !== only ? only : null };
 }
 

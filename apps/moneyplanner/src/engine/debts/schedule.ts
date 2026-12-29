@@ -263,7 +263,7 @@ function cardSim(card: CreditCard, input: PlanInput, to: ISODate): Sim {
   const interest: { date: ISODate; amount: Fils }[] = [];
   /**
    * Whether payments after the due day were for that bill (and marks them). Up to the next statement they are. After it
-   * they can be for the next bill too: then the amount says which.
+   * they can be for the next bill too: then an exact amount says which, else the nearest due day.
    */
   const paidLate = (month: string, due: ISODate, bill: Fils, owed: Fils): boolean => {
     const nextDue = dayIn(addMonthKey(month, 1), card.dueDay);
@@ -278,9 +278,10 @@ function cardSim(card: CreditCard, input: PlanInput, to: ISODate): Sim {
         const more = sum(purchases.slice(billed).filter((x) => compareDates(x.date, nextCloses) <= 0)) + sum(instalments.filter((x) => monthKey(x.date) === monthKey(nextDue)));
         const next = o?.skip ? 0 : (o?.newAmount ?? cardPaymentFor(card, owed - bill + more));
         const [here, there] = [Math.abs(p.amount - rest), Math.abs(p.amount - next)];
-        // Exactly one of them wins. Bills that come to about the same every month: the nearest due day.
-        const alike = (here === 0) === (there === 0) && Math.abs(rest - next) <= rest / 20;
-        if (next > 0 && (alike ? diffDays(due, p.date) >= diffDays(p.date, nextDue) : here >= there)) continue;
+        // An amount that is exactly one of them says so; any other is for the nearest due day.
+        const nearNext = diffDays(due, p.date) >= diffDays(p.date, nextDue);
+        const forNext = next > 0 ? ((here === 0) !== (there === 0) ? there === 0 : nearNext) : !!o?.skip && nearNext;
+        if (forNext) continue;
       }
       used.add(p.id);
       rest -= p.amount;

@@ -14,3 +14,4 @@
 - Guessing which bill a payment is for: test habits (always early, always late, twice a month) with the SAME amount every month, and with one earlier bill never logged; equal amounts are where the guess fails. Compare each habit with the previous commit.
 - A question the form asks only sometimes: test the days it is NOT asked too, and the month after it was answered (early loan payments were counted twice there).
 - Property test for edits: add, edit a few times, then compare with logging the last version straight away; delete must give the starting state back.
+- Card payments: also test PART payments of varying bills (AED 500 of 690) with the bill before not logged; whole payments alone hid a wrong guess. Compare every habit with the last version users have, not only with the commit before.
