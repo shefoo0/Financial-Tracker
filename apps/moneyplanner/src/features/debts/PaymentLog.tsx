@@ -6,6 +6,7 @@ import { Button, Card, DateField, MoneyField, SectionHeader, Segmented, SelectFi
 import { Spacing } from '@/constants/theme';
 import { useRepoMutation } from '@/data/DataProvider';
 import { defaultWhere, placeOf, whereOf, whereOptions, type Where } from '@/features/accounts/where';
+import { MatchedLine } from '@/features/match/MatchedLine';
 import { saveDebtPayment } from '@/features/payday/early';
 import { useTheme } from '@/hooks/use-theme';
 import { formatDate, today } from '@/lib/dates';
@@ -110,7 +111,8 @@ export function PaymentLog({ debt, payments, input, due = null }: { debt: Debt; 
           </T>
         ) : (
           list.map((p, i) => (
-            <View key={p.id} style={[styles.row, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.border }]} testID={`debt-log-item-${i}`}>
+            <View key={p.id} style={i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.border }}>
+            <View style={styles.row} testID={`debt-log-item-${i}`}>
               <Pressable
                 onPress={() => start(p)}
                 accessibilityRole="button"
@@ -128,6 +130,9 @@ export function PaymentLog({ debt, payments, input, due = null }: { debt: Debt; 
                   Delete
                 </T>
               </Pressable>
+            </View>
+            {/* A card shows its matches on the statement each payment paid. */}
+            {isCard ? null : <MatchedLine to={{ kind: 'payment', id: p.id }} />}
             </View>
           ))
         )}

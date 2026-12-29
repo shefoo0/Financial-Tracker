@@ -1,7 +1,7 @@
 import * as SQLite from 'expo-sqlite';
 
 import { defaultSettings, DEFAULT_CATEGORIES, DEFAULT_GROUPS } from '@/data/defaults';
-import { BACKUP_FORMAT, BACKUP_VERSION, type BackupData, type Repository } from '@/data/repository';
+import { BACKUP_FORMAT, BACKUP_VERSION, type BackupData, type Repository, type WriteSet } from '@/data/repository';
 import { keepDeviceLocal, settingsFromStored } from '@/data/settingsSchema';
 import type {
   Account,
@@ -22,6 +22,7 @@ import type {
   OccurrenceOverride,
   RecurringItem,
   Settings,
+  StatementMatch,
   Transaction,
 } from '@/types';
 import { DB_NAME, migrate } from './schema';
@@ -86,6 +87,22 @@ const writeGoalMove = (w: Writer, m: GoalMove) =>
      ON CONFLICT(id) DO UPDATE SET goal_id = excluded.goal_id, date = excluded.date, amount = excluded.amount, note = excluded.note`,
     [m.id, m.goalId, m.date, m.amount, m.note],
   );
+const writeMatch = (w: Writer, m: StatementMatch) =>
+  w.runAsync(
+    `INSERT INTO statement_matches (id, import_id, date, description, amount, kind, account_id, card_id, ref_kind, ref_id, ref_date, undo)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+     ON CONFLICT(id) DO UPDATE SET import_id = excluded.import_id, date = excluded.date, description = excluded.description,
+       amount = excluded.amount, kind = excluded.kind, account_id = excluded.account_id, card_id = excluded.card_id,
+       ref_kind = excluded.ref_kind, ref_id = excluded.ref_id, ref_date = excluded.ref_date, undo = excluded.undo`,
+    [m.id, m.importId, m.date, m.description, m.amount, m.kind, m.accountId ?? null, m.cardId ?? null, m.ref.kind, m.ref.id, m.ref.date ?? null, m.undo],
+  );
+const toMatch = (r: Row): StatementMatch => ({
+  id: r.id, importId: r.import_id, date: r.date, description: r.description, amount: r.amount, kind: r.kind,
+  ...(r.account_id ? { accountId: r.account_id } : {}),
+  ...(r.card_id ? { cardId: r.card_id } : {}),
+  ref: { kind: r.ref_kind, id: r.ref_id, ...(r.ref_date ? { date: r.ref_date } : {}) },
+  undo: r.undo,
+});
 async function writeNote(w: Writer, n: PeriodNote) {
   if (n.text.trim() === '') {
     await w.runAsync('DELETE FROM period_notes WHERE period_start = ?', [n.periodStart]);
@@ -343,6 +360,25 @@ const writeCheque = (w: Writer, c: Cheque) =>
     [c.id, c.payee, c.amount, c.date, c.purpose, c.status, c.seriesId, c.note, c.movesOn ?? null, c.accountId ?? null],
   );
 
+/** Removes first: a record can take the place of one that goes. */
+async function writeAll(w: Writer, s: WriteSet) {
+  const gone: [string, string[] | undefined][] = [
+    ['statement_matches', s.remove?.matches],
+    ['transactions', s.remove?.transactions],
+    ['debt_payments', s.remove?.debtPayments],
+    ['occurrence_overrides', s.remove?.overrides],
+    ['debt_overrides', s.remove?.debtOverrides],
+  ];
+  for (const [table, ids] of gone) for (const id of ids ?? []) await w.runAsync(`DELETE FROM ${table} WHERE id = ?`, [id]);
+  for (const d of s.debts ?? []) await writeDebt(w, d);
+  for (const t of s.transactions ?? []) await writeTransaction(w, t);
+  for (const p of s.debtPayments ?? []) await writeDebtPayment(w, p);
+  for (const c of s.cheques ?? []) await writeCheque(w, c);
+  for (const o of s.overrides ?? []) await writeOverride(w, o);
+  for (const o of s.debtOverrides ?? []) await writeDebtOverride(w, o);
+  for (const m of s.matches ?? []) await writeMatch(w, m);
+}
+
 async function writeSettings(w: Writer, s: Partial<Settings>) {
   for (const [key, value] of Object.entries(s)) {
     if (value === undefined) continue;
@@ -363,7 +399,7 @@ const writeAccount = (w: Writer, a: Account) =>
   );
 
 async function clearAll(w: Writer) {
-  for (const table of ['settings', 'categories', 'recurring_items', 'occurrence_overrides', 'transactions', 'debts', 'debt_payments', 'debt_overrides', 'cheques', 'imports', 'import_templates', 'category_rules', 'balance_snapshots', 'accounts', 'category_groups', 'budgets', 'goals', 'goal_moves', 'period_notes']) {
+  for (const table of ['settings', 'categories', 'recurring_items', 'occurrence_overrides', 'transactions', 'debts', 'debt_payments', 'debt_overrides', 'cheques', 'imports', 'import_templates', 'category_rules', 'balance_snapshots', 'accounts', 'category_groups', 'budgets', 'goals', 'goal_moves', 'period_notes', 'statement_matches']) {
     await w.runAsync(`DELETE FROM ${table}`);
   }
 }
@@ -642,15 +678,22 @@ export function createSqliteRepository(dbName: string = DB_NAME): Repository {
       await write((db) => db.runAsync('DELETE FROM cheques WHERE id = ?', [id]));
     },
 
-    async saveImportBatch({ transactions, debtPayments = [], importRecord, template }) {
+    async saveImportBatch({ transactions, debtPayments = [], importRecord, template, writes }) {
       await write((db) =>
         transaction(db, async (txn) => {
           for (const t of transactions) await writeTransaction(txn, t);
           for (const p of debtPayments) await writeDebtPayment(txn, p);
           await writeImport(txn, importRecord);
           if (template) await writeTemplate(txn, template);
+          if (writes) await writeAll(txn, writes);
         }),
       );
+    },
+    async applyWrites(writes) {
+      await write((db) => transaction(db, (txn) => writeAll(txn, writes)));
+    },
+    async listMatches() {
+      return (await (await getDb()).getAllAsync<Row>('SELECT * FROM statement_matches ORDER BY date, id')).map(toMatch);
     },
     async listImports() {
       return (await (await getDb()).getAllAsync<Row>('SELECT * FROM imports ORDER BY imported_at, id')).map(toImport);
@@ -762,6 +805,7 @@ export function createSqliteRepository(dbName: string = DB_NAME): Repository {
         categoryGroups: (await db.getAllAsync<Row>('SELECT * FROM category_groups ORDER BY sort, id')).map(toGroup),
         budgets: (await db.getAllAsync<Row>('SELECT * FROM budgets ORDER BY category_id, period_start')).map(toBudget),
         goals: (await db.getAllAsync<Row>('SELECT * FROM goals ORDER BY sort, id')).map(toGoal),
+        matches: (await db.getAllAsync<Row>('SELECT * FROM statement_matches ORDER BY date, id')).map(toMatch),
         goalMoves: (await db.getAllAsync<Row>('SELECT * FROM goal_moves ORDER BY date, id')).map(toGoalMove),
         periodNotes: (await db.getAllAsync<Row>('SELECT * FROM period_notes ORDER BY period_start')).map(toNote),
       })),
@@ -793,6 +837,7 @@ export function createSqliteRepository(dbName: string = DB_NAME): Repository {
           for (const b of data.budgets ?? []) await writeBudget(txn, b);
           for (const g of data.goals ?? []) await writeGoal(txn, g);
           for (const m of data.goalMoves ?? []) await writeGoalMove(txn, m);
+          for (const m of data.matches ?? []) await writeMatch(txn, m);
           for (const n of data.periodNotes ?? []) await writeNote(txn, n);
         }),
       );

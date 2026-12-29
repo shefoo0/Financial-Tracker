@@ -1,4 +1,5 @@
 // Shapes shared by all statement parsers. Pure TypeScript: no React, no native modules.
+import type { FlowRef } from './dedupe';
 import type { Fils, ISODate } from '@/types';
 
 export interface ParsedRow {
@@ -52,7 +53,11 @@ export interface CsvMapping {
   dateOrder: DateOrder;
 }
 
-export type DedupedRow = ParsedRow & { duplicateOf?: string };
+export type DedupedRow = ParsedRow & {
+  duplicateOf?: string;
+  /** The planned payment it is (`duplicateOf` starts with "plan:"); `sure` = both its amount and its name agree. */
+  planned?: { ref: FlowRef; sure: boolean };
+};
 
 export interface ParseOptions {
   /** "Today" for inferring years and for SMS without a date. Defaults to the device date. */

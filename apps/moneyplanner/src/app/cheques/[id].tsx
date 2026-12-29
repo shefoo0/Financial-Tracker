@@ -21,6 +21,7 @@ import {
 } from '@/features/cheques/logic';
 import { useToday } from '@/features/dashboard/useToday';
 import { useDiscardGuard } from '@/features/items/useDiscardGuard';
+import { MatchedLine } from '@/features/match/MatchedLine';
 import { askCleared } from '@/features/payday/delayed';
 import { addToTodaysBalance, clearCheque } from '@/features/payday/early';
 import { newId } from '@/lib/id';
@@ -190,6 +191,7 @@ function ChequeEditor({ item, all, input, currency, today }: { item: Cheque | nu
             />
           </Card>
         )}
+        {item ? <MatchedLine to={{ kind: 'cheque', id: item.id }} onChanged={() => router.back()} /> : null}
         <Button label={item ? 'Save changes' : 'Add cheque'} onPress={onSave} disabled={saving} testID="cheque-save-bottom" />
         {item && <Button label="Delete" variant="destructive" onPress={onDelete} testID="cheque-delete" />}
       </Screen>

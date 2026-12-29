@@ -102,7 +102,7 @@ it('says so in the month, the import and the alerts, and asks once the morning a
   const day = '2026-12-24';
   const p = await plan(await setup(DUE), day);
   expect(buildMonthItems([], [], '2026-12-01', '2026-12-31', p).find((i) => i.key === 'c-q')?.badges).toContain('Delayed');
-  expect(plannedFlows(p, '2026-12-01', day).find((f) => f.name.startsWith('Cheque'))?.label).toMatch(/tick it on Home when it clears/);
+  expect(plannedFlows(p, '2026-12-01', day).find((f) => f.name.startsWith('Cheque'))).toMatchObject({ ref: { kind: 'cheque', id: 'q' } }); // its statement row clears it
   const poor = { ...p, settings: { ...p.settings, startingBalance: 100000 } };
   expect(buildAlerts(poor, day).find((a) => a.kind === 'cheque-uncovered')).toMatchObject({ title: 'Cheque to Landlord, not cleared yet', notifyOn: null });
   expect(buildBills(p, day).some((b) => b.refId === 'q')).toBe(false);

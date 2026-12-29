@@ -44,7 +44,7 @@ describe('review logic', () => {
   it('groups by day, newest first, and totals only the ticked rows', () => {
     const rows = buildReviewRows(ROWS, [saved({})], [], []);
     expect(groupByDate(rows).map((g) => [g.date, g.rows.length])).toEqual([['2026-11-22', 1], ['2026-11-21', 2], ['2026-11-20', 1], ['2026-11-19', 1]]);
-    expect(summarise(rows)).toEqual({ count: 4, spending: 8500, income: 1800000, cardPayments: 0, transfers: 0 });
+    expect(summarise(rows)).toEqual({ count: 4, spending: 8500, income: 1800000, cardPayments: 0, transfers: 0, matched: 0 });
   });
 });
 
@@ -53,15 +53,19 @@ describe('Review screen', () => {
     open();
     await renderWithRepo(<ReviewScreen />, { settings, transactions: [saved({})] });
     expect(await screen.findByTestId('review-row-0')).toBeTruthy();
-    expect(checked(4)).toBe(false);
+    // The saved item is this row: linked to it, not added, and "Not matched" adds it after all.
+    expect(screen.queryByTestId('review-row-4')).toBeNull();
+    expect(screen.getByText('Matched with your records (1)')).toBeTruthy();
+    expect(screen.getByTestId('review-matched-count')).toBeTruthy();
     for (const i of [0, 1, 2, 3]) expect(checked(i)).toBe(true);
-    expect(within(screen.getByTestId('review-row-4')).getByText('Duplicate?')).toBeTruthy();
     expect(within(screen.getByTestId('review-row-3')).getByText('Check this')).toBeTruthy();
     expect(screen.getByTestId('review-reason-3').props.children).toMatch(/does not say whether/);
     expect(summary()).toBe('Import 4 items · AED 85 spending · AED 18,000 income');
     // The category suggestion is on the row (built-in words), and the rows are tickable.
     expect(label('review-category-2')).toContain('Salary');
-    await fireEvent.press(screen.getByTestId('review-toggle-4'));
+    await fireEvent.press(screen.getByTestId('review-match-change-4'));
+    await fireEvent.press(await screen.findByTestId('match-none'));
+    await fireEvent.press(screen.getByTestId('match-save'));
     expect(checked(4)).toBe(true);
     expect(summary()).toBe('Import 5 items · AED 205 spending · AED 18,000 income');
     // Everything is ticked now, so "Untick all" clears it and "Select all" brings it back.

@@ -53,7 +53,7 @@ function extendLimit(limit: ISODate, ov: Map<ISODate, DebtOverride>): ISODate {
 }
 
 /** The date in a month for a day number 1-31, clamped to the month's end. */
-function dayIn(month: string, day: number): ISODate {
+export function dayIn(month: string, day: number): ISODate {
   const [y, m] = month.split('-').map(Number);
   const d = Math.floor(Number(day)) || 1;
   return toISODate(y, m, Math.min(Math.max(1, d), daysInMonth(y, m)));

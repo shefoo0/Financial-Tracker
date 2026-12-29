@@ -1,5 +1,6 @@
 // Pure logic of the review screen: rows with their suggested category, duplicates, fixes and the totals.
-import type { CategoryRule, ParsedRow } from '@/import/parse';
+import type { MatchRecord } from '@/features/match/records';
+import type { CategoryRule, DedupedRow, ParsedRow } from '@/import/parse';
 import { dedupe, matchPlan, merchantKey, suggestCategory, type PlannedFlow } from '@/import/parse';
 import { compareDates } from '@/lib/dates';
 import { MAIN_ACCOUNT_ID, type Category, type CreditCard, type Debt, type DebtPayment, type Fils, type ISODate, type Kind, type Transaction } from '@/types';
@@ -44,6 +45,14 @@ export interface ReviewRow {
   notCard?: boolean;
   /** The user undid a pairing: never paired again in this review. */
   unpaired?: boolean;
+  /** The planned payment `duplicateOf` stands for. */
+  planned?: DedupedRow['planned'];
+  /** The record this row is: saving links them instead of adding the row. `mine` = the user chose or confirmed it. */
+  match?: { record: MatchRecord; sure: boolean; mine?: boolean };
+  /** The user said it is none of their records. */
+  noMatch?: boolean;
+  /** An earlier import already linked this row to this record: left out. */
+  seen?: string;
 }
 
 /**
@@ -65,7 +74,7 @@ export function matchCard(debts: Debt[], sourceName: string, account?: string): 
 
 /** Points every card-payment row at a card. With a card they start ticked (logged on the card); without, unticked (left out). */
 export function assignCard(rows: ReviewRow[], cardId: string | null): ReviewRow[] {
-  return rows.map((r) => (r.cardPayment && !r.duplicateOf ? { ...r, cardId, selected: !!cardId } : r));
+  return rows.map((r) => (r.cardPayment && !r.duplicateOf && !r.match && !r.seen ? { ...r, cardId, selected: !!cardId } : r));
 }
 
 /** A card-payment row that will be saved as a payment on its card. */
@@ -114,6 +123,7 @@ export function buildReviewRows(rows: ParsedRow[], existing: Transaction[], rule
     categoryId: suggestFor(r.description, r.kind, rules, categories),
     selected: !r.duplicateOf && !isCardPayment(r.description, r.kind),
     duplicateOf: r.duplicateOf,
+    ...(r.planned ? { planned: r.planned } : {}),
     confidence: r.confidence,
     warnings: r.warnings,
     raw: r.raw,
@@ -139,7 +149,8 @@ export function setSelected(rows: ReviewRow[], index: number, selected: boolean)
 }
 
 export function setAllSelected(rows: ReviewRow[], selected: boolean): ReviewRow[] {
-  return rows.map((r) => ({ ...r, selected }));
+  // Linked rows are not added, so there is nothing to tick.
+  return rows.map((r) => (r.match || r.seen ? r : { ...r, selected }));
 }
 
 /** Switches a row between income and spending. The category is suggested again for the new direction. */
@@ -203,11 +214,14 @@ export interface ReviewSummary {
   cardPayments: Fils;
   /** Ticked transfers with another of the user's accounts (not income or spending). */
   transfers: Fils;
+  /** Rows linked to records the user already has. */
+  matched: number;
 }
 
 export function summarise(rows: ReviewRow[]): ReviewSummary {
-  const out: ReviewSummary = { count: 0, spending: 0, income: 0, cardPayments: 0, transfers: 0 };
+  const out: ReviewSummary = { count: 0, spending: 0, income: 0, cardPayments: 0, transfers: 0, matched: 0 };
   for (const r of rows) {
+    if (r.match) out.matched += 1;
     if (!r.selected) continue;
     out.count += 1;
     if (paysCard(r)) out.cardPayments += r.amount;

@@ -47,7 +47,7 @@
       },
       "predictiveBackGestureEnabled": false,
       "package": "com.shefoo.moneyplanner",
-      "versionCode": 4,
+      "versionCode": 5,
       "permissions": [
         "android.permission.POST_NOTIFICATIONS",
         "android.permission.RECEIVE_BOOT_COMPLETED",

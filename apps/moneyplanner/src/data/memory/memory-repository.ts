@@ -22,6 +22,7 @@ import type {
   OccurrenceOverride,
   RecurringItem,
   Settings,
+  StatementMatch,
   Transaction,
 } from '@/types';
 
@@ -88,6 +89,7 @@ export function createMemoryRepository(seed?: Partial<BackupData>): Repository {
   let budgets: Budget[] = [];
   let goals: Goal[] = [];
   let goalMoves: GoalMove[] = [];
+  let matches: StatementMatch[] = [];
   let periodNotes: PeriodNote[] = [];
   let initialised = false;
 
@@ -110,6 +112,7 @@ export function createMemoryRepository(seed?: Partial<BackupData>): Repository {
     budgets = [];
     goals = [];
     goalMoves = [];
+    matches = [];
     periodNotes = [];
   }
 
@@ -135,6 +138,7 @@ export function createMemoryRepository(seed?: Partial<BackupData>): Repository {
     if (d.budgets) budgets = clone(d.budgets);
     if (d.goals) goals = clone(d.goals).map(normGoal);
     if (d.goalMoves) goalMoves = clone(d.goalMoves);
+    if (d.matches) matches = clone(d.matches);
     if (d.periodNotes) periodNotes = clone(d.periodNotes).filter((n) => n.text.trim() !== '');
     if (d.categoryRules) categoryRules = clone(d.categoryRules).reduce<CategoryRuleRecord[]>((all, r) => putRule(all, r), []);
   }
@@ -272,7 +276,7 @@ export function createMemoryRepository(seed?: Partial<BackupData>): Repository {
       cheques = cheques.filter((c) => c.id !== id);
     },
 
-    async saveImportBatch({ transactions: list, debtPayments: paid = [], importRecord, template }) {
+    async saveImportBatch({ transactions: list, debtPayments: paid = [], importRecord, template, writes }) {
       for (const t of clone(list)) upsertById(transactions, t);
       for (const p of clone(paid)) upsertById(debtPayments, p);
       upsertById(imports, clone(importRecord));
@@ -280,6 +284,25 @@ export function createMemoryRepository(seed?: Partial<BackupData>): Repository {
         importTemplates = importTemplates.filter((x) => x.sourceName !== template.sourceName);
         importTemplates.push(clone(template));
       }
+      if (writes) await this.applyWrites(writes);
+    },
+    async applyWrites(s) {
+      const { remove } = s;
+      matches = matches.filter((x) => !remove?.matches?.includes(x.id));
+      transactions = transactions.filter((x) => !remove?.transactions?.includes(x.id));
+      debtPayments = debtPayments.filter((x) => !remove?.debtPayments?.includes(x.id));
+      overrides = overrides.filter((x) => !remove?.overrides?.includes(x.id));
+      debtOverrides = debtOverrides.filter((x) => !remove?.debtOverrides?.includes(x.id));
+      for (const d of s.debts ?? []) await this.upsertDebt(d);
+      await this.upsertTransactions(s.transactions ?? []);
+      for (const p of s.debtPayments ?? []) await this.upsertDebtPayment(p);
+      await this.upsertCheques(s.cheques ?? []);
+      for (const o of s.overrides ?? []) await this.upsertOverride(o);
+      for (const o of s.debtOverrides ?? []) await this.upsertDebtOverride(o);
+      for (const m of clone(s.matches ?? [])) upsertById(matches, m);
+    },
+    async listMatches() {
+      return clone(matches).sort(byDateThenId);
     },
     async listImports() {
       return clone([...imports].sort((a, b) => (a.importedAt === b.importedAt ? (a.id < b.id ? -1 : 1) : a.importedAt < b.importedAt ? -1 : 1)));
@@ -380,6 +403,7 @@ export function createMemoryRepository(seed?: Partial<BackupData>): Repository {
         budgets: clone(budgets).sort(byBudgetKey),
         goals: clone(goals).sort(bySortThenId),
         goalMoves: clone(goalMoves).sort(byDateThenId),
+        matches: clone(matches).sort(byDateThenId),
         periodNotes: clone(periodNotes).sort((a, b) => (a.periodStart < b.periodStart ? -1 : a.periodStart > b.periodStart ? 1 : 0)),
       };
     },

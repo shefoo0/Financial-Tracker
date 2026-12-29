@@ -853,6 +853,24 @@ add('13 Import (Pro preview build only)', async (d, step) => {
     await d.see('Duplicate?'); await d.seeText('#review-summary', /Import 0 items/);
     if ((await d.loc('#review-import').getAttribute('aria-disabled')) !== 'true') throw new Error('Import selected must be disabled when every row is a duplicate');
     await d.shot('import-duplicates');
+    await d.back(); await d.back();
+  });
+  await step('a statement row that is a cheque you added: the app asks, links it, and the match can be changed later', async () => {
+    if (!pro) return;
+    await d.tab('Plan'); await d.tap('#plan-open-cheques'); await d.tap('#cheques-add'); await d.see('#cheque-screen');
+    await d.type('#cheque-payee', 'School'); await d.type('#cheque-amount', '900'); await d.type('#cheque-date', iso(0)); await d.tap('#cheque-save-bottom'); await d.see('School'); await d.back();
+    const ROWS = `Date,Description,Debit,Credit,Balance\n${dd}/${mm}/${today.getFullYear()},CHQ 000451,900.00,,100.00\n${dd}/${mm}/${today.getFullYear()},CAREEM,45.00,,55.00\n${dd}/${mm}/${today.getFullYear()},BOOK SHOP,30.00,,25.00\n`;
+    // The review left with Back is still open: the app asks before it is replaced.
+    await openImport(); await d.alertPick('Replace'); await pickCsv('bank.csv', ROWS); await d.clearAlerts();
+    await d.see('Check this match (1)'); await d.see('Cheque to School?'); await d.seeText('#review-summary', /Import 1 item · AED 30 spending/); await d.shot('import-match-check');
+    await d.tap('#review-match-change-0'); await d.see('#match-sheet'); await d.see('#match-none'); await d.settle(500); await d.shot('import-match-sheet');
+    await d.tap('#match-save'); await d.see('Matched with your records (1)'); await d.settle(500); await d.shot('import-matched');
+    await finish();
+    await d.tab('Plan'); await d.tap('#plan-open-cheques'); await d.tap('School'); await d.see('#cheque-screen'); await d.seeText('#matched-line-0', /CHQ 000451/); await d.shot('cheque-matched');
+    await d.tap('#matched-change-0'); await d.tap('#match-none'); await d.settle(400); await d.tap('#match-save'); await d.see('#cheques-screen');
+    await d.tap('#cheque-open-0'); await d.see('#cheque-screen'); await d.notSee('#matched-line-0'); await d.alertPick('Delete'); await d.tap('#cheque-delete'); await d.see('#cheques-screen'); await d.notSee('School'); await d.clearAlerts(); await d.back();
+    // The row became an item of its own.
+    await d.tab('Month'); await d.tap('CHQ 000451'); await d.see('#match-imported'); await d.shot('imported-item-match'); await d.alertPick('Delete'); await d.tap('#transaction-delete'); await d.see('#month-screen'); await d.notSee('CHQ 000451'); await d.clearAlerts();
   });
 });
 
@@ -952,9 +970,21 @@ add('14 Accounts (milestone 3b)', async (d, step) => {
     const amount = await d.page.locator('[data-testid="debt-payment-amount"]').filter({ visible: true }).first().inputValue();
     if (amount !== '200.00') throw new Error(`amount filled in is "${amount}"`);
     await d.tap('#debt-payment-from'); await d.tapIn('debt-payment-from-options', 'Savings'); await d.settle(400); await d.shot('card-pay-from');
-    await d.tap('#debt-payment-save'); await d.seeText('#debt-log-item-0', /from Savings/); await d.seeText('#debt-summary', /Balance\s*AED 0\.00/); await d.shot('card-paid');
+    await d.tap('#debt-payment-save'); await d.seeText('#debt-log-item-0', /from Savings/); await d.seeText('#debt-summary', /Balance\s*AED 0\.00/); await d.seeText('#card-statement-state', /Paid and closed/); await d.shot('card-paid');
     await d.tap('#debt-log-edit-0'); await d.tap('#debt-payment-from'); await d.tapIn('debt-payment-from-options', 'ENBD current'); await d.tap('#debt-payment-save');
     await d.seeText('#debt-log-item-0', /from ENBD current/);
+    // A card statement brought in: its purchases are on the card's next statement, each one opens.
+    await d.back(); await d.back(); await d.tap('#plan-open-import'); await d.see('#import-screen');
+    const [y, m, dd] = iso(0).split('-');
+    const CARD = ['IKEA DUBAI FESTIVAL CITY,349.00', 'NOON.COM ORDER,120.50', 'SPINNEYS MARINA,88.25', 'TALABAT DUBAI,54.00', 'SHELL SERVICE STATION,95.00'].reduce((t, x) => `${t}${dd}/${m}/${y},${x},\n`, 'Date,Description,Debit,Credit\n');
+    await d.alertPick('Replace');
+    const [chooser] = await Promise.all([d.page.waitForEvent('filechooser', { timeout: 5000 }), d.tap('#import-choose-file')]);
+    await chooser.setFiles({ name: 'visa-card.csv', mimeType: 'text/csv', buffer: Buffer.from(CARD) });
+    await d.see('#review-screen'); await d.tap('#review-target'); await d.tapIn('review-target-sheet', 'Bank Visa'); await d.settle(500); await d.alertPick('Yes, add them'); await d.tap('#review-import'); await d.see('#import-done'); await d.tap('#review-open-card');
+    await d.see('#card-statement'); await d.seeText('#card-statement-next', /AED 706\.75/); await d.tap('#card-statement-later'); await d.see('IKEA DUBAI FESTIVAL CITY'); await d.see('See all 5'); await d.shot('card-statement-open');
+    await d.tap('#card-statement-item-0'); await d.see('#transaction-screen'); await d.back(); await d.see('#card-statement');
+    // Back never lands on the finished import's empty review.
+    await d.back(); await d.see('#import-screen'); await d.back(); await d.tap('#plan-open-debts'); await d.tap('Bank Visa'); await d.see('#card-statement');
     await d.alertPick('Delete'); await d.tap('#debt-delete'); await d.see('#debts-screen'); await d.clearAlerts(); await d.back();
   });
 });

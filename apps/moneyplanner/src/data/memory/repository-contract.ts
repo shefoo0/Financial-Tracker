@@ -532,6 +532,36 @@ export function runRepositoryContract(name: string, make: () => Promise<Reposito
         expect(await repo.listTransactions()).toHaveLength(1);
       });
 
+      it('saves the matches of an import with it, once; applyWrites changes and removes several kinds together', async () => {
+        const match = { id: 'm1', importId: 'i1', date: '2026-04-02', description: 'CHQ 000123', amount: 500000, kind: 'cost' as const, accountId: 'acc-2', ref: { kind: 'cheque' as const, id: 'c1' }, undo: '{}' };
+        const paid = { ...match, id: 'm2', date: '2026-04-01', accountId: undefined, cardId: 'card-1', ref: { kind: 'occurrence' as const, id: 'r1', date: '2026-02-28' } };
+        delete (paid as { accountId?: string }).accountId;
+        await repo.upsertCheques([chq()]);
+        const writes = { cheques: [chq({ status: 'cleared' })], overrides: [ovr()], matches: [match, paid] };
+        await repo.saveImportBatch({ transactions: [txn({ id: 'a' })], importRecord: imp(), writes });
+        await repo.saveImportBatch({ transactions: [txn({ id: 'a' })], importRecord: imp(), writes });
+        expect(await repo.listMatches()).toEqual([paid, match]);
+        expect((await repo.listCheques()).map((c) => c.status)).toEqual(['cleared']);
+        const backup = await repo.exportAll();
+        expect(backup.matches).toEqual([paid, match]);
+
+        await repo.applyWrites({
+          transactions: [txn({ id: 'b' })], cheques: [chq()], debtPayments: [dpay()], debtOverrides: [dovr()],
+          remove: { matches: ['m1'], transactions: ['a'], overrides: ['o1'] },
+        });
+        expect((await repo.listMatches()).map((m) => m.id)).toEqual(['m2']);
+        expect((await repo.listTransactions()).map((t) => t.id)).toEqual(['b']);
+        expect(await repo.listCheques()).toEqual([chq()]);
+        expect(await repo.listOverrides()).toEqual([]);
+        await repo.applyWrites({ remove: { debtPayments: ['p1'], debtOverrides: ['do1'] } });
+        expect([...(await repo.listDebtPayments()), ...(await repo.listDebtOverrides())]).toEqual([]);
+
+        await repo.deleteAll();
+        expect(await repo.listMatches()).toEqual([]);
+        await repo.importAll(backup);
+        expect(await repo.listMatches()).toEqual([paid, match]);
+      });
+
       it('saves nothing of an import batch when one row is invalid', async () => {
         const bad: any = txn({ id: 'z' });
         bad.amount = undefined; // NOT NULL in SQLite; the memory repository has no such rule

@@ -25,6 +25,7 @@ import type {
   ImportTemplate,
   OccurrenceOverride,
   RecurringItem,
+  StatementMatch,
   Transaction,
 } from '@/types';
 
@@ -69,6 +70,17 @@ const GOAL_KINDS = ['school', 'rent', 'car', 'travel', 'eid', 'emergency', 'cust
 const isGoal = (v: unknown): v is Goal =>
   isObj(v) && isId(v.id) && isStr(v.name) && (v.name as string).trim().length > 0 && GOAL_KINDS.includes(v.kind as string) &&
   isAmount(v.target) && nullOr(v.dueDate, isDate) && isLink(v.accountId) && isBool(v.archived) && isInt(v.sort) && isDate(v.createdAt);
+const REF_KINDS = ['transaction', 'payment', 'cheque', 'occurrence'];
+const isJson = (v: unknown) => {
+  try {
+    return isStr(v) && isObj(JSON.parse(v));
+  } catch {
+    return false;
+  }
+};
+const isMatch = (v: unknown): v is StatementMatch =>
+  isObj(v) && isId(v.id) && isId(v.importId) && isDate(v.date) && isStr(v.description) && isAmount(v.amount) && isKind(v.kind) && hasLinks(v) &&
+  isObj(v.ref) && REF_KINDS.includes(v.ref.kind as string) && isId(v.ref.id) && (v.ref.date === undefined || nullOr(v.ref.date, isDate)) && isJson(v.undo);
 const isGoalMove = (v: unknown): v is GoalMove =>
   isObj(v) && isId(v.id) && isId(v.goalId) && isDate(v.date) && isInt(v.amount) && Number.isSafeInteger(v.amount) && isStr(v.note);
 const isNote = (v: unknown): v is PeriodNote => isObj(v) && isDate(v.periodStart) && isStr(v.text);
@@ -287,6 +299,7 @@ export function parseBackup(text: string): BackupData {
   const goals = raw.goals ?? [];
   const goalMoves = raw.goalMoves ?? [];
   const periodNotes = raw.periodNotes ?? [];
+  const matches = raw.matches ?? [];
   if (
     !listOk(categoryGroups, isGroup) ||
     !hasUniqueIds(categoryGroups as CategoryGroup[]) ||
@@ -297,6 +310,8 @@ export function parseBackup(text: string): BackupData {
     !listOk(goalMoves, isGoalMove) ||
     !hasUniqueIds(goalMoves as GoalMove[]) ||
     (goalMoves as GoalMove[]).some((m) => !(goals as Goal[]).some((g) => g.id === m.goalId)) ||
+    !listOk(matches, isMatch) ||
+    !hasUniqueIds(matches as StatementMatch[]) ||
     !listOk(periodNotes, isNote) ||
     new Set((periodNotes as PeriodNote[]).map((n) => n.periodStart)).size !== (periodNotes as PeriodNote[]).length
   ) {
@@ -341,6 +356,7 @@ export function parseBackup(text: string): BackupData {
     budgets: budgets as Budget[],
     goals: goals as Goal[],
     goalMoves: goalMoves as GoalMove[],
+    matches: matches as StatementMatch[],
     periodNotes: (periodNotes as PeriodNote[]).filter((n) => n.text.trim() !== ''),
   };
 }

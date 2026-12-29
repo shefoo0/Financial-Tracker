@@ -196,6 +196,8 @@ describe('a bank statement on top of the plan', () => {
       ],
       plan,
     );
-    expect(rows.map((r) => r.duplicateOf)).toEqual(['plan:Salary', 'plan:Gym', undefined, expect.stringMatching(/^plan:Salary, due/), undefined]);
+    expect(rows.map((r) => r.duplicateOf)).toEqual(['plan:Salary', 'plan:Gym', undefined, 'plan:Salary', undefined]);
+    // The early salary is matched with the one due on the 25th, so it cannot count twice.
+    expect(rows[3].planned?.ref).toMatchObject({ kind: 'occurrence' });
   });
 });

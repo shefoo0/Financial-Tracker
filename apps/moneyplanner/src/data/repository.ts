@@ -21,6 +21,7 @@ import type {
   OccurrenceOverride,
   RecurringItem,
   Settings,
+  StatementMatch,
   Transaction,
 } from '@/types';
 
@@ -61,7 +62,22 @@ export interface BackupData {
   budgets?: Budget[];
   goals?: Goal[];
   goalMoves?: GoalMove[];
+  /** Statement rows linked to records. Optional: older backups restore with none. */
+  matches?: StatementMatch[];
   periodNotes?: PeriodNote[];
+}
+
+/** Changes to several kinds of records that belong together. */
+export interface WriteSet {
+  transactions?: Transaction[];
+  debtPayments?: DebtPayment[];
+  cheques?: Cheque[];
+  overrides?: OccurrenceOverride[];
+  debtOverrides?: DebtOverride[];
+  debts?: Debt[];
+  matches?: StatementMatch[];
+  /** Ids to delete. */
+  remove?: { transactions?: string[]; debtPayments?: string[]; overrides?: string[]; debtOverrides?: string[]; matches?: string[] };
 }
 
 export interface Repository {
@@ -122,7 +138,11 @@ export interface Repository {
 
   /** Saves an import's transactions, its record and (optionally) its column template in ONE transaction. Safe to repeat with the same ids. */
   /** Imported rows, card payments logged from the statement, the import record and the column template, all or nothing. */
-  saveImportBatch(batch: { transactions: Transaction[]; debtPayments?: DebtPayment[]; importRecord: ImportRecord; template?: ImportTemplate | null }): Promise<void>;
+  saveImportBatch(batch: { transactions: Transaction[]; debtPayments?: DebtPayment[]; importRecord: ImportRecord; template?: ImportTemplate | null; writes?: WriteSet }): Promise<void>;
+  /** Saves and removes everything in the set in ONE transaction. */
+  applyWrites(writes: WriteSet): Promise<void>;
+  /** Statement rows linked to records, oldest first. */
+  listMatches(): Promise<StatementMatch[]>;
   /** Finished imports, oldest first. */
   listImports(): Promise<ImportRecord[]>;
   addImport(record: ImportRecord): Promise<void>;

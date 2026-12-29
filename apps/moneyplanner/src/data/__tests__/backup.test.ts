@@ -373,6 +373,18 @@ describe('parseBackup budget (version 4)', () => {
     expect(parsed).toMatchObject({ version: BACKUP_VERSION, categoryGroups: DEFAULT_GROUPS, budgets: [], goals: [], goalMoves: [], periodNotes: [] });
   });
 
+  it('round-trips statement matches, restores older files with none, and rejects damaged ones', async () => {
+    const data = await withBudget();
+    const m = { id: 'm1', importId: 'i1', date: '2026-04-02', description: 'CHQ', amount: 5, kind: 'cost' as const, accountId: 'acc-2', ref: { kind: 'cheque' as const, id: 'c1' }, undo: '{}' };
+    expect(parseBackup(serializeBackup({ ...data, matches: [m] })).matches).toEqual([m]);
+    const { matches: _, ...older } = data;
+    expect(parseBackup(JSON.stringify(older)).matches).toEqual([]);
+    for (const bad of [{ undo: 'x' }, { undo: '1' }, { amount: 1.5 }, { ref: { kind: 'boat', id: 'c1' } }, { ref: null }, { date: '2026-02-30' }]) {
+      expect(() => parseBackup(JSON.stringify({ ...data, matches: [{ ...m, ...bad }] }))).toThrow('damaged');
+    }
+    expect(() => parseBackup(JSON.stringify({ ...data, matches: [m, m] }))).toThrow('damaged');
+  });
+
   it('drops blank notes', async () => {
     const data: any = await withBudget();
     data.periodNotes = [{ periodStart: '2026-11-25', text: ' ' }];

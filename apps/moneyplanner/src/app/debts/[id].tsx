@@ -7,6 +7,7 @@ import { Button, Card, DateField, EmptyState, MoneyField, headerSave, Screen, Se
 import { Spacing } from '@/constants/theme';
 import { useRepoMutation } from '@/data/DataProvider';
 import { debtStats } from '@/engine';
+import { CardStatements } from '@/features/debts/CardStatements';
 import { PaymentLog } from '@/features/debts/PaymentLog';
 import { Schedule } from '@/features/debts/Schedule';
 import { emptyDebtForm, formFromDebt, minimumPayment, TYPE_LABEL, validateDebt, type DebtErrors, type DebtForm } from '@/features/debts/form';
@@ -154,6 +155,7 @@ function DebtEditor({ data, debt, initialType }: { data: DebtData; debt: Debt | 
         {debt && stat ? <Summary debt={debt} stat={stat} money={money} now={now} progress={progressOf(debt, input, stat.nextPayment?.date, now)} /> : null}
         {/* Paying is what a card is opened for: it comes before its settings. */}
         {debt?.type === 'card' ? log : null}
+        {debt?.type === 'card' && !debt.archived ? <CardStatements card={debt} input={input} now={now} /> : null}
 
         <Card style={styles.group}>
           <TextField

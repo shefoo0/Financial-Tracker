@@ -205,6 +205,23 @@ export const MIGRATIONS: string[] = [
   ALTER TABLE occurrence_overrides ADD COLUMN account_id TEXT;
   ALTER TABLE occurrence_overrides ADD COLUMN card_id TEXT;
   `,
+  // v10: statement rows linked to the records they are (and how to undo that)
+  `
+  CREATE TABLE statement_matches (
+    id TEXT PRIMARY KEY NOT NULL,
+    import_id TEXT NOT NULL,
+    date TEXT NOT NULL,
+    description TEXT NOT NULL,
+    amount INTEGER NOT NULL,
+    kind TEXT NOT NULL,
+    account_id TEXT,
+    card_id TEXT,
+    ref_kind TEXT NOT NULL,
+    ref_id TEXT NOT NULL,
+    ref_date TEXT,
+    undo TEXT NOT NULL
+  );
+  `,
 ];
 
 export const SCHEMA_VERSION = MIGRATIONS.length;

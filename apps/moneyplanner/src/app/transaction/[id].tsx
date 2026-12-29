@@ -22,6 +22,7 @@ import {
 import { AmountField } from '@/features/items/AmountField';
 import { RecentChips } from '@/features/items/RecentChips';
 import { lastTransactionCategory, recentTransactionSuggestions, usableCategory, type Suggestion } from '@/features/items/suggestions';
+import { MatchedLine, MatchImported } from '@/features/match/MatchedLine';
 import { useDiscardGuard } from '@/features/items/useDiscardGuard';
 import { saveOneTime } from '@/features/payday/early';
 import { isValidISODate, parseISODate, today } from '@/lib/dates';
@@ -231,8 +232,10 @@ function TransactionEditor({ input, item, initialKind, initialDate }: { input: P
             testID="transaction-planned"
           />
           <TextField label="Note (optional)" value={form.note} onChangeText={(t) => set('note', t)} multiline testID="transaction-note" />
+          {item ? <MatchedLine to={{ kind: 'transaction', id: item.id }} onChanged={() => router.back()} /> : null}
         </Card>
         <Button label={item ? 'Save changes' : form.kind === 'income' ? 'Add income' : 'Add spend'} onPress={onSave} disabled={saving} testID="transaction-save-bottom" />
+        {item ? <MatchImported item={item} onChanged={() => router.back()} /> : null}
         {item && !item.transferId && <Button label="Repeat this every month" variant="secondary" onPress={onRepeat} testID="transaction-repeat" />}
         {item && <Button label="Delete" variant="destructive" onPress={onDelete} testID="transaction-delete" />}
       </Screen>

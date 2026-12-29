@@ -588,3 +588,68 @@ describe('Dashboard forecast', () => {
     expect(after - before).toBe(1800000 - 31245);
   });
 });
+
+describe('a statement with records the user already has', () => {
+  const CSV = 'Date,Description,Debit,Credit,Balance\n03/11/2026,SALARY CREDIT ACME,,"18,000.00","30,000.00"\n05/11/2026,POS-CARREFOUR MOE DUBAI,312.45,,"29,687.55"\n10/11/2026,CHQ 000123,"2,000.00",,"27,687.55"\n12/11/2026,VISA CARD PAYMENT,500.00,,"27,187.55"\n';
+  const seed = {
+    recurring: [rent(), recurring({ id: 'pay', name: 'Salary', kind: 'income', amount: 1800000, categoryId: 'salary', schedule: { type: 'monthly', day: 1 }, startDate: '2026-10-01' })],
+    transactions: [transaction({ id: 'food', description: 'Carrefour', kind: 'cost', amount: 31245, date: '2026-11-04', note: 'party' })],
+    cheques: [{ id: 'c1', payee: 'Landlord', amount: 200000, date: '2026-11-09', purpose: '', status: 'upcoming' as const, seriesId: null, note: '' }],
+    debts: [card({ id: 'v', name: 'Visa', balance: 50000, balanceDate: '2026-11-01', statementDay: 5, dueDay: 25 })],
+    debtPayments: [{ id: 'p1', debtId: 'v', date: '2026-11-12', amount: 50000, kind: 'regular' as const, note: '' }],
+  };
+
+  it('links them instead of adding them again, remembers it, and one can be changed later', async () => {
+    const { repo } = await open(seed);
+    const before = await month();
+    bytes.mockResolvedValue(strToU8(CSV));
+    await readIt(file('ENBD-nov.csv', 'text/csv'));
+    expect(await screen.findByText('Matched with your records (3)')).toBeTruthy();
+    // The cheque's row does not name the landlord: the app asks.
+    expect(screen.getByText('Check this match (1)')).toBeTruthy();
+    expect(screen.getByText('Cheque to Landlord?')).toBeTruthy();
+    expect(summary()).toBe('Import 0 items · AED 0 spending · AED 0 income');
+    expect(screen.getByText('Save matches')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('review-match-yes-2'));
+    expect(screen.getByText('Matched with your records (4)')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('review-import'));
+    expect(await screen.findByTestId('import-done-matched')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('review-done'));
+
+    expect(await repo.listTransactions()).toEqual([seed.transactions[0]]);
+    expect(await repo.listDebtPayments()).toEqual(seed.debtPayments);
+    expect((await repo.listCheques())[0]).toMatchObject({ status: 'cleared', movesOn: '2026-11-10' });
+    expect((await repo.listOverrides())[0]).toMatchObject({ recurringId: 'pay', originalDate: '2026-11-01', newDate: '2026-11-03', paid: true });
+    expect((await repo.listMatches()).map((m) => m.ref.kind).sort()).toEqual(['cheque', 'occurrence', 'payment', 'transaction']);
+    // Everything was already counted: the month is the same.
+    expect(await month()).toEqual(before);
+
+    // The same file again: every row is known.
+    await readIt(file('ENBD-nov.csv', 'text/csv'));
+    expect(await screen.findByTestId('review-seen-0')).toBeTruthy();
+    for (const i of [1, 2, 3]) expect(screen.getByTestId(`review-seen-${i}`)).toBeTruthy();
+    expect(screen.getByTestId('review-import').props.accessibilityState.disabled).toBe(true);
+  });
+
+  it('"Not matched" adds the row, and choosing another record links that one', async () => {
+    const { repo } = await open(seed);
+    bytes.mockResolvedValue(strToU8(CSV));
+    await readIt(file('ENBD-nov.csv', 'text/csv'));
+    await fireEvent.press(await screen.findByTestId('review-match-change-2'));
+    await fireEvent.press(await screen.findByTestId('match-none'));
+    await fireEvent.press(screen.getByTestId('match-save'));
+    expect(summary()).toBe('Import 1 item · AED 2,000 spending · AED 0 income');
+    // ...or it is the cheque after all, found from the row itself.
+    await fireEvent.press(screen.getByTestId('review-open-2'));
+    await fireEvent.press(screen.getByTestId('review-match-2'));
+    await fireEvent.press(await screen.findByLabelText(/^Cheque to Landlord/));
+    await fireEvent.press(screen.getByTestId('match-save'));
+    expect(screen.getByText('Matched with your records (4)')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('review-match-change-1'));
+    await fireEvent.press(await screen.findByTestId('match-none'));
+    await fireEvent.press(screen.getByTestId('match-save'));
+    await importAll();
+    expect((await repo.listTransactions()).map((t) => t.source).sort()).toEqual(['import', 'manual']);
+    expect((await repo.listCheques())[0].status).toBe('cleared');
+  });
+});

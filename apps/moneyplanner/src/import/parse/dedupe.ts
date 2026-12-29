@@ -1,5 +1,5 @@
 import { diffDays } from '@/lib/dates';
-import type { Transaction } from '@/types';
+import type { MatchRef, Transaction } from '@/types';
 import type { DedupedRow, ParsedRow } from './types';
 
 const tokens = (s: string) =>
@@ -56,14 +56,17 @@ export function dedupe(rows: ParsedRow[], existing: Transaction[]): DedupedRow[]
   });
 }
 
+/** A record, or a debt payment that is due but not logged. */
+export type FlowRef = MatchRef | { kind: 'due'; id: string; date: string };
+
 /** Something the plan already counts: a recurring payment, a debt payment or a cheque. */
 export interface PlannedFlow {
   name: string;
-  /** What the review screen says (the name when missing). */
-  label?: string;
   date: string;
   kind: Transaction['kind'];
   amount: number;
+  /** The record behind it: a link can be made to it. */
+  ref?: FlowRef;
 }
 
 /** `duplicateOf` of a row the plan already counts. */
@@ -77,7 +80,7 @@ export function matchPlan(rows: DedupedRow[], plan: PlannedFlow[]): DedupedRow[]
   const taken = new Set<PlannedFlow>();
   return rows.map((row) => {
     if (row.duplicateOf) return row;
-    let best: { flow: PlannedFlow; score: number } | null = null;
+    let best: { flow: PlannedFlow; score: number; sure: boolean } | null = null;
     for (const flow of plan) {
       if (taken.has(flow) || flow.kind !== row.kind) continue;
       const gap = Math.abs(diffDays(flow.date, row.date));
@@ -88,10 +91,10 @@ export function matchPlan(rows: DedupedRow[], plan: PlannedFlow[]): DedupedRow[]
       // A name alone is enough for a bill that varies a little, not for any purchase at the same place.
       if (!same && !(named && Math.abs(flow.amount - row.amount) <= flow.amount * 0.25)) continue;
       const score = (same ? 20 : 0) + (named ? 10 : 0) - gap;
-      if (!best || score > best.score) best = { flow, score };
+      if (!best || score > best.score) best = { flow, score, sure: same && named };
     }
     if (!best) return row;
     taken.add(best.flow);
-    return { ...row, duplicateOf: `${PLAN_PREFIX}${best.flow.label ?? best.flow.name}` };
+    return { ...row, duplicateOf: `${PLAN_PREFIX}${best.flow.name}`, ...(best.flow.ref ? { planned: { ref: best.flow.ref, sure: best.sure } } : {}) };
   });
 }

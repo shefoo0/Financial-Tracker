@@ -520,6 +520,8 @@ export interface PlanInput {
   budgets?: Budget[];
   goals?: Goal[];
   goalMoves?: GoalMove[];
+  /** Statement rows linked to records. */
+  matches?: StatementMatch[];
   /** Regular income that is due and that the user has not said arrived. `overrides` then expect it tomorrow. */
   waiting?: WaitingIncome[];
 }
@@ -561,6 +563,32 @@ export interface ImportRecord {
   /** The account (or card) the statement belongs to; missing = the main account. */
   accountId?: string | null;
   cardId?: string | null;
+}
+
+/** What a statement row was matched with. An occurrence is one payment of a recurring item, by its original date. */
+export interface MatchRef {
+  kind: 'transaction' | 'payment' | 'cheque' | 'occurrence';
+  /** Id of the transaction, debt payment, cheque or recurring item. */
+  id: string;
+  /** Occurrences: the original date. */
+  date?: ISODate | null;
+}
+
+/** A row of a bank or card statement that is a record the user already had: linked to it instead of added again. */
+export interface StatementMatch {
+  id: string;
+  importId: string;
+  /** The row as the statement has it. */
+  date: ISODate;
+  description: string;
+  amount: Fils;
+  kind: Kind;
+  /** The account (null = the main one) or card the statement belongs to. */
+  accountId?: string | null;
+  cardId?: string | null;
+  ref: MatchRef;
+  /** JSON (a WriteSet): what puts the record back as it was before the match. */
+  undo: string;
 }
 
 /** The column layout remembered for a bank file, so the next one imports without questions. */

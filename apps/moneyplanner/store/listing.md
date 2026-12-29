@@ -237,9 +237,9 @@ No login or account: everything works offline on the device. Pro is sold three w
 ## Release notes
 
 New:
-- Search everything you've added, from the magnifier on Month.
-- Add again: your usual costs are one tap away in the Add sheet.
-- Your week: what you spent and what is due next, every Sunday evening.
+- Import matches your bank's rows with what you already added. See each match and change it.
+- Cards show each statement: what it was for, and what paid it.
+- Search from Month, Add again, and Your week.
 - Paid asks which bank, cash account or card it came from.
 - Spending by category and Month show cheques and debt payments.
 Fixed: card payments counted twice, older purchases on card statements, refunds and transfers.

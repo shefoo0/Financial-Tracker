@@ -1,22 +1,22 @@
 // What the plan already counts, so a statement does not add it a second time.
-import { chequeDay, chequeOutflows, isHeld, debtOutflows, occurrencesInRange } from '@/engine';
+import { chequeDay, chequeOutflows, debtOutflows, occurrencesInRange } from '@/engine';
 import type { PlannedFlow } from '@/import/parse';
-import { addDays, formatDate } from '@/lib/dates';
+import { addDays } from '@/lib/dates';
 import type { ISODate, PlanInput } from '@/types';
 
-/** Recurring payments, debt payments and cheques from `from` to a few days after today (those say when they are due). */
+/** Recurring payments, debt payments and cheques from `from` to a few days after today. */
 export function plannedFlows(input: PlanInput, from: ISODate, today: ISODate): PlannedFlow[] {
   const to = addDays(today, 5);
-  const named = (name: string, date: ISODate) => (date > today ? { name, label: `${name}, due ${formatDate(date)} (tick it on Home if it came early)` } : { name });
+  // `ref` is what a matching statement row links to: the row then marks it paid (or cleared) on the day the bank says.
+  const payment = (debtId: string, date: ISODate, amount: number) => input.debtPayments.find((p) => p.debtId === debtId && p.date === date && p.amount === amount);
   return [
-    ...occurrencesInRange(input.recurring, input.overrides, from, to).map((o) => ({ ...named(o.name, o.date), date: o.date, kind: o.kind, amount: o.amount })),
+    ...occurrencesInRange(input.recurring, input.overrides, from, to).map((o) => ({ name: o.name, date: o.date, kind: o.kind, amount: o.amount, ref: { kind: 'occurrence' as const, id: o.recurringId, date: o.originalDate } })),
     ...debtOutflows(input, from, to)
       .filter((p) => p.kind !== 'card')
-      .map((p) => ({ ...named(p.label, p.date), date: p.date, kind: 'cost' as const, amount: p.amount })),
-    ...chequeOutflows(input, from, to).map((c) => ({
-      ...(isHeld(c, today) ? { name: `Cheque to ${c.payee}`, label: `Cheque to ${c.payee} (tick it on Home when it clears)` } : named(`Cheque to ${c.payee}`, c.date)),
-      date: chequeDay(c), kind: 'cost' as const,
-      amount: c.amount,
-    })),
+      .map((p) => {
+        const logged = payment(p.debtId, p.date, p.amount);
+        return { name: p.label, date: p.date, kind: 'cost' as const, amount: p.amount, ref: logged ? { kind: 'payment' as const, id: logged.id } : { kind: 'due' as const, id: p.debtId, date: p.originalDate } };
+      }),
+    ...chequeOutflows(input, from, to).map((c) => ({ name: `Cheque to ${c.payee}`, date: chequeDay(c), kind: 'cost' as const, amount: c.amount, ref: { kind: 'cheque' as const, id: c.id } })),
   ];
 }

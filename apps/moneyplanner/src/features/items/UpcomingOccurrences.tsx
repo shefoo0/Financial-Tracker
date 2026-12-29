@@ -9,6 +9,7 @@ import { expandRecurring } from '@/engine';
 import { placeOfOccurrence, type Placed } from '@/engine/accounts';
 import { useAskAccount } from '@/features/accounts/useAskAccount';
 import { applyOverridePatch, type OverridePatch } from '@/features/items/overrides';
+import { MatchedLine } from '@/features/match/MatchedLine';
 import { askInBalance } from '@/features/payday/askInBalance';
 import { setOccurrencePaid } from '@/features/payday/early';
 import { describeSchedule } from '@/features/items/schedule';
@@ -133,6 +134,7 @@ export function UpcomingOccurrences({ input, item, overrides, currency }: { inpu
                   {formatMoney(row.amount, currency)}
                 </T>
               </View>
+              {row.paid ? <MatchedLine to={{ kind: 'occurrence', id: item.id, date: row.originalDate }} /> : null}
               {row.skipped ? (
                 <Button
                   label="Undo skip"
