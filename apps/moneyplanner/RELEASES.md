@@ -4,6 +4,8 @@
 
 Fixes from the first whole-app audit (app-auditor, 2026-12-29), each with a test: a card payment made in another month than its bill is counted once (worked out from the data each time, so payments saved by earlier versions are right too); a payment between two due days asks which one it is for; a card's statement agrees with what the app counts as paid and with a card just added; a purchase matched from an SMS is not added again by the monthly statement; balances typed today stay right when a bill, cheque or imported item is matched, changed or deleted; ticks taken off on the review stay off. An import and the balances it moves are saved together. Holds all of versionCode 5. Listing: release notes only; privacy page: one line on matched rows; store forms: no change.
 
+Signed release, sample ads: run 52618730130 (42224fb), 12 of 12 flows passed; artifact `moneyplanner-1.0.0-6-android`, kept until 2027-01-12. Upload: waiting for the developer.
+
 ## 1.0.0 (versionCode 5), closed test update
 
 Statement rows are matched with the user's records and can be changed later; a card's page shows its statements (design approved by the developer 2026-12-29). Database v10 (new table; older data and backups read as before). Holds all of versionCode 4. Listing: release notes only; store forms: no change (nothing new is collected, no new permission).
