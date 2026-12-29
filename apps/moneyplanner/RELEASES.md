@@ -4,9 +4,13 @@
 
 Statement rows are matched with the user's records and can be changed later; a card's page shows its statements (design approved by the developer 2026-12-29). Database v10 (new table; older data and backups read as before). Holds all of versionCode 4. Listing: release notes only; store forms: no change (nothing new is collected, no new permission).
 
+Signed release, sample ads: run 52496869609 (79283cb), 12 of 12 flows passed; artifact `moneyplanner-1.0.0-5-android`, kept until 2027-01-12. Upload: waiting for the developer.
+
 ## 1.0.0 (versionCode 4), closed test update
 
 Cheques and debt payments in Spending by category (Home) and in Month's summary (asked by the developer 2026-12-29). Card payments: the account they were paid from can be chosen and changed; a card statement asks whether older purchases are still to pay. "Paid" on any payment asks which account it came from when there are several. Database v9 (new account columns; older data reads as before). Listing: release notes only; store forms: no change.
+
+Signed release, sample ads: run 52489236215 (a47c4f4), 12 of 12 flows passed; artifact `moneyplanner-1.0.0-4-android`, kept until 2027-01-12. Not needed if versionCode 5 is uploaded.
 
 ## 1.0.0 (versionCode 3), closed test update
 
