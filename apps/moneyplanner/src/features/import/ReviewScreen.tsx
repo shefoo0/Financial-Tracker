@@ -1,7 +1,7 @@
 // /import/review: every row the reader found, grouped by day, before anything is saved.
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Pressable, SectionList, StyleSheet, View } from 'react-native';
+import { Alert, Pressable, SectionList, StyleSheet, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button, Card, DateField, EmptyState, Pill, Screen, ScreenHeader, Sheet, T } from '@/components/ui';
@@ -37,6 +37,7 @@ import {
   setSelected,
   similarIndexes,
   summarise,
+  olderThanBalance,
   toCardPayments,
   toTransactions,
   type ReviewRow,
@@ -221,9 +222,10 @@ function ReviewBody({ session, data }: { session: ImportSession; data: ReviewDat
   const { categories, settings } = data;
   const currency = settings.currency;
   const saveRule = useRepoMutation((r, rule: Parameters<typeof r.upsertCategoryRule>[0]) => r.upsertCategoryRule(rule));
-  const saveImport = useRepoMutation((r, txns: Transaction[], paid: DebtPayment[], record: ImportRecord, template: ImportTemplate | null) =>
-    r.saveImportBatch({ transactions: txns, debtPayments: paid, importRecord: record, template }),
-  );
+  const saveImport = useRepoMutation(async (r, txns: Transaction[], paid: DebtPayment[], record: ImportRecord, template: ImportTemplate | null, owing: Debt | null) => {
+    await r.saveImportBatch({ transactions: txns, debtPayments: paid, importRecord: record, template });
+    if (owing) await r.upsertDebt(owing);
+  });
 
   const [rules, setRules] = useState<CategoryRule[]>(() => data.rules.map((r) => ({ pattern: r.pattern, categoryId: r.categoryId })));
   const cards = data.debts.filter((d) => d.type === 'card' && !d.archived);
@@ -306,7 +308,22 @@ function ReviewBody({ session, data }: { session: ImportSession; data: ReviewDat
     }
   };
 
-  const doImport = async () => {
+  // Purchases from before the day the card's balance was set are not added to it by their dates: only the user knows
+  // whether that balance already had them in it.
+  const targetCard = target.kind === 'card' ? data.debts.find((d) => d.id === target.id && d.type === 'card') : undefined;
+  const older = targetCard?.type === 'card' ? olderThanBalance(rows, targetCard) : 0;
+  const startImport = () => {
+    if (saving || summary.count === 0) return;
+    if (targetCard?.type !== 'card' || older <= 0) return void doImport(null);
+    const card = targetCard;
+    Alert.alert(`Still to pay on ${card.name}?`, `${formatMoney(older, currency)} of these purchases are from before ${formatDate(card.balanceDate)}, when you set what you owe to ${formatMoney(card.balance, currency)}. Add them if that amount left them out and you still have to pay them.`, [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'No, already counted', onPress: () => void doImport(null) },
+      { text: 'Yes, add them', onPress: () => void doImport({ ...card, balance: card.balance + older }) },
+    ]);
+  };
+
+  const doImport = async (owing: Debt | null) => {
     if (saving || summary.count === 0) return;
     setSaving(true);
     setError(null);
@@ -315,7 +332,7 @@ function ReviewBody({ session, data }: { session: ImportSession; data: ReviewDat
       const transferIdFor = (index: number) => `tr-${idFor(index)}`;
       const txns = toTransactions(rows, importId, idFor, transferIdFor);
       const paired = pairedUpdates(rows, data.transactions, transferIdFor);
-      const paid = toCardPayments(rows, idFor);
+      const paid = toCardPayments(rows, idFor, data.debtPayments);
       const link = target.kind === 'card' ? { cardId: target.id } : target.id !== MAIN_ACCOUNT_ID ? { accountId: target.id } : {};
       const now = new Date().toISOString();
       const mapping = session.mapping;
@@ -323,7 +340,7 @@ function ReviewBody({ session, data }: { session: ImportSession; data: ReviewDat
       // "Shared text", whichever bank sent it, so nothing is remembered for it.
       const template: ImportTemplate | null =
         session.sourceName === 'Shared text' ? null : { sourceName: session.sourceName, mapping: mapping ? { ...mapping } : {}, lastUsed: now, ...link };
-      await saveImport([...txns, ...paired], paid, { id: importId, sourceName: session.sourceName, fileKind: session.fileKind, importedAt: now, rowCount: txns.length, ...link }, template);
+      await saveImport([...txns, ...paired], paid, { id: importId, sourceName: session.sourceName, fileKind: session.fileKind, importedAt: now, rowCount: txns.length, ...link }, template, owing);
       // A free user's one free import is now used (Pro users are not affected).
       if (!isProNow) await spendFreeImport();
       const dates = [...txns, ...paid].map((t) => t.date).sort();
@@ -352,7 +369,18 @@ function ReviewBody({ session, data }: { session: ImportSession; data: ReviewDat
             Next time a file from {session.sourceName || 'this source'} imports with the same choices, and the rules you set are used again.
           </T>
         </Card>
+        {targetCard ? (
+          <Button
+            label={`See what to pay on ${targetCard.name}`}
+            testID="review-open-card"
+            onPress={() => {
+              resetSession();
+              router.navigate(`/debts/${targetCard.id}`);
+            }}
+          />
+        ) : null}
         <Button
+          variant={targetCard ? 'secondary' : 'primary'}
           label="Go to Month"
           testID="review-done"
           onPress={() => {
@@ -474,7 +502,7 @@ function ReviewBody({ session, data }: { session: ImportSession; data: ReviewDat
         <T variant="label" testID="review-summary" accessibilityLabel={`Import ${plural(summary.count, 'item', 'items')}, ${formatMoneyTrim(summary.spending, currency)} spending, ${formatMoneyTrim(summary.income, currency)} income${summary.cardPayments > 0 ? `, ${formatMoneyTrim(summary.cardPayments, currency)} card payments` : ''}`}>
           {`Import ${plural(summary.count, 'item', 'items')} · ${formatMoneyTrim(summary.spending, currency)} spending · ${formatMoneyTrim(summary.income, currency)} income${summary.cardPayments > 0 ? ` · ${formatMoneyTrim(summary.cardPayments, currency)} card payments` : ''}${summary.transfers > 0 ? ` · ${formatMoneyTrim(summary.transfers, currency)} transfers` : ''}`}
         </T>
-        <Button label={saving ? 'Saving…' : 'Import selected'} onPress={doImport} disabled={saving || summary.count === 0} testID="review-import" />
+        <Button label={saving ? 'Saving…' : 'Import selected'} onPress={startImport} disabled={saving || summary.count === 0} testID="review-import" />
       </View>
 
       <Sheet visible={targetSheet} onClose={() => setTargetSheet(false)} title="Import into" testID="review-target-sheet">

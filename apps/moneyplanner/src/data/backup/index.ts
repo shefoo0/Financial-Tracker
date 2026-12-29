@@ -169,7 +169,8 @@ const isDebtPayment = (v: unknown): v is DebtPayment =>
   isDate(v.date) &&
   isAmount(v.amount) &&
   (v.kind === 'regular' || v.kind === 'extra' || v.kind === 'partial') &&
-  isStr(v.note);
+  isStr(v.note) &&
+  isLink(v.accountId);
 
 const isDebtOverride = (v: unknown): v is DebtOverride =>
   isObj(v) &&
@@ -425,11 +426,11 @@ export function buildRecurringCsv(items: RecurringItem[], categories: Category[]
 }
 
 /** Builds the CSV text for logged debt payments. Rows are sorted by date. */
-export function buildPaymentsCsv(payments: DebtPayment[], debts: Debt[]): string {
+export function buildPaymentsCsv(payments: DebtPayment[], debts: Debt[], where?: AccountNames): string {
   const names = new Map(debts.map((d) => [d.id, d.name]));
   const kind = { regular: 'Regular', extra: 'Extra', partial: 'Partial' } as const;
-  const rows = [['Date', 'Debt', 'Amount', 'Kind', 'Note']];
-  for (const p of byDateThenId(payments)) rows.push([p.date, safeText(names.get(p.debtId) ?? ''), filsToDecimal(p.amount), kind[p.kind], safeText(p.note)]);
+  const rows = [['Date', 'Debt', 'Amount', 'Kind', 'Note', 'Paid from']];
+  for (const p of byDateThenId(payments)) rows.push([p.date, safeText(names.get(p.debtId) ?? ''), filsToDecimal(p.amount), kind[p.kind], safeText(p.note), safeText(accountName(p, where))]);
   return csvRows(rows);
 }
 
@@ -445,7 +446,7 @@ export function buildCombinedCsv(
     ['One-time items', buildTransactionsCsv(data.transactions, data.categories, where)],
     ['Recurring items', buildRecurringCsv(data.recurring, data.categories, where)],
     ['Debts', buildDebtsCsv(data.debts)],
-    ['Debt payments', buildPaymentsCsv(data.debtPayments, data.debts)],
+    ['Debt payments', buildPaymentsCsv(data.debtPayments, data.debts, where)],
     ['Cheques', buildChequesCsv(data.cheques)],
   ];
   return sections.map(([title, csv]) => `${title}\r\n${csv}`).join('\r\n');

@@ -5,6 +5,7 @@ import { Alert } from 'react-native';
 import DashboardScreen from '@/app/(tabs)/index';
 import { DEFAULT_CATEGORIES, defaultSettings } from '@/data/defaults';
 
+import { cheque } from '@/engine/test-fixtures';
 import { defaultHomeLayout } from '@/features/home/layout';
 import { QuickAddHost } from '@/features/quickadd/QuickAdd';
 
@@ -30,6 +31,17 @@ describe('Dashboard', () => {
     expect(router.push).toHaveBeenCalledWith('/recurring/new?kind=income');
     await fireEvent.press(screen.getByTestId('dashboard-add-cost'));
     expect(router.push).toHaveBeenCalledWith('/recurring/new?kind=cost');
+  });
+
+  it.each(['month', 'year'] as const)('Spending by category (%s) has a bar for cheques, which have no category', async (spendingPeriod) => {
+    await renderWithRepo(<DashboardScreen />, {
+      settings: { ...settings, spendingPeriod },
+      transactions: [transaction({ id: 't', description: 'Lunch', kind: 'cost', amount: 12000, categoryId: 'dining', date: today() })],
+      cheques: [cheque({ id: 'c', payee: 'Landlord', amount: 400000, date: today(), status: 'cleared' })],
+    });
+    const bars = within(await screen.findByTestId('dashboard-category-bars'));
+    expect(bars.getByLabelText('Cheques: AED 4,000.00')).toBeTruthy();
+    expect(bars.getByLabelText('Dining & Coffee: AED 120.00')).toBeTruthy();
   });
 
   it('shows hand-checked figures for a small plan: salary 18,000, rent 9,500', async () => {

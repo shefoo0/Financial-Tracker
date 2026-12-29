@@ -46,6 +46,8 @@ export function MonthCard({ ctx }: { ctx: HomeCtx }) {
         <Stat label="Total income" value={money(ms.totalIncome)} />
         <Stat label="Recurring costs" value={money(ms.recurringCosts)} />
         <Stat label="One-time costs" value={money(ms.oneTimeCosts)} />
+        {ms.debtPayments > 0 ? <Stat label="Debt payments" value={money(ms.debtPayments)} /> : null}
+        {ms.cheques > 0 ? <Stat label="Cheques" value={money(ms.cheques)} testID="dashboard-cheques" /> : null}
         <Stat label="Total spend" value={money(ms.totalSpend)} />
         {ms.paidToCards > 0 ? <Stat label="Paid to cards" value={money(ms.paidToCards)} testID="dashboard-paid-to-cards" /> : null}
         <Stat label="Free money" value={money(ms.freeMoney)} tone={ms.freeMoney < 0 ? 'negative' : 'positive'} testID="dashboard-free-money" />

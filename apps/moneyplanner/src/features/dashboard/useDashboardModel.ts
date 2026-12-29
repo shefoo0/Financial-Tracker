@@ -34,7 +34,11 @@ export function useDashboardModel(input: PlanInput) {
   const ms = useMemo(() => monthSummary(month, input), [month, input]);
   const ys = useMemo(() => yearSummary(year, input), [year, input]);
   const upcoming = useMemo(() => buildUpcoming(input, todayStr), [input, todayStr]);
-  const bars = categoryBars(catScope === 'month' ? ms.costsByCategory : ys.costsByCategory, input.categories);
+  const inYear = (key: 'debtPayments' | 'cheques') => ys.months.reduce((s, m) => s + m[key], 0);
+  const debtsInYear = inYear('debtPayments');
+  const chequesInYear = inYear('cheques');
+  const bars =
+    catScope === 'month' ? categoryBars(ms.costsByCategory, input.categories, ms) : categoryBars(ys.costsByCategory, input.categories, { debtPayments: debtsInYear, cheques: chequesInYear });
 
   const rows: YearRow[] = [
     { label: 'Recurring income', get: (i) => ys.months[i].recurringIncome },
@@ -42,6 +46,8 @@ export function useDashboardModel(input: PlanInput) {
     { label: 'Total income', get: (i) => ys.months[i].totalIncome, bold: true },
     { label: 'Recurring costs', get: (i) => ys.months[i].recurringCosts },
     { label: 'One-time costs', get: (i) => ys.months[i].oneTimeCosts },
+    ...(debtsInYear > 0 ? [{ label: 'Debt payments', get: (i: number) => ys.months[i].debtPayments }] : []),
+    ...(chequesInYear > 0 ? [{ label: 'Cheques', get: (i: number) => ys.months[i].cheques }] : []),
     { label: 'Total spend', get: (i) => ys.months[i].totalSpend, bold: true },
     { label: 'Free money', get: (i) => ys.months[i].freeMoney, bold: true },
     { label: 'Cumulative free money', get: (i) => ys.cumulativeFreeMoney[i] },

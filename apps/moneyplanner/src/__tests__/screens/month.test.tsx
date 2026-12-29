@@ -2,6 +2,7 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react-nativ
 
 import MonthScreen from '@/app/(tabs)/month';
 import { defaultSettings } from '@/data/defaults';
+import { cheque } from '@/engine/test-fixtures';
 import { today } from '@/lib/dates';
 
 import { resetRouterMock, router } from '../../../test-support/expo-router-mock';
@@ -50,6 +51,17 @@ describe('Month tab', () => {
     expect(summary.getByText('AED 9,550.00 (53.1%)')).toBeTruthy();
     expect(screen.getByTestId('month-item-0')).toBeTruthy();
     expect(screen.getByTestId('month-item-2')).toBeTruthy();
+  });
+
+  it('lists cheques and debt payments, so the lines add up to what was spent', async () => {
+    await renderWithRepo(<MonthScreen />, {
+      settings,
+      transactions: [transaction({ id: 't', description: 'Taxi', kind: 'cost', amount: 5000, date: today() })],
+      cheques: [cheque({ id: 'c', payee: 'Landlord', amount: 400000, date: today(), status: 'cleared' }), cheque({ id: 'x', payee: 'Old', amount: 7, date: today(), status: 'cancelled' })],
+    });
+    expect((await screen.findByTestId('month-cheques')).props.accessibilityLabel).toBe('Cheques: AED 4,000.00');
+    expect(screen.getByTestId('month-spent').props.accessibilityLabel).toBe('Total spend: AED 4,050.00');
+    expect(screen.queryByTestId('month-debts')).toBeNull();
   });
 
   it('shows opening and closing balance', async () => {

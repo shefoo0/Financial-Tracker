@@ -634,6 +634,20 @@ export function runRepositoryContract(name: string, make: () => Promise<Reposito
         expect(await repo.listAccounts()).toEqual([acct({ id: 'used', archived: true })]);
       });
 
+      it('keeps the account a debt payment came from, and archives that account instead of deleting it', async () => {
+        await repo.upsertAccount(acct({ id: 'payer' }));
+        await repo.upsertDebt(card());
+        await repo.upsertDebtPayment(dpay({ id: 'a', debtId: card().id, accountId: 'payer' }));
+        expect((await repo.listDebtPayments())[0].accountId).toBe('payer');
+        await repo.removeAccount('payer');
+        expect(await repo.listAccounts()).toEqual([acct({ id: 'payer', archived: true })]);
+        const backup = await repo.exportAll();
+        await repo.importAll(backup);
+        expect((await repo.listDebtPayments())[0].accountId).toBe('payer');
+        await repo.upsertDebtPayment(dpay({ id: 'a', debtId: card().id }));
+        expect(await repo.listDebtPayments()).toEqual([dpay({ id: 'a', debtId: card().id })]);
+      });
+
       it('keeps the account and card of items, recurring items, imports and import layouts', async () => {
         await repo.upsertTransaction(txn({ id: 'onCard', cardId: 'C1' }));
         await repo.upsertTransaction(txn({ id: 'inSavings', accountId: 'acc-2' }));

@@ -226,13 +226,16 @@ export function forecast(input: PlanInput, opts: { today: ISODate; days?: number
     }
   }
 
-  // Debt payments and cheques leave the main account. A card payment after today only moves money from the bank to
+  // Debt payments leave the account they were paid from (scheduled ones the main account), cheques the main one. A card payment after today only moves money from the bank to
   // the card (what the card owes is already off the balance), so it is left out of the forecast.
-  if (compareDates(mainFrom, flowTo) <= 0) {
-    for (const p of debtOutflows(input, mainFrom, flowTo)) {
+  if (compareDates(flowFrom, flowTo) <= 0) {
+    for (const p of debtOutflows(input, flowFrom, flowTo)) {
+      if (!countsAfterStart(accountOf(p, input), p.date, input)) continue;
       if (p.kind === 'card' && compareDates(p.date, asOf) > 0) continue;
       add({ date: p.date, label: p.label, kind: 'cost', amount: p.amount, source: 'debt', refId: p.debtId });
     }
+  }
+  if (compareDates(mainFrom, flowTo) <= 0) {
     for (const c of chequeOutflows(input, mainFrom, flowTo)) {
       add({ date: chequeDay(c), label: `Cheque to ${c.payee}`, kind: 'cost', amount: c.amount, source: 'cheque', refId: c.id });
     }

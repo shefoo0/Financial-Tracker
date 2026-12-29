@@ -342,6 +342,8 @@ export interface DebtPayment {
   amount: Fils;
   kind: 'regular' | 'extra' | 'partial';
   note: string;
+  /** Bank or cash account it was paid from (Account.id); null or missing = the main account. */
+  accountId?: string | null;
 }
 
 /** Changes one scheduled payment of a loan or plan: move it, change its amount, or skip it. */

@@ -96,6 +96,8 @@ function MonthBody({ input }: { input: PlanInput }) {
   const parts = [
     { key: 'recurring', label: 'Regular costs', value: ms.recurringCosts, color: planColors.bills },
     { key: 'oneTime', label: 'One-time costs', value: ms.oneTimeCosts, color: planColors.goals },
+    { key: 'debts', label: 'Debt payments', value: ms.debtPayments, color: planColors.debts },
+    { key: 'cheques', label: 'Cheques', value: ms.cheques, color: planColors.cheques },
     { key: 'free', label: 'Free', value: Math.max(0, ms.freeMoney), color: planColors.free },
   ];
 
@@ -200,6 +202,8 @@ function MonthBody({ input }: { input: PlanInput }) {
             <Line label="Income" value={money(ms.totalIncome)} testID="month-income" spoken="Total income" />
             <Line label="Regular costs" value={money(ms.recurringCosts)} swatch={planColors.bills} />
             <Line label="One-time costs" value={money(ms.oneTimeCosts)} swatch={planColors.goals} />
+            {ms.debtPayments > 0 ? <Line label="Debt payments" value={money(ms.debtPayments)} swatch={planColors.debts} testID="month-debts" /> : null}
+            {ms.cheques > 0 ? <Line label="Cheques" value={money(ms.cheques)} swatch={planColors.cheques} testID="month-cheques" /> : null}
             <Line label="Spent in total" value={`${money(ms.totalSpend)}${ms.spentPct == null ? '' : ` (${ms.spentPct.toFixed(1)}%)`}`} testID="month-spent" spoken="Total spend" />
             {ms.paidToCards > 0 ? <Line label="Paid to cards" value={money(ms.paidToCards)} testID="month-paid-to-cards" /> : null}
             <Line label="Balance at the start" value={money(balances.opening)} testID="month-opening" spoken="Opening balance" />

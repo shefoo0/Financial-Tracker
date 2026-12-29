@@ -18,6 +18,29 @@ const base = settings({ startingBalance: 1000000, startingBalanceDate: '2026-09-
 const today = '2026-09-30';
 const balanceOn = (inp: ReturnType<typeof input>, date: string) => forecast(inp, { today, days: 120 }).days.find((d) => d.date === date)?.balance;
 
+describe('which account a debt payment leaves', () => {
+  const visa = card({ id: 'v', balance: 100000, balanceDate: '2026-09-02' });
+  const pay = (over: object) => ({ id: 'p', debtId: 'v', date: '2026-09-20', amount: 60000, kind: 'regular' as const, note: '', ...over });
+  const plan = (over: object) => input({ settings: base, accounts: [savings()], debts: [visa], debtPayments: [pay(over)] });
+  it.each([
+    ['the main account when none is given', {}, [940000, 500000]],
+    ['the account it was paid from', { accountId: 'sav' }, [1000000, 440000]],
+    ['the main account when that one is gone', { accountId: 'gone' }, [940000, 500000]],
+  ])('%s; the total only moves from bank to card', (_, over, expected) => {
+    const inp = plan(over);
+    expect(accountBalances(inp, today).map((a) => a.balance)).toEqual(expected);
+    expect(cardsOwed(inp, today)[0].owed).toBe(40000);
+    expect(forecast(inp, { today }).balanceAsOf).toBe(1000000 + 500000 - 100000);
+    const h = balanceHistory(inp, today, 5);
+    expect(h[h.length - 1].balance).toBe(1400000);
+  });
+  it('is already in that account when it is from before its balance was set', () => {
+    const inp = plan({ accountId: 'sav', date: '2026-09-04' });
+    expect(accountBalances(inp, today).map((a) => a.balance)).toEqual([1000000, 500000]);
+    expect(forecast(inp, { today }).balanceAsOf).toBe(1500000 - 40000);
+  });
+});
+
 describe('accounts in the balance and the forecast', () => {
   it('with no accounts the forecast is exactly as before (only the main balance)', () => {
     const inp = input({ settings: base, transactions: [tx({ date: '2026-09-10' })] });

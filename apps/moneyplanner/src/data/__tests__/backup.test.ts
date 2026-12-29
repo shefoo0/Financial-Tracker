@@ -492,7 +492,7 @@ describe('one combined CSV', () => {
     expect(lines[lines.indexOf('Recurring items') - 1]).toBe(''); // blank line before each later section
     expect(lines[lines.indexOf('One-time items') + 1]).toBe('Date,Type,Description,Category,Amount,Note,Planned,Account');
     expect(lines[lines.indexOf('One-time items') + 2].endsWith(',Main account')).toBe(true);
-    expect(lines[lines.indexOf('Debt payments') + 1]).toBe('Date,Debt,Amount,Kind,Note');
+    expect(lines[lines.indexOf('Debt payments') + 1]).toBe('Date,Debt,Amount,Kind,Note,Paid from');
     expect(csv).toContain(`"'=HYPERLINK(""x"")"`);
     expect(csv).toContain("'+evil");
   });

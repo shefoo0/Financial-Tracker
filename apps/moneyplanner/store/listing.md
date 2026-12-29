@@ -237,8 +237,10 @@ No login or account: everything works offline on the device. Pro is sold three w
 ## Release notes
 
 New:
-- Search everything you've added, from the magnifier on Month, and see what it comes to.
+- Search everything you've added, from the magnifier on Month.
 - Add again: your usual costs are one tap away in the Add sheet.
-- Your week: every Sunday evening, what you spent day by day and what is due next. Turn it off in Settings > Notifications.
-Fixed: card payments counted twice, refunds, transfers, loan balances and repeated reminders.
+- Your week: what you spent and what is due next, every Sunday evening.
+- Cards: choose which bank account a payment came from, and change it later.
+- Spending by category and Month show cheques and debt payments.
+Fixed: card payments counted twice, older purchases on card statements, refunds and transfers.
 Tell us what is slow or confusing.

@@ -392,6 +392,9 @@ add('5 Cheques', async (d, step) => {
     await d.see('#cheques-screen'); await d.seeText('#cheque-item-0', /Late Landlord.*not cleared yet/); await d.shot('cheques-delayed');
     await d.back(); await d.tab('Home'); await d.seeText('#dashboard-upcoming-0', /Cheque to Late Landlord.*Delayed/);
     const row = d.page.locator('[data-testid="dashboard-upcoming-0"]').filter({ visible: true }).first(); await row.scrollIntoViewIfNeeded(); await d.shot('home-cheque-delayed');
+    // It leaves tomorrow at the earliest: on the last day of a month that is next month's spending.
+    if (new Date(Date.now() + 864e5).getMonth() === new Date().getMonth()) await d.seeText('#dashboard-category-bars', /Cheques/);
+    await d.page.locator('[data-testid="dashboard-category-bars"]').filter({ visible: true }).first().scrollIntoViewIfNeeded(); await d.shot('home-spending-with-cheques'); await row.scrollIntoViewIfNeeded();
     if ((await num('#dashboard-balance-value')) !== before) throw new Error('a cheque that did not clear moved the balance');
     if (safe - (await num('#payday-safe')) !== 900) throw new Error(`safe to spend went from ${safe} to ${await num('#payday-safe')}`);
     await d.alertPick('No, take it off'); await d.page.locator('[aria-label="Mark Cheque to Late Landlord as cleared"]').filter({ visible: true }).first().click();
@@ -911,6 +914,27 @@ add('14 Accounts (milestone 3b)', async (d, step) => {
     const sav = await d.page.locator('[aria-label^="Savings, Bank account, AED 600.00"]').count();
     if (sav === 0) throw new Error('Move money did not change the Savings balance');
     await d.back();
+  });
+  await step('Pro: pay a card from Savings: the amount due is filled in and nothing is owed after; then change the account', async () => {
+    if (!proBuild) return;
+    const iso = (n) => { const x = new Date(Date.now() + n * 864e5); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`; };
+    await d.tab('Plan'); await d.tap('#plan-open-debts'); await d.tap('#debts-add-card'); await d.see('#debt-screen');
+    await d.type('#debt-name', 'Bank Visa'); await d.type('#debt-limit', '10000'); await d.type('#debt-balance', '200');
+    // Due within a few days, so it is in Coming up.
+    await d.type('#debt-day', String(Number(iso(4).slice(8)))); await d.tap('#debt-save-bottom'); await d.see('#debts-screen');
+    await d.tab('Home'); await d.see('Bank Visa payment');
+    const n = await d.page.locator('[data-testid^="dashboard-upcoming-"]').filter({ visible: true }).evaluateAll((els) => els.findIndex((e) => /Bank Visa/.test(e.innerText)));
+    await d.tap(`#upcoming-paid-${n}`); await d.see('#paid-from-sheet'); await d.see('#paid-from-1'); await d.settle(500); await d.shot('home-paid-from');
+    await closeHomeSheet();
+    await d.tab('Plan'); if (!(await d.has('#debts-screen'))) await d.tap('#plan-open-debts'); await d.see('#debts-screen'); await d.tap('Bank Visa'); await d.see('#debt-summary'); await d.shot('card-to-pay');
+    await d.tap('#debt-log-payment');
+    const amount = await d.page.locator('[data-testid="debt-payment-amount"]').filter({ visible: true }).first().inputValue();
+    if (amount !== '200.00') throw new Error(`amount filled in is "${amount}"`);
+    await d.tap('#debt-payment-from'); await d.tapIn('debt-payment-from-options', 'Savings'); await d.settle(400); await d.shot('card-pay-from');
+    await d.tap('#debt-payment-save'); await d.seeText('#debt-log-item-0', /from Savings/); await d.seeText('#debt-summary', /Balance\s*AED 0\.00/); await d.shot('card-paid');
+    await d.tap('#debt-log-edit-0'); await d.tap('#debt-payment-from'); await d.tapIn('debt-payment-from-options', 'ENBD current'); await d.tap('#debt-payment-save');
+    await d.seeText('#debt-log-item-0', /from ENBD current/);
+    await d.alertPick('Delete'); await d.tap('#debt-delete'); await d.see('#debts-screen'); await d.clearAlerts(); await d.back();
   });
 });
 

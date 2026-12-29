@@ -32,18 +32,19 @@ export async function markPaid(repo: Repository, input: PlanInput, what: MarkPai
       const debt = input.debts.find((d) => d.id === what.debtId);
       if (!debt) return null;
       const id = makeId();
+      const from = what.accountId ? { accountId: what.accountId } : {};
       // A regular payment stands for its own month's. Paid in another month, it is an extra one and the due one is skipped.
       const otherMonth = monthKey(todayStr) !== monthKey(what.originalDate);
       const changed = input.debtOverrides.find((o) => o.debtId === what.debtId && o.originalDate === what.originalDate);
       const skip = { newDate: null, newAmount: null, ...changed, id: changed?.id ?? makeId(), debtId: what.debtId, originalDate: what.originalDate, skip: true };
-      await repo.upsertDebtPayment({ id, debtId: what.debtId, date: todayStr, amount: what.amount, kind: otherMonth ? 'extra' : 'regular', note: '' });
+      await repo.upsertDebtPayment({ id, debtId: what.debtId, date: todayStr, amount: what.amount, kind: otherMonth ? 'extra' : 'regular', note: '', ...from });
       if (otherMonth) await repo.upsertDebtOverride(skip);
-      if (isNew(what.date)) await addToTodaysBalance(repo, {}, todayStr, -what.amount);
+      if (isNew(what.date)) await addToTodaysBalance(repo, from, todayStr, -what.amount);
       return async () => {
         await repo.deleteDebtPayment(id);
         if (otherMonth && changed) await repo.upsertDebtOverride(changed);
         else if (otherMonth) await repo.deleteDebtOverride(skip.id);
-        if (isNew(what.date)) await addToTodaysBalance(repo, {}, todayStr, what.amount);
+        if (isNew(what.date)) await addToTodaysBalance(repo, from, todayStr, what.amount);
       };
     }
     case 'cheque': {

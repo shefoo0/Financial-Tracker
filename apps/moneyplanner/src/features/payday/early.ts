@@ -115,11 +115,12 @@ async function saveTransferSide(repo: Repository, next: Transaction | null, befo
   else if (other) await repo.upsertTransaction({ ...other, transferId: null });
 }
 
-/** The same for a payment in a debt's log (it leaves the main account). */
-export async function saveDebtPayment(repo: Repository, p: DebtPayment, action: 'add' | 'delete', today: ISODate): Promise<void> {
+/** The same for a payment in a debt's log (it leaves the account it was paid from). `before`: the payment as it was, when it is changed. */
+export async function saveDebtPayment(repo: Repository, p: DebtPayment, action: 'add' | 'delete', today: ISODate, before?: DebtPayment): Promise<void> {
   if (action === 'add') await repo.upsertDebtPayment(p);
   else await repo.deleteDebtPayment(p.id);
-  if (p.date === today) await addToTodaysBalance(repo, {}, today, action === 'add' ? -p.amount : p.amount);
+  if (before && before.date === today) await addToTodaysBalance(repo, { accountId: before.accountId }, today, before.amount);
+  if (p.date === today) await addToTodaysBalance(repo, { accountId: p.accountId }, today, action === 'add' ? -p.amount : p.amount);
 }
 
 /** True when the balance of the item's account was typed in today: only the user knows whether it holds the item. */

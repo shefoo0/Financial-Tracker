@@ -170,6 +170,7 @@ const toDebtPayment = (r: Row): DebtPayment => ({
   amount: r.amount,
   kind: r.kind,
   note: r.note ?? '',
+  ...(r.account_id != null ? { accountId: r.account_id as string } : {}),
 });
 
 const toDebtOverride = (r: Row): DebtOverride => ({
@@ -308,10 +309,10 @@ const writeDebt = (w: Writer, d: Debt) => {
 
 const writeDebtPayment = (w: Writer, p: DebtPayment) =>
   w.runAsync(
-    `INSERT INTO debt_payments (id, debt_id, date, amount, kind, note) VALUES (?, ?, ?, ?, ?, ?)
+    `INSERT INTO debt_payments (id, debt_id, date, amount, kind, note, account_id) VALUES (?, ?, ?, ?, ?, ?, ?)
      ON CONFLICT(id) DO UPDATE SET debt_id = excluded.debt_id, date = excluded.date, amount = excluded.amount,
-       kind = excluded.kind, note = excluded.note`,
-    [p.id, p.debtId, p.date, p.amount, p.kind, p.note],
+       kind = excluded.kind, note = excluded.note, account_id = excluded.account_id`,
+    [p.id, p.debtId, p.date, p.amount, p.kind, p.note, p.accountId ?? null],
   );
 
 async function writeDebtOverride(w: Writer, o: DebtOverride) {
@@ -533,8 +534,9 @@ export function createSqliteRepository(dbName: string = DB_NAME): Repository {
       write(async (db) => {
         const used = await db.getFirstAsync<{ n: number }>(
           `SELECT (SELECT COUNT(*) FROM recurring_items WHERE account_id = ?)
-                + (SELECT COUNT(*) FROM transactions WHERE account_id = ?) AS n`,
-          [id, id],
+                + (SELECT COUNT(*) FROM transactions WHERE account_id = ?)
+                + (SELECT COUNT(*) FROM debt_payments WHERE account_id = ?) AS n`,
+          [id, id, id],
         );
         if (used && used.n > 0) await db.runAsync('UPDATE accounts SET archived = 1 WHERE id = ?', [id]);
         else await db.runAsync('DELETE FROM accounts WHERE id = ?', [id]);

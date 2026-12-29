@@ -11,7 +11,7 @@ export interface DebtData {
 
 export function useDebtData() {
   return useRepoQuery<DebtData>(async (r) => {
-    const [settings, categories, recurring, overrides, transactions, debts, debtPayments, debtOverrides, cheques] = await Promise.all([
+    const [settings, categories, recurring, overrides, transactions, debts, debtPayments, debtOverrides, cheques, accounts] = await Promise.all([
       r.getSettings(),
       r.listCategories(),
       r.listRecurring(),
@@ -21,7 +21,8 @@ export function useDebtData() {
       r.listDebtPayments(),
       r.listDebtOverrides(),
       r.listCheques(),
+      r.listAccounts(),
     ]);
-    return { input: { settings, categories, recurring, overrides, transactions, debts: debts.filter((d) => !d.archived), debtPayments, debtOverrides, cheques }, all: debts };
+    return { input: { settings, categories, recurring, overrides, transactions, debts: debts.filter((d) => !d.archived), debtPayments, debtOverrides, cheques, accounts }, all: debts };
   });
 }

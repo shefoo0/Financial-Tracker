@@ -83,8 +83,12 @@ export interface BarItem {
   value: Fils;
 }
 
-/** Category spend sorted largest first; zero amounts dropped; unknown ids and uncategorized merged into one bar. */
-export function categoryBars(costsByCategory: Record<string, Fils>, categories: Category[]): BarItem[] {
+/**
+ * Category spend sorted largest first; zero amounts dropped; unknown ids and uncategorized merged into one bar.
+ * Debt payments and cheques have no category: each kind gets its own bar, as in the reports, so the bars add up to
+ * what was spent.
+ */
+export function categoryBars(costsByCategory: Record<string, Fils>, categories: Category[], other: { debtPayments?: Fils; cheques?: Fils } = {}): BarItem[] {
   const names = new Map(categories.map((c) => [c.id, c.name]));
   const merged = new Map<string, Fils>();
   for (const [rawId, v] of Object.entries(costsByCategory)) {
@@ -92,8 +96,10 @@ export function categoryBars(costsByCategory: Record<string, Fils>, categories: 
     const id = names.has(rawId) ? rawId : UNCATEGORIZED;
     merged.set(id, (merged.get(id) ?? 0) + v);
   }
-  return [...merged.entries()]
-    .map(([id, value]) => ({ id, label: names.get(id) ?? 'Other / uncategorized', value }))
+  const bars = [...merged.entries()].map(([id, value]) => ({ id, label: names.get(id) ?? 'Other / uncategorized', value }));
+  if (other.debtPayments) bars.push({ id: 'debts', label: 'Debt payments', value: other.debtPayments });
+  if (other.cheques) bars.push({ id: 'cheques', label: 'Cheques', value: other.cheques });
+  return bars
     .sort((a, b) => b.value - a.value || a.label.localeCompare(b.label));
 }
 

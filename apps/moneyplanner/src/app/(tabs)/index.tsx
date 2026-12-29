@@ -2,13 +2,14 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { Alert, View } from 'react-native';
 
-import { Button, EmptyState, Screen } from '@/components/ui';
+import { Button, EmptyState, Screen, Sheet } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { useData, usePlanInput } from '@/data/DataProvider';
 import { useProfiles } from '@/data/profiles/ProfileProvider';
 import { AlertsSheet, BalanceSheet, PaydaySheet, RemindersSheet, SpendingSheet } from '@/features/edit';
 import { ErrorScreen, LoadingScreen } from '@/features/dashboard/Parts';
 import { useDashboardModel } from '@/features/dashboard/useDashboardModel';
+import { MAIN_WHERE, placeOf, whereOptions, type Where } from '@/features/accounts/where';
 import { AdCard } from '@/features/ads/AdCard';
 import { HomeCards } from '@/features/home/HomeCards';
 import { HomeHello, HomeHero } from '@/features/home/HomeHero';
@@ -25,6 +26,7 @@ import type { UpcomingItem } from '@/features/dashboard/upcoming';
 import { haptic } from '@/lib/haptics';
 import { newId } from '@/lib/id';
 import { formatMoney } from '@/lib/money';
+import { usePro } from '@/lib/pro';
 import type { PlanInput } from '@/types';
 
 export default function Dashboard() {
@@ -48,6 +50,7 @@ function DashboardBody({ input }: { input: PlanInput }) {
     openQuickAdd();
     router.setParams({ quickAdd: undefined });
   }, [quickAdd, openQuickAdd, router]);
+  const { isPro } = usePro();
   const { active, profiles } = useProfiles();
   const model = useDashboardModel(input);
   const { todayStr, empty } = model;
@@ -59,12 +62,23 @@ function DashboardBody({ input }: { input: PlanInput }) {
   const { currency } = input.settings;
   const money = (v: number) => formatMoney(v, currency);
 
+  // A debt can be paid from any of the user's accounts: ask when there is more than one.
+  const payFrom = whereOptions({ mainName: input.settings.mainAccountName ?? 'Main account', accounts: input.accounts ?? [], debts: [], isPro, current: MAIN_WHERE });
+  const [paying, setPaying] = useState<UpcomingItem | null>(null);
+  const onPaidFrom = (u: UpcomingItem, where: Where) => {
+    setPaying(null);
+    if (u.markPaid.kind !== 'debt') return;
+    const { accountId } = placeOf(where);
+    const from = { ...u, markPaid: { ...u.markPaid, ...(accountId ? { accountId } : {}) } };
+    askInBalance(input, { title: u.title, kind: u.kind, date: u.date, accountId }, todayStr, (inBalance) => void pay(from, inBalance));
+  };
   const onPaid = (u: UpcomingItem) => {
     const what = u.markPaid;
     const item = what.kind === 'recurring' ? input.recurring.find((r) => r.id === what.recurringId) : what.kind === 'planned' ? input.transactions.find((t) => t.id === what.transactionId) : undefined;
     if (item && 'transferId' in item && item.transferId) return void pay(u, false);
     const cheque = what.kind === 'cheque' ? input.cheques.find((x) => x.id === what.chequeId) : undefined;
     if (cheque) return askCleared(cheque, input.settings.startingBalanceDate, todayStr, (inBalance) => void pay(u, inBalance));
+    if (what.kind === 'debt' && payFrom.length > 1) return setPaying(u);
     askInBalance(input, { title: u.title, kind: u.kind, date: u.date, accountId: item?.accountId, cardId: item?.cardId }, todayStr, (inBalance) => void pay(u, inBalance));
   };
   const pay = async (u: UpcomingItem, inBalance: boolean) => {
@@ -163,6 +177,13 @@ function DashboardBody({ input }: { input: PlanInput }) {
         <HomeCards ctx={ctx} editHomeTip={tips.editHome} />
       </Screen>
       {undo ? <UndoBar message={undo.message} onUndo={onUndo} onDismiss={dismissUndo} /> : null}
+      <Sheet visible={paying != null} onClose={() => setPaying(null)} title="Paid from which account?" testID="paid-from-sheet">
+        <View style={{ gap: Spacing.two }}>
+          {payFrom.map((o, i) => (
+            <Button key={o.value} label={o.label} variant="secondary" onPress={() => paying && onPaidFrom(paying, o.value)} testID={`paid-from-${i}`} />
+          ))}
+        </View>
+      </Sheet>
       <BalanceSheet visible={sheet === 'balance'} onClose={closeSheet} />
       <PaydaySheet visible={sheet === 'payday'} onClose={closeSheet} />
       <RemindersSheet visible={sheet === 'reminders'} onClose={closeSheet} />

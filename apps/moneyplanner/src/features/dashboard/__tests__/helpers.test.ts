@@ -39,6 +39,15 @@ describe('dashboard helpers', () => {
       { id: 'a', label: 'Rent', value: 500 },
     ]);
   });
+  it('gives debt payments and cheques a bar each, sorted with the categories', () => {
+    const cats = [{ id: 'a', name: 'Rent', kind: 'cost' as const, sort: 0, archived: false }];
+    expect(categoryBars({ a: 500 }, cats, { debtPayments: 200, cheques: 900 }).map((b) => [b.id, b.label, b.value])).toEqual([
+      ['cheques', 'Cheques', 900],
+      ['a', 'Rent', 500],
+      ['debts', 'Debt payments', 200],
+    ]);
+    expect(categoryBars({ a: 500 }, cats, { debtPayments: 0, cheques: 0 })).toHaveLength(1);
+  });
   it('labels the balance date', () => {
     expect(balanceLabel('2026-11-21', '2026-11-21')).toBe('Balance today');
     expect(balanceLabel('2026-12-01', '2026-11-21')).toBe('Balance on 1 Dec');

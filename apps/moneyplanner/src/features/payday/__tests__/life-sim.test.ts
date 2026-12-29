@@ -174,7 +174,7 @@ async function live(seed: number) {
     if (chance(0.08)) {
       const owed = cardsOwed(await see(), day)[0].owed;
       const amount = Math.max(1000, chance(0.5) ? owed : chance(0.5) ? Math.floor(owed / 2) : owed + 5000);
-      await saveDebtPayment(repo, { id: id(), debtId: 'card', date: day, amount, kind: chance(0.6) ? 'regular' : chance(0.5) ? 'extra' : 'partial', note: '' }, 'add', day);
+      await saveDebtPayment(repo, { id: id(), debtId: 'card', date: day, amount, kind: chance(0.6) ? 'regular' : chance(0.5) ? 'extra' : 'partial', note: '', ...(chance(0.4) ? { accountId: 'savings' } : {}) }, 'add', day);
       did.push(`paid card ${amount}`);
     }
 

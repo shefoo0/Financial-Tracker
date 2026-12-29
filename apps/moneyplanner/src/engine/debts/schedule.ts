@@ -12,6 +12,7 @@ import type {
   PlanInput,
 } from '@/types';
 import { addDays, addMonthKey, addMonths, compareDates, daysInMonth, monthKey, monthStart, toISODate } from '@/lib/dates';
+import { accountOf, countsAfterStart } from '../accounts';
 import { occurrencesInRange } from '../recurring';
 
 export interface DebtScheduledPayment {
@@ -23,6 +24,8 @@ export interface DebtScheduledPayment {
   amount: Fils;
   kind: 'loan' | 'card' | 'plan';
   label: string;
+  /** A logged payment's account; missing = the main account, which scheduled ones are expected to leave. */
+  accountId?: string | null;
 }
 
 /** Hard cap on months simulated per debt (a runaway guard: 125 years). */
@@ -371,17 +374,16 @@ export function allDebtPayments(input: PlanInput, from: ISODate, to: ISODate): D
 
 /**
  * Everything that leaves the bank for debts between from and to: scheduled payments plus logged
- * payments dated after the starting balance date (earlier ones are already in the balance).
+ * payments dated after their account's starting balance date (earlier ones are already in the balance).
  * A logged 'regular' payment has already replaced its month's scheduled one, so nothing is counted twice.
  */
 export function debtOutflows(input: PlanInput, from: ISODate, to: ISODate): DebtScheduledPayment[] {
   const out = allDebtPayments(input, from, to);
-  const sbd = input.settings?.startingBalanceDate;
   for (const d of activeDebts(input)) {
     for (const p of paymentsOf(input, d.id)) {
       if (compareDates(p.date, from) < 0 || compareDates(p.date, to) > 0) continue;
-      if (sbd && compareDates(p.date, sbd) <= 0) continue;
-      out.push({ debtId: d.id, date: p.date, originalDate: p.date, amount: p.amount, kind: d.type, label: `${d.name} payment (logged)` });
+      if (input.settings?.startingBalanceDate && !countsAfterStart(accountOf(p, input), p.date, input)) continue;
+      out.push({ debtId: d.id, date: p.date, originalDate: p.date, amount: p.amount, kind: d.type, label: `${d.name} payment (logged)`, ...(p.accountId ? { accountId: p.accountId } : {}) });
     }
   }
   return out.sort(byDate);

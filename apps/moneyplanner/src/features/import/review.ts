@@ -1,7 +1,8 @@
 // Pure logic of the review screen: rows with their suggested category, duplicates, fixes and the totals.
 import type { CategoryRule, ParsedRow } from '@/import/parse';
 import { dedupe, matchPlan, merchantKey, suggestCategory, type PlannedFlow } from '@/import/parse';
-import { MAIN_ACCOUNT_ID, type Category, type Debt, type DebtPayment, type Fils, type ISODate, type Kind, type Transaction } from '@/types';
+import { compareDates } from '@/lib/dates';
+import { MAIN_ACCOUNT_ID, type Category, type CreditCard, type Debt, type DebtPayment, type Fils, type ISODate, type Kind, type Transaction } from '@/types';
 
 /** Rows below this confidence are shown with "Check this". */
 export const LOW_CONFIDENCE = 0.7;
@@ -255,11 +256,26 @@ export function toTransactions(rows: ReviewRow[], importId: string, idFor: (inde
 }
 
 /**
+ * What the ticked purchases (less refunds) from up to the day a card's balance was set come to. By their dates they
+ * don't add to what is owed (that balance is taken to hold them already).
+ */
+export function olderThanBalance(rows: ReviewRow[], card: Pick<CreditCard, 'id' | 'balanceDate'>): Fils {
+  return rows
+    .filter((r) => r.selected && r.cardId === card.id && !r.cardPayment && compareDates(r.date, card.balanceDate) <= 0)
+    .reduce((s, r) => s + (r.kind === 'cost' ? r.amount : -r.amount), 0);
+}
+
+/**
  * Ticked card payments as payments on their card: the card's balance goes down and the forecast's expected payment
  * for that statement is replaced (a 'regular' payment), like paying it by hand in Debts.
  */
-export function toCardPayments(rows: ReviewRow[], idFor: (index: number) => string): DebtPayment[] {
+export function toCardPayments(rows: ReviewRow[], idFor: (index: number) => string, logged: DebtPayment[] = []): DebtPayment[] {
+  // A card statement doesn't say which bank paid it: the one that paid the card last time.
+  const lastFrom = (cardId: string) => logged.filter((p) => p.debtId === cardId).sort((a, b) => compareDates(b.date, a.date))[0]?.accountId;
+  const from = (r: ReviewRow) => r.accountId ?? lastFrom(r.cardId!);
   return rows
     .filter((r) => r.selected && paysCard(r))
-    .map((r) => ({ id: idFor(r.index), debtId: r.cardId!, date: r.date, amount: r.amount, kind: 'regular' as const, note: `Imported: ${r.description}`.slice(0, 200) }));
+    .map((r) => ({ id: idFor(r.index), debtId: r.cardId!, date: r.date, amount: r.amount, kind: 'regular' as const, note: `Imported: ${r.description}`.slice(0, 200), ...place(from(r)) }));
 }
+
+const place = (accountId: string | null | undefined) => (accountId && accountId !== MAIN_ACCOUNT_ID ? { accountId } : {});

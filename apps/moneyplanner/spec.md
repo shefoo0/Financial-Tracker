@@ -48,7 +48,9 @@ Currency label (AED), salary amount and payday, current bank balance, a "buffer"
 ### 4. Dashboard (the spreadsheet's Dashboard, improved)
 - **This month:** total income, recurring costs, one-time costs, total spend, free money, spent as % of income.
 - **Year:** month-by-month table (income, spend, free money, running total of free money), year totals, average monthly spend, highest-spend month.
-- **Spending by category** for the selected month and the year.
+- **Paying a card (developer, 2026-12-29):** the card's page opens on "Pay this card": the amount due is filled in, "Paid from" offers every account (Pro; hidden with only the main one) and starts on the account used last. A logged payment can be tapped to change its amount, date or account. "Paid" in Coming up asks for the account when there is more than one. Payments read from a bank statement leave that bank; from a card statement, the bank that paid the card last.
+- **Card statement import:** purchases dated up to the day the card's balance was set only add to what is owed when the user says they were not in it (asked once per import, with the amount).
+- **Spending by category** for the selected month and the year, with a bar for debt payments and one for cheques (they have no category), so the bars add up to what was spent. Month and the This month card list both too.
 - **Balance card:** balance today, the lowest balance ahead and its date, by account, and "See ahead". The payday line is the only chart at the top of Home.
 - **Your balance ahead (developer, 2026-12, free):** the same line for 1W, 1M, 3M, 6M or 1Y with amounts at the side and dates below, a gold dot on every payday, and a finger to read any day (its amount and date show on the axes); below it the lowest point against the buffer and the end of each month.
 - New months and years appear automatically; there are no tabs to copy.

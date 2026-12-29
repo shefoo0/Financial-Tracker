@@ -1,5 +1,9 @@
 # Money Planner releases
 
+## 1.0.0 (versionCode 4), closed test update
+
+Cheques and debt payments in Spending by category (Home) and in Month's summary (asked by the developer 2026-12-29). Card payments: the account they were paid from can be chosen and changed; a card statement asks whether older purchases are still to pay. Database v9 (one new column; older data reads as before). Listing: release notes only; store forms: no change.
+
 ## 1.0.0 (versionCode 3), closed test update
 
 New: Search, Add again and Your week (design agreed 2026-12-25). Listing: both descriptions and the release notes changed (store/listing.md); store forms: no change (nothing new is collected, no new permission).

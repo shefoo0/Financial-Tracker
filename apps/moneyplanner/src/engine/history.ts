@@ -64,14 +64,14 @@ export function balanceHistory(input: PlanInput, today: ISODate, days: number): 
     const names = new Map(input.debts.map((d) => [d.id, d.name]));
     for (const p of input.debtPayments) {
       if (!names.has(p.debtId) || compareDates(p.date, lo) < 0 || compareDates(p.date, today) > 0) continue;
-      flows.push({ date: p.date, label: `${names.get(p.debtId)} payment`, kind: 'cost', amount: p.amount, source: 'debt', refId: p.debtId });
+      addFlow({ date: p.date, label: `${names.get(p.debtId)} payment`, kind: 'cost', amount: p.amount, source: 'debt', refId: p.debtId }, { accountId: p.accountId });
     }
     for (const c of input.cheques ?? []) {
       if (c.status !== 'cleared' || compareDates(chequeDay(c), lo) < 0 || compareDates(chequeDay(c), today) > 0) continue;
       flows.push({ date: chequeDay(c), label: `Cheque to ${c.payee}`, kind: 'cost', amount: c.amount, source: 'cheque', refId: c.id });
     }
   }
-  // Debt payments and cheques leave the main account.
+  // Cheques leave the main account.
   for (const f of flows) if (!accountOfFlow.has(f)) accountOfFlow.set(f, MAIN_ACCOUNT_ID);
   const byDay = new Map<ISODate, ForecastEvent[]>();
   for (const f of flows) {

@@ -126,6 +126,8 @@ function DebtEditor({ data, debt, initialType }: { data: DebtData; debt: Debt | 
   const title = debt ? `Edit ${TYPE_LABEL[type].toLowerCase()}` : `New ${TYPE_LABEL[type].toLowerCase()}`;
   const payments = input.debtPayments.filter((p) => p.debtId === debt?.id);
 
+  const log = debt ? <PaymentLog debt={debt} payments={payments} input={input} due={stat ? (stat.nextPayment?.amount ?? stat.remaining) || null : null} /> : null;
+
   // Facts for the card form.
   const cardBalance = form.balance ?? 0;
   const minNow = minimumPayment(cardBalance, decimalNumber(form.minPct) ?? 0, form.minFloor ?? 0);
@@ -150,6 +152,8 @@ function DebtEditor({ data, debt, initialType }: { data: DebtData; debt: Debt | 
         ) : null}
 
         {debt && stat ? <Summary debt={debt} stat={stat} money={money} now={now} progress={progressOf(debt, input, stat.nextPayment?.date, now)} /> : null}
+        {/* Paying is what a card is opened for: it comes before its settings. */}
+        {debt?.type === 'card' ? log : null}
 
         <Card style={styles.group}>
           <TextField
@@ -255,7 +259,7 @@ function DebtEditor({ data, debt, initialType }: { data: DebtData; debt: Debt | 
         {debt ? (
           <>
             {!debt.archived ? <Schedule debt={debt} input={input} now={now} currency={currency} cardName={debt.type === 'plan' ? data.all.find((d) => d.id === debt.cardId)?.name : null} /> : null}
-            <PaymentLog debtId={debt.id} payments={payments} currency={currency} />
+            {debt.type === 'card' ? null : log}
             <Button
               label={debt.archived ? 'Move back to active debts' : 'Mark as paid off'}
               variant="secondary"

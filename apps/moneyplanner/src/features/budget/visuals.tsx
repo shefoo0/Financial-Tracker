@@ -233,11 +233,11 @@ export interface StackPart {
   color: string;
 }
 
-/** The colours of the Left to plan parts (design/budget: bills slate, budgets accent, goals blue, free = track). */
+/** The colours of the Left to plan parts (design/budget: bills slate, budgets accent, goals blue, free = track), and of Month's debt payments and cheques. */
 export function usePlanColors() {
   const c = useTheme();
   const dark = useColorScheme() === 'dark';
-  return { bills: dark ? '#8C98B8' : '#5E6B85', budgets: c.accent, goals: dark ? '#6EA8FF' : '#1E4FA8', free: c.gold };
+  return { bills: dark ? '#8C98B8' : '#5E6B85', budgets: c.accent, goals: dark ? '#6EA8FF' : '#1E4FA8', free: c.gold, debts: dark ? '#E39AAE' : '#A8476A', cheques: dark ? '#B79AE0' : '#7550A3' };
 }
 
 /** One bar split into parts, with a thin gap between them. */

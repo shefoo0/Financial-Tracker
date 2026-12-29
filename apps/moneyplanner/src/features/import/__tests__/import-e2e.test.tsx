@@ -4,7 +4,7 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 import { strToU8, zipSync } from 'fflate';
 import { useEffect, useState, type ReactElement } from 'react';
-import { StyleSheet, Text } from 'react-native';
+import { Alert, StyleSheet, Text } from 'react-native';
 import { Spacing } from '@/constants/theme';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
@@ -297,6 +297,26 @@ describe('milestone 3b: statements into accounts and cards', () => {
     expect(await repo.listDebtPayments()).toMatchObject([{ debtId: 'visa', amount: 200000 }]);
     expect(await repo.getImportTemplate('card-dec.txt')).toMatchObject({ cardId: 'visa' });
     expect((await repo.listImports())[0]).toMatchObject({ cardId: 'visa' });
+  });
+
+  it.each([
+    // Purchases of 144.90 less a refund of 120.
+    ['Yes, add them', 14490 - 12000],
+    ['No, already counted', 0],
+  ])('purchases from before the card balance was set: "%s" decides what is owed; the payment comes from the last bank used', async (answer, balance) => {
+    const visa = card({ id: 'visa', name: 'Visa', balance: 0, balanceDate: '2026-12-20' });
+    const earlier = { id: 'old', debtId: 'visa', date: '2026-10-25', amount: 100, kind: 'regular' as const, note: '', accountId: 'sav' };
+    const { repo } = await open({ debts: [visa], accounts: [SAV], debtPayments: [earlier] });
+    const ask = jest.spyOn(Alert, 'alert').mockImplementation((_t, _m, b) => b?.find((x) => x.text === answer)?.onPress?.());
+    bytes.mockResolvedValue(strToU8(CARD));
+    await readIt(file('card-dec.txt', 'text/plain'));
+    await screen.findByTestId('review-row-0');
+    await importAll();
+    expect(ask).toHaveBeenCalledTimes(1);
+    expect(ask.mock.calls[0][0]).toBe('Still to pay on Visa?');
+    expect((await repo.listDebts())[0]).toMatchObject({ balance });
+    expect((await repo.listDebtPayments()).find((p) => p.id !== 'old')).toMatchObject({ amount: 200000, accountId: 'sav' });
+    ask.mockRestore();
   });
 
   it('a bank CSV into savings: a transfer pairs with the saved item in the main account; "Not a transfer" undoes it', async () => {

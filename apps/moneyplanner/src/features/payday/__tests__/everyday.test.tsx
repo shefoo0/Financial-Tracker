@@ -67,6 +67,23 @@ describe('the balance was typed in today', () => {
     expect(accountBalances(await repo.exportAll(), TODAY)[0].balance).toBe(500000);
   });
 
+  it('a card payment comes off the account it was paid from, and moves when that is changed', async () => {
+    const sav = { id: 'sav', name: 'ADCB', type: 'bank' as const, startingBalance: 300000, startingBalanceDate: TODAY, archived: false, sort: 1, createdAt: TODAY };
+    const repo = await setup(TODAY, { accounts: [sav], debts: [card({ balance: 10000, balanceDate: TODAY })] });
+    const balances = async () => accountBalances(await repo.exportAll(), TODAY).map((a) => a.balance);
+    const p = { id: 'p', debtId: 'C1', date: TODAY, amount: 10000, kind: 'regular' as const, note: '', accountId: 'sav' };
+    const total = await at(repo);
+    await saveDebtPayment(repo, p, 'add', TODAY);
+    expect(await balances()).toEqual([500000, 290000]);
+    expect(await at(repo)).toBe(total);
+    const { accountId: _, ...fromMain } = p;
+    await saveDebtPayment(repo, fromMain, 'add', TODAY, p);
+    expect(await balances()).toEqual([490000, 300000]);
+    await saveDebtPayment(repo, fromMain, 'delete', TODAY);
+    expect(await balances()).toEqual([500000, 300000]);
+    expect(await at(repo)).toBe(total);
+  });
+
   it('a salary the typed balance already holds is not added again, now or on its date', async () => {
     const repo = await setup(TODAY);
     const input = await repo.exportAll();
