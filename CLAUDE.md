@@ -63,9 +63,10 @@ publish.
   graphics, pages, signed builds, store consoles). Secrets never go in chat or
   the repo; signing keys live in `~/.app-signing/`.
 - `.claude/agents/` — sub-agents: `app-developer`, `code-reviewer`,
-  `test-engineer`, `qc-inspector`, `market-researcher`, `app-scout`. Their
+  `test-engineer`, `qc-inspector`, `app-auditor` (the strictest whole-app audit;
+  run it before every store upload), `market-researcher`, `app-scout`. Their
   `tools` lists leave out `Agent`, so only the main session delegates. They
-  have `maxTurns` limits; developer, tester and QC keep lessons in
+  have `maxTurns` limits; developer, tester, QC and auditor keep lessons in
   `.claude/agent-memory/<name>/MEMORY.md` (commit these).
 - `.claude/settings.json` + `.claude/hooks/guard-bash.mjs` — a PreToolUse hook
   that allows Expo's free cloud only for iOS (build/submit/credentials with

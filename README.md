@@ -8,6 +8,7 @@ A team of Claude Code sub-agents that turns an app idea into a store-ready **Exp
 | **app-developer** | `.claude/agents/app-developer.md` | Builds one feature or screen. Several run in parallel on separate files. |
 | **code-reviewer** | `.claude/agents/code-reviewer.md` | Read-only review for bugs, gaps against the spec and store-rejection risks, with `file:line` evidence |
 | **test-engineer** | `.claude/agents/test-engineer.md` | Writes Jest tests and runs the type checker, linter, `expo-doctor`, tests and bundle exports. It doesn't touch app code. |
+| **app-auditor** | `.claude/agents/app-auditor.md` | The strictest check, all in one: code review, tests that prove bugs, real-life use on large and small phones, money sums, privacy, ads, speed and store rules, with a release verdict. Ask for it before every upload: "audit the app". |
 | **market-researcher** | `.claude/agents/market-researcher.md` | Researches one store niche for `/find-ideas`: top apps, review complaints, ideas with evidence |
 | **app-scout** | `.claude/agents/app-scout.md` | Studies the popular apps around your idea for `/similar-ideas`: competitors, chart leaders, neighbouring audiences, and variations close to your idea |
 | **qc-inspector** | `.claude/agents/qc-inspector.md` | Final pass or fail against the store guidelines, listing limits, privacy answers versus the code, leftover placeholders and hidden costs |
