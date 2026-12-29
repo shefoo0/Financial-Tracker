@@ -15,7 +15,7 @@ import { newId } from '@/lib/id';
 import { formatMoney } from '@/lib/money';
 import { usePro } from '@/lib/pro';
 import type { Debt, DebtPayment, Fils, ISODate, PlanInput } from '@/types';
-import { duesAround, pays, withoutPayment } from './cardDue';
+import { dueChoice, pays, withoutPayment } from './cardDue';
 import { PAYMENT_KIND_LABEL } from './helpers';
 
 /** "28 Mar" */
@@ -56,8 +56,10 @@ export function PaymentLog({ debt, payments, input, due = null }: { debt: Debt; 
   const kindOf = (p: DebtPayment) => (standsForDue(p, input) ? 'regular' : p.kind);
   // Paid between two due days, it can be late for one or early for the other: the user can say which.
   const base = useMemo(() => (open ? (editing ? withoutPayment(input, editing.id) : input) : null), [open, editing, input]);
-  const dues = base && kind === 'regular' ? duesAround(base, debtId, date) : [];
-  const picked = base && dues.length > 1 ? (forDue ?? pays(base, { id: '', debtId, date, amount: amount ?? 0, kind: 'regular', note: '' })) : null;
+  const plain: DebtPayment = { id: '', debtId, date, amount: amount ?? 0, kind: 'regular', note: '' };
+  const choice = base && kind === 'regular' ? dueChoice(base, plain) : null;
+  const dues = choice?.ask ?? [];
+  const picked = base && dues.length > 1 ? (forDue ?? pays(base, plain)) : null;
 
   const start = (p: DebtPayment | null) => {
     setEditing(p);
@@ -85,7 +87,7 @@ export function PaymentLog({ debt, payments, input, due = null }: { debt: Debt; 
     setError(null);
     setSaving(true);
     try {
-      await add({ id: editing?.id ?? newId(), debtId, date, amount, kind, note: editing?.note ?? '', ...placeOf(where) }, editing ?? undefined, kind === 'regular' ? forDue : null);
+      await add({ id: editing?.id ?? newId(), debtId, date, amount, kind, note: editing?.note ?? '', ...placeOf(where) }, editing ?? undefined, kind === 'regular' ? (forDue ?? choice?.due) : null);
       setOpen(false);
       setEditing(null);
     } catch {

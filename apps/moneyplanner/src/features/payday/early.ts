@@ -169,12 +169,12 @@ export async function saveDebtPayment(repo: Repository, p: DebtPayment, action: 
   // Read from a statement: a balance typed that day already had it.
   const moves = (x: DebtPayment | undefined): x is DebtPayment => !!x && x.date === today && !IMPORTED.test(p.note) && !saidByStatement(input, { kind: 'payment', id: p.id });
   const place = (x: DebtPayment, net: Fils): BalanceMove => ({ accountId: x.accountId, net });
-  // What it was said to pay is due again when it goes, or when the user makes it an ordinary payment.
-  const again = action === 'delete' || p.kind !== 'extra' ? dueAgain(input, p.id) : {};
+  // What it was said to pay is due again when it goes, or when it is changed and not said to pay it any more.
+  const again = dueAgain(input, p.id);
   // The user said which due payment it is for.
   const said = action === 'add' && p.kind === 'regular' && due ? payDue(withoutPayment(input, p.id), p, due).writes : null;
   await repo.applyWrites({
-    debtOverrides: said?.debtOverrides ?? again.debtOverrides,
+    debtOverrides: [...(again.debtOverrides ?? []).filter((o) => !said?.remove?.debtOverrides?.includes(o.id)), ...(said?.debtOverrides ?? [])],
     remove: { debtOverrides: [...(again.remove?.debtOverrides ?? []), ...(said?.remove?.debtOverrides ?? [])], ...(action === 'delete' ? { debtPayments: [p.id] } : {}) },
     ...(action === 'add' ? { debtPayments: said?.debtPayments ?? [p] } : {}),
     ...todaysBalanceWrites(input, [...(moves(before) ? [place(before, before.amount)] : []), ...(moves(p) ? [place(p, action === 'add' ? -p.amount : p.amount)] : [])], today),

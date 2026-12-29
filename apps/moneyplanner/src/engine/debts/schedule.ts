@@ -278,8 +278,8 @@ function cardSim(card: CreditCard, input: PlanInput, to: ISODate): Sim {
         const more = sum(purchases.slice(billed).filter((x) => compareDates(x.date, nextCloses) <= 0)) + sum(instalments.filter((x) => monthKey(x.date) === monthKey(nextDue)));
         const next = o?.skip ? 0 : (o?.newAmount ?? cardPaymentFor(card, owed - bill + more));
         const [here, there] = [Math.abs(p.amount - rest), Math.abs(p.amount - next)];
-        // Bills that come to about the same every month: the nearest due day.
-        const alike = Math.abs(rest - next) <= rest / 20;
+        // Exactly one of them wins. Bills that come to about the same every month: the nearest due day.
+        const alike = (here === 0) === (there === 0) && Math.abs(rest - next) <= rest / 20;
         if (next > 0 && (alike ? diffDays(due, p.date) >= diffDays(p.date, nextDue) : here >= there)) continue;
       }
       used.add(p.id);

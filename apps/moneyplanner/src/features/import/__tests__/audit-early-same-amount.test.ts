@@ -77,3 +77,11 @@ it('a fixed AED 500 paid eight days late is for the bill that was due, not the n
   await byHand(r, '2027-02-13', 50_000);
   expect(await at('2027-02-13')).toEqual({ main: 950_000, next: '2027-03-05' });
 });
+
+// The minimum (5%) falls a little each month: AED 300.00 was due on 25 February (not logged), then AED 285.00 on 25 March.
+it('a minimum payment read from the bank on 5 March goes to the bill it matches to the fil, not to the one before', async () => {
+  const { r, at } = await person({ plan: 'minimum', balance: 600_000, statementDay: 1, dueDay: 25, minPct: 5, minFloor: 0, balanceDate: '2027-01-26' });
+  expect(await at('2027-03-04')).toEqual({ main: 970_000, next: '2027-03-25' });
+  await byImport(r, '2027-03-05', 28_500);
+  expect(await at('2027-03-05')).toEqual({ main: 941_500, next: '2027-04-25' });
+});

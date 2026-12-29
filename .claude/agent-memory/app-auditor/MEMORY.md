@@ -12,3 +12,5 @@
 - In simulations use a real generator (mulberry32) and first check that the harness catches a known bug; a poor one passed everything.
 - Card statement: a refund after the statement closed leaves "left" above what is owed. Banks bill the same way; not a bug.
 - Guessing which bill a payment is for: test habits (always early, always late, twice a month) with the SAME amount every month, and with one earlier bill never logged; equal amounts are where the guess fails. Compare each habit with the previous commit.
+- A question the form asks only sometimes: test the days it is NOT asked too, and the month after it was answered (early loan payments were counted twice there).
+- Property test for edits: add, edit a few times, then compare with logging the last version straight away; delete must give the starting state back.
