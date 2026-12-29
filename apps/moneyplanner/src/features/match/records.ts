@@ -3,7 +3,7 @@
 // account. Every link can be seen and changed later. Pure functions: what to save comes back as one WriteSet.
 import type { WriteSet } from '@/data/repository';
 import { allDebtPayments, chequeDay, occurrencesInRange } from '@/engine';
-import { skipIdOf } from '@/features/debts/cardDue';
+import { payDue } from '@/features/debts/cardDue';
 import { addDays, compareDates, diffDays, monthKey } from '@/lib/dates';
 import { descriptionSimilarity } from '@/import/parse';
 import { MAIN_ACCOUNT_ID, type DebtPayment, type Fils, type ISODate, type Kind, type MatchRef, type PlanInput, type StatementMatch, type Transaction } from '@/types';
@@ -118,14 +118,8 @@ export function linkRow(input: PlanInput, row: BankRow, ref: RecordRef, ids: { m
       const debt = input.debts.find((x) => x.id === ref.id);
       if (!debt) return null;
       const id = ids.makeId();
-      // As in markPaid: a regular payment stands for its own month's.
-      const otherMonth = monthKey(row.date) !== monthKey(ref.date);
-      const payment: DebtPayment = { id, debtId: debt.id, date: row.date, amount: row.amount, kind: otherMonth ? 'extra' : 'regular', note: '', ...paidFrom(null) };
-      if (!otherMonth) return { debtPayments: [payment], matches: [link({ kind: 'payment', id }, { remove: { debtPayments: [id] } })] };
-      const changed = input.debtOverrides.find((o) => o.debtId === debt.id && o.originalDate === ref.date);
-      const skip = { newDate: null, newAmount: null, ...changed, id: changed?.id ?? skipIdOf(id), debtId: debt.id, originalDate: ref.date, skip: true };
-      const undo: WriteSet = { remove: { debtPayments: [id], ...(changed ? {} : { debtOverrides: [skip.id] }) }, ...(changed ? { debtOverrides: [changed] } : {}) };
-      return { debtPayments: [payment], debtOverrides: [skip], matches: [link({ kind: 'payment', id }, undo)] };
+      const { writes, undo } = payDue(input, { id, debtId: debt.id, date: row.date, amount: row.amount, note: '', ...paidFrom(null) }, ref.date);
+      return { ...writes, matches: [link({ kind: 'payment', id }, undo)] };
     }
     case 'cheque': {
       const c = input.cheques.find((x) => x.id === ref.id);
@@ -169,7 +163,8 @@ export function joinWrites(sets: (WriteSet | null | undefined)[]): WriteSet {
 export function unlink(input: PlanInput, m: StatementMatch): WriteSet {
   let undo = JSON.parse(m.undo) as WriteSet;
   // The card's statement and the bank's can both be linked to one payment: it goes with the last of them.
-  if (m.ref.kind === 'payment' && undo.remove?.debtPayments?.includes(m.ref.id) && matchesOf(input, m.ref).some((x) => x.id !== m.id)) undo = {};
+  const shared = m.ref.kind === 'payment' && undo.remove?.debtPayments?.includes(m.ref.id) ? matchesOf(input, m.ref).find((x) => x.id !== m.id) : undefined;
+  if (shared) undo = { matches: [{ ...shared, undo: m.undo }] };
   const back = <T extends { id: string }>(was: T[] | undefined, now: T[], keys: string[]) =>
     was?.flatMap((old) => {
       const current = now.find((x) => x.id === old.id);
@@ -259,6 +254,21 @@ function settle(first: WriteSet, then: WriteSet): WriteSet {
     { ...first, transactions: keep(first.transactions, then.transactions), debtPayments: keep(first.debtPayments, then.debtPayments), cheques: keep(first.cheques, then.cheques), overrides: keep(first.overrides, then.overrides), debtOverrides: keep(first.debtOverrides, then.debtOverrides) },
     then,
   ]);
+}
+
+/**
+ * True when the statement is what said this record happened (it was still expected, or not there): a balance typed on
+ * that day was read from the bank, so it already held it and the import never moved it.
+ */
+export function saidByStatement(input: Pick<PlanInput, 'matches'>, ref: MatchRef): boolean {
+  return (input.matches ?? []).some((m) => {
+    if (refKey(m.ref) !== refKey(ref)) return false;
+    const was = JSON.parse(m.undo) as WriteSet;
+    if (ref.kind === 'transaction') return !!was.transactions?.[0]?.planned;
+    if (ref.kind === 'payment') return !!was.remove?.debtPayments?.includes(ref.id);
+    if (ref.kind === 'cheque') return !!was.cheques?.[0] && was.cheques[0].status !== 'cleared';
+    return !!was.remove?.overrides?.length || (!!was.overrides?.[0] && !was.overrides[0].paid);
+  });
 }
 
 /** The links of one record. */

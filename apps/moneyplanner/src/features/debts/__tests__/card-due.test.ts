@@ -8,8 +8,9 @@ import { saveDebtPayment } from '@/features/payday/early';
 import type { ParsedRow } from '@/import/parse';
 import type { DebtPayment, PlanInput, StatementMatch } from '@/types';
 
-import { settleCardPayment } from '../cardDue';
-import { card } from '../testing/fixtures';
+import { markPaid } from '@/features/payday/markPaid';
+import { debtSchedule } from '@/engine';
+import { card, loan } from '../testing/fixtures';
 
 const TODAY = '2027-04-06';
 /** 3,000 bought on 12 Mar (due 28 Mar), 70 on 20 Mar (due 28 Apr); AED 10,000 in the bank. */
@@ -55,10 +56,23 @@ it('moving it to the month the bill was due in makes it an ordinary payment', as
   expect(await now()).toEqual({ main: 700_000, owed: 7_000 });
 });
 
-it('leaves payments in the month they are due, extra ones and loans as they are', async () => {
+it('"Paid" on a bill of another month, then deleting that payment: the bill is back with the amount the user had set', async () => {
   const { r } = await person();
+  await r.upsertDebtOverride({ id: 'mine', debtId: 'v', originalDate: '2027-04-28', newDate: null, newAmount: 5_000, skip: false });
+  await markPaid(r, (await r.exportAll()) as unknown as PlanInput, { kind: 'debt', debtId: 'v', originalDate: '2027-04-28', date: '2027-04-28', amount: 5_000 } as never, TODAY, () => 'x');
+  expect(await r.listDebtOverrides()).toMatchObject([{ id: 'skip-x', skip: true }]);
+  await saveDebtPayment(r, (await r.listDebtPayments())[0], 'delete', TODAY);
+  expect(await r.listDebtOverrides()).toMatchObject([{ originalDate: '2027-04-28', newAmount: 5_000, skip: false }]);
+});
+
+it('a loan paid three days late, on the 1st: that month is paid once and the next one is still due', async () => {
+  const { r } = await person();
+  await r.upsertDebt(loan({ id: 'l', balance: 1_000_000, balanceDate: '2027-01-01', monthlyPayment: 100_000, paymentDay: 28 }));
+  await saveDebtPayment(r, pay({ debtId: 'l', amount: 100_000 }), 'add', TODAY);
   const p = (await r.exportAll()) as unknown as PlanInput;
-  for (const x of [pay({ date: '2027-03-25' }), pay({ kind: 'extra' }), pay({ debtId: 'loan' })]) expect(settleCardPayment(p, x)).toEqual({ payment: x, skip: null });
+  // January and February on their days, March on 1 April.
+  expect(accountBalances(p, TODAY)[0].balance).toBe(1_000_000 - 300_000 - 300_000);
+  expect(debtSchedule(p.debts.find((d) => d.id === 'l')!, p, '2027-03-01', '2027-04-30').map((x) => x.date)).toEqual(['2027-04-28']);
 });
 
 it('a matched transfer does not hide another transfer of the same amount', async () => {

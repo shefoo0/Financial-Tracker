@@ -3,7 +3,8 @@ import type { Repository, WriteSet } from '@/data/repository';
 import { accountBalances } from '@/engine/balances';
 import { accountOf, cardOf, placeOfOccurrence, startOf } from '@/engine/accounts';
 import { applyOverridePatch, type OverrideAction } from '@/features/items/overrides';
-import { settleCardPayment, skipIdOf } from '@/features/debts/cardDue';
+import { dueAgain } from '@/features/debts/cardDue';
+import { saidByStatement } from '@/features/match/records';
 import { compareDates } from '@/lib/dates';
 import { MAIN_ACCOUNT_ID, type Cheque, type DebtPayment, type Fils, type ISODate, type OccurrenceOverride, type PlanInput, type RecurringItem, type Transaction } from '@/types';
 
@@ -98,7 +99,8 @@ export async function setOccurrencePaid(
   const action = applyOverridePatch(existing, { recurringId: item.id, originalDate }, { paid, ...(chosen ? { accountId: chosen.accountId, cardId: chosen.cardId } : {}), ...(early ? { newDate: today } : back ? { newDate: null } : {}) }, args.makeId);
   await write(repo, action);
   if (paid && !args.inBalance && compareDates(date, today) >= 0) await addToTodaysBalance(repo, args.place ?? placeOfOccurrence(item, existing), today, net);
-  if (back || (!paid && existing?.paid && date === today)) await addToTodaysBalance(repo, placeOfOccurrence(item, existing), date, -net);
+  const said = !paid && saidByStatement({ matches: await repo.listMatches() }, { kind: 'occurrence', id: item.id, date: originalDate });
+  if (!said && (back || (!paid && existing?.paid && date === today))) await addToTodaysBalance(repo, placeOfOccurrence(item, existing), date, -net);
   return action;
 }
 
@@ -130,10 +132,13 @@ const newToday = (t: Transaction | null, today: ISODate): Fils => (t && t.date =
 /** Saves (`next`) or deletes (`next` null) a one-time item, so that one dated today moves a balance typed today as well. */
 export async function saveOneTime(repo: Repository, next: Transaction | null, before: Transaction | null, today: ISODate): Promise<void> {
   if (before?.transferId) return saveTransferSide(repo, next, before);
+  const matches = before ? await repo.listMatches() : [];
   if (next) await repo.upsertTransaction(next);
   else if (before) await repo.deleteTransaction(before.id);
-  const was = newToday(before, today);
-  const is = newToday(next, today);
+  // One the statement said happened never moved the balance.
+  const said = before ? saidByStatement({ matches }, { kind: 'transaction', id: before.id }) : false;
+  const was = said ? 0 : newToday(before, today);
+  const is = said ? 0 : newToday(next, today);
   if (before && was) await addToTodaysBalance(repo, before, today, -was);
   if (next && is) await addToTodaysBalance(repo, next, today, is);
 }
@@ -157,17 +162,22 @@ async function saveTransferSide(repo: Repository, next: Transaction | null, befo
 
 /** The same for a payment in a debt's log (it leaves the account it was paid from). `before`: the payment as it was, when it is changed. */
 export async function saveDebtPayment(repo: Repository, p: DebtPayment, action: 'add' | 'delete', today: ISODate, before?: DebtPayment): Promise<void> {
-  // A bill it had paid in another month is due again, unless the payment still pays it.
-  const skipped = before || action === 'delete' ? (await repo.listDebtOverrides()).some((o) => o.id === skipIdOf(p.id)) : false;
-  if (skipped) await repo.deleteDebtOverride(skipIdOf(p.id));
-  if (action === 'add') {
-    const settled = settleCardPayment(await repo.exportAll(), skipped && p.kind === 'extra' ? { ...p, kind: 'regular' } : p);
-    await repo.upsertDebtPayment(settled.payment);
-    if (settled.skip) await repo.upsertDebtOverride(settled.skip);
-  } else await repo.deleteDebtPayment(p.id);
-  if (before && before.date === today) await addToTodaysBalance(repo, { accountId: before.accountId }, today, before.amount);
-  if (p.date === today) await addToTodaysBalance(repo, { accountId: p.accountId }, today, action === 'add' ? -p.amount : p.amount);
+  const input = await repo.exportAll();
+  // Read from a statement: a balance typed that day already had it.
+  const moves = (x: DebtPayment | undefined): x is DebtPayment => !!x && x.date === today && !IMPORTED.test(p.note) && !saidByStatement(input, { kind: 'payment', id: p.id });
+  const place = (x: DebtPayment, net: Fils): BalanceMove => ({ accountId: x.accountId, net });
+  // What it was said to pay is due again when it goes, or when the user makes it an ordinary payment.
+  const again = action === 'delete' || p.kind !== 'extra' ? dueAgain(input, p.id) : {};
+  await repo.applyWrites({
+    debtOverrides: again.debtOverrides,
+    remove: { ...again.remove, ...(action === 'delete' ? { debtPayments: [p.id] } : {}) },
+    ...(action === 'add' ? { debtPayments: [p] } : {}),
+    ...todaysBalanceWrites(input, [...(moves(before) ? [place(before, before.amount)] : []), ...(moves(p) ? [place(p, action === 'add' ? -p.amount : p.amount)] : [])], today),
+  });
 }
+
+/** How the note of a card payment that an import logged starts. */
+const IMPORTED = /^Imported: /;
 
 /** True when the balance of the item's account was typed in today: only the user knows whether it holds the item. */
 export function balanceIsFromToday(input: PlanInput, place: Place, today: ISODate): boolean {

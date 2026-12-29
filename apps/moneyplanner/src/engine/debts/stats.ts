@@ -11,6 +11,7 @@ import {
   loanHasRate,
   interestFor,
   remainingOf,
+  standsForDue,
   withoutNewPurchases,
 } from './schedule';
 
@@ -97,7 +98,7 @@ export function debtStats(input: PlanInput, today: ISODate): DebtStats {
     const loggedRegular = (input.debtPayments ?? []).filter(
       (p) =>
         p.debtId === debt.id &&
-        p.kind === 'regular' &&
+        standsForDue(p, input) &&
         compareDates(p.date, today) <= 0 &&
         (debt.type === 'plan' || compareDates(p.date, debt.balanceDate) >= 0),
     ).length;

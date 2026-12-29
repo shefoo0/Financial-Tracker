@@ -19,7 +19,7 @@ import { MAIN_ACCOUNT_ID, type Account, type Category, type Debt, type DebtPayme
 
 import { usePro } from '@/lib/pro';
 import { announceFreeImportSpent, spendFreeImport, useImportAccess } from './access';
-import { chooseMatch, confirmMatch, linkRows, matchWrites, recordsAround, takenBy, withTodaysBalance } from './link';
+import { chooseMatch, confirmMatch, linkRows, matchWrites, recordsAround, takenBy, transferIdOf, withTodaysBalance } from './link';
 import { plannedFlows } from './planned';
 import { ImportProLocked } from './ProLocked';
 import {
@@ -381,7 +381,7 @@ function ReviewBody({ session, data }: { session: ImportSession; data: ReviewDat
     setError(null);
     try {
       const importId = ids.importId;
-      const transferIdFor = (index: number) => `tr-${idFor(index)}`;
+      const transferIdFor = (index: number) => transferIdOf(idFor(index));
       const txns = toTransactions(rows, importId, idFor, transferIdFor);
       const paired = pairedUpdates(rows, data.transactions, transferIdFor);
       const paid = toCardPayments(rows, idFor, data.debtPayments);

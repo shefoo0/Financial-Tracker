@@ -1,5 +1,6 @@
 import { diffDays } from '@/lib/dates';
 import type { MatchRef, Transaction } from '@/types';
+import { normaliseForRules } from './rules';
 import type { DedupedRow, ParsedRow } from './types';
 
 const tokens = (s: string) =>
@@ -28,6 +29,15 @@ export function descriptionSimilarity(a: string, b: string): number {
   return both / (sa.size + sb.size - both);
 }
 
+/** Words that say how money moved or what kind of place it is, not whose. */
+const HOW = new Set('TRANSFER TRF TFR PAYMENT PAID PURCHASE POS CARD CREDIT DEBIT CASH WITHDRAWAL DEPOSIT BANK BANKING MOBILE MOB ONLINE BILL CHEQUE FROM YOUR WITH ACCOUNT ACC THE AND FOR VIA AED DUBAI ABU DHABI SHARJAH AJMAN UAE ARE COFFEE CAFE RESTAURANT STORE SHOP MARKET SUPERMARKET TRADING GENERAL LLC FZE FZCO BRANCH'.split(' '));
+const names = (s: string) => normaliseForRules(s).split(/[^\p{L}\p{N}]+/u).filter((w) => w.length >= 3 && !/\d/.test(w) && !HOW.has(w));
+/** The same shop or person: every name in the shorter text is in the other ("Purchase at CARREFOUR", "POS CARREFOUR HYPERMARKET"). */
+export function sameName(a: string, b: string): boolean {
+  const [short, long] = [names(a), names(b)].sort((x, y) => x.length - y.length);
+  return short.length > 0 && short.every((w) => long.some((x) => x === w || (w.length >= 4 && x.length >= 4 && (x.startsWith(w) || w.startsWith(x)))));
+}
+
 /**
  * Marks rows that are probably already saved: same kind and amount, date within a day, similar
  * description. Each saved item can match only one row, so two real identical purchases are not both flagged.
@@ -46,6 +56,8 @@ export function dedupe(rows: ParsedRow[], existing: Transaction[]): DedupedRow[]
         // Nothing comparable (numbers only, one letter, empty): same day and the same text, or nothing.
         sim = gap === 0 && plain(t.description) === plain(row.description) ? 1 : 0;
       }
+      // One source writes more than another (a bank SMS, then the statement).
+      if (sim < 0.5 && sameName(t.description, row.description)) sim = 0.5;
       if (sim < 0.5) continue;
       const score = sim * 10 - gap;
       if (!best || score > best.score) best = { id: t.id, score };

@@ -49,3 +49,18 @@ it('deleting a cheque cleared today puts its money back into the balance', async
   await waitFor(async () => expect(await repo.listCheques()).toEqual([]));
   expect((await repo.getSettings()).startingBalance).toBe(1_000_000);
 });
+
+// AED 8,000 typed today from the bank's app, after the cheque had gone out; its statement row was then matched with the cheque.
+it('deleting a cheque matched with a statement row of today does not add money to the balance', async () => {
+  params.current = { id: 'c' };
+  jest.spyOn(Alert, 'alert').mockImplementation((_t, _m, buttons) => buttons?.find((b) => b.text === 'Delete')?.onPress?.());
+  const cheque = { id: 'c', payee: 'School', amount: 200_000, date: today(), purpose: '', status: 'cleared' as const, seriesId: null, note: '' };
+  const { repo } = await renderWithRepo(<ChequeScreen />, {
+    settings: { ...defaultSettings(), onboarded: true, startingBalance: 800_000, startingBalanceDate: today() },
+    cheques: [cheque],
+    matches: [{ id: 'm', importId: 'i', date: today(), description: 'CHEQUE 000123', amount: 200_000, kind: 'cost', ref: { kind: 'cheque', id: 'c' }, undo: JSON.stringify({ cheques: [{ ...cheque, status: 'upcoming' }] }) }],
+  });
+  await fireEvent.press(await screen.findByTestId('cheque-delete'));
+  await waitFor(async () => expect(await repo.listCheques()).toEqual([]));
+  expect((await repo.getSettings()).startingBalance).toBe(800_000);
+});

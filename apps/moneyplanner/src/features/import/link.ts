@@ -1,15 +1,15 @@
 // Which review rows are records the user already has. They are linked on saving instead of being added again.
-import { descriptionSimilarity, merchantKey, PLAN_PREFIX, sameMerchant } from '@/import/parse';
+import { PLAN_PREFIX, sameName } from '@/import/parse';
 import type { WriteSet } from '@/data/repository';
 import { chequeDay } from '@/engine';
 import { accountOf, placeOfOccurrence } from '@/engine/accounts';
-import { settleCardPayment } from '@/features/debts/cardDue';
 import { signed, todaysBalanceWrites, type BalanceMove } from '@/features/payday/early';
 import { addDays, compareDates, diffDays } from '@/lib/dates';
 import { joinWrites, linkRow, liveMatches, recordsBetween, refKey, withWrites, type MatchRecord } from '@/features/match/records';
 import { MAIN_ACCOUNT_ID, type Cheque, type DebtPayment, type ISODate, type OccurrenceOverride, type PlanInput, type StatementMatch, type Transaction } from '@/types';
 
-import { paysCard, toCardPayments, type ReviewRow } from './review';
+import { toTransactions, type ReviewRow } from './review';
+import { pairedUpdates } from './target';
 
 /** The records around a statement's dates. */
 export function recordsAround(plan: PlanInput, rows: { date: ISODate }[]): MatchRecord[] {
@@ -18,12 +18,6 @@ export function recordsAround(plan: PlanInput, rows: { date: ISODate }[]): Match
 }
 
 const placeKey = (x: { accountId?: string | null; cardId?: string | null }) => x.cardId ?? x.accountId ?? MAIN_ACCOUNT_ID;
-
-/** Words that say how money moved, not with whom. */
-const HOW = new Set(['TRANSFER', 'PAYMENT', 'PURCHASE', 'CARD', 'CREDIT', 'DEBIT', 'CASH', 'WITHDRAWAL', 'DEPOSIT', 'BANK', 'BILL', 'CHEQUE', 'FROM', 'YOUR', 'WITH', 'ACCOUNT']);
-const names = (s: string) => merchantKey(s).split(' ').filter((w) => w.length >= 4 && !HOW.has(w));
-/** Both name the same shop or person in some word ("Purchase at CARREFOUR" and "POS CARREFOUR HYPERMARKET"). */
-const sharesName = (a: string, b: string) => names(a).some((w) => names(b).includes(w));
 
 /**
  * Gives each row its match. A choice the user made stays. A row the last import of this statement already linked is
@@ -43,7 +37,9 @@ export function linkRows(rows: ReviewRow[], records: MatchRecord[], plan: PlanIn
     }
   };
   find((r, m) => m.date === r.date && m.description === r.description);
-  find((r, m) => Math.abs(diffDays(m.date, r.date)) <= 1 && (sameMerchant(m.description, r.description) || descriptionSimilarity(m.description, r.description) >= 0.5 || sharesName(m.description, r.description)));
+  // The same day before the day next to it; a row that is an imported item already does not use up another's match.
+  const saved = (r: ReviewRow) => !!r.duplicateOf && !r.duplicateOf.startsWith(PLAN_PREFIX) && !r.duplicateOf.startsWith('payment:');
+  for (const days of [0, 1]) find((r, m) => !saved(r) && Math.abs(diffDays(m.date, r.date)) === days && sameName(m.description, r.description));
   return rows.map((r) => {
     if (r.match?.mine) return { ...r, selected: false };
     const row: ReviewRow = { ...r, match: undefined, seen: undefined };
@@ -76,6 +72,9 @@ export const confirmMatch = (rows: ReviewRow[], index: number): ReviewRow[] => r
 /** Records already linked to another row of this review. */
 export const takenBy = (rows: ReviewRow[], except: number): Set<string> => new Set(rows.filter((r) => r.match && r.index !== except).map((r) => refKey(r.match!.record.ref)));
 
+/** The id both sides of a transfer found by an import share. */
+export const transferIdOf = (recordId: string) => `tr-${recordId}`;
+
 /** Everything the matched rows save, each on top of the ones before. */
 export function matchWrites(rows: ReviewRow[], plan: PlanInput, ids: { importId: string; matchId: (index: number) => string; recordId: (index: number) => string }): WriteSet {
   let state = plan;
@@ -91,13 +90,11 @@ export function matchWrites(rows: ReviewRow[], plan: PlanInput, ids: { importId:
       let n = 0;
       const set = linkRow(state, row, r.match.record.ref, { importId: ids.importId, matchId: ids.matchId(r.index), makeId: () => `${ids.recordId(r.index)}${n++ ? `-${n}` : ''}` });
       if (set) add(set);
-    } else if (r.selected && paysCard(r)) {
-      // Logged on its card. When it pays a bill of another month, that bill is not due any more.
-      const [logged] = toCardPayments([r], ids.recordId, plan.debtPayments);
-      const { payment, skip } = settleCardPayment(state, logged);
-      add({ debtPayments: [payment], ...(skip ? { debtOverrides: [skip] } : {}) });
     }
   }
+  // Items that turn out to be the other side of a row: they become a transfer.
+  const transferId = (index: number) => transferIdOf(ids.recordId(index));
+  add({ transactions: [...pairedUpdates(rows, plan.transactions, transferId), ...toTransactions(rows.filter((r) => r.pairWith), ids.importId, ids.recordId, transferId)] });
   return joinWrites(sets);
 }
 
@@ -111,7 +108,11 @@ export function todaysMoves(plan: PlanInput, writes: WriteSet, today: ISODate): 
     if (was.date !== today || is.date !== today || ('planned' in was && (was.planned || was.transferId))) return;
     const net = (x: Transaction | DebtPayment) => ('kind' in x && x.kind === 'income' ? x.amount : -x.amount);
     const card = (x: Transaction | DebtPayment) => ('cardId' in x ? x.cardId : null);
-    if (net(was) === net(is) && accountOf(was, plan) === accountOf(is, plan) && (card(was) ?? null) === (card(is) ?? null)) return;
+    const paired = 'transferId' in is && !!is.transferId;
+    if (!paired && ('source' in was ? was.source === 'import' : false)) return;
+    if (!paired && net(was) === net(is) && accountOf(was, plan) === accountOf(is, plan) && (card(was) ?? null) === (card(is) ?? null)) return;
+    // Paired as a transfer: those count on a balance's own day, so what was added to the balance comes out.
+    if (paired) return void out.push({ accountId: was.accountId, cardId: card(was), net: -net(was) });
     out.push({ accountId: was.accountId, cardId: card(was), net: -net(was) }, { accountId: is.accountId, cardId: card(is), net: net(is) });
   };
   // Bills and cheques marked paid today took their money from the balance then; the statement says where it left.
@@ -139,6 +140,8 @@ export function todaysMoves(plan: PlanInput, writes: WriteSet, today: ISODate): 
   for (const t of writes.transactions ?? []) {
     const was = plan.transactions.find((x) => x.id === t.id);
     if (was) move(was, t);
+    // A new row that is one side of a transfer counts on a balance's own day, but a balance read from the bank had it.
+    else if (t.transferId && t.source === 'import' && t.date === today) out.push({ accountId: t.accountId, cardId: t.cardId, net: -signed(t) });
   }
   for (const p of writes.debtPayments ?? []) {
     const was = plan.debtPayments.find((x) => x.id === p.id);

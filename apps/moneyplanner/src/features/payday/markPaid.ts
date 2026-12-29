@@ -1,9 +1,9 @@
 // "Mark paid" without a form: writes the change and returns a function that reverses it.
 import type { Repository } from '@/data/repository';
 import type { MarkPaid } from '@/features/dashboard/upcoming';
-import { skipIdOf } from '@/features/debts/cardDue';
+import { payDue } from '@/features/debts/cardDue';
 import { placeOfOccurrence, type Placed } from '@/engine/accounts';
-import { compareDates, monthKey } from '@/lib/dates';
+import { compareDates } from '@/lib/dates';
 import { newId } from '@/lib/id';
 import type { PlanInput } from '@/types';
 
@@ -38,17 +38,11 @@ export async function markPaid(repo: Repository, input: PlanInput, what: MarkPai
       if (!debt) return null;
       const id = makeId();
       const from = place?.accountId ? { accountId: place.accountId } : {};
-      // A regular payment stands for its own month's. Paid in another month, it is an extra one and the due one is skipped.
-      const otherMonth = monthKey(todayStr) !== monthKey(what.originalDate);
-      const changed = input.debtOverrides.find((o) => o.debtId === what.debtId && o.originalDate === what.originalDate);
-      const skip = { newDate: null, newAmount: null, ...changed, id: changed?.id ?? skipIdOf(id), debtId: what.debtId, originalDate: what.originalDate, skip: true };
-      await repo.upsertDebtPayment({ id, debtId: what.debtId, date: todayStr, amount: what.amount, kind: otherMonth ? 'extra' : 'regular', note: '', ...from });
-      if (otherMonth) await repo.upsertDebtOverride(skip);
+      const { writes, undo } = payDue(input, { id, debtId: what.debtId, date: todayStr, amount: what.amount, note: '', ...from }, what.originalDate);
+      await repo.applyWrites(writes);
       if (isNew(what.date)) await addToTodaysBalance(repo, from, todayStr, -what.amount);
       return async () => {
-        await repo.deleteDebtPayment(id);
-        if (otherMonth && changed) await repo.upsertDebtOverride(changed);
-        else if (otherMonth) await repo.deleteDebtOverride(skip.id);
+        await repo.applyWrites(undo);
         if (isNew(what.date)) await addToTodaysBalance(repo, from, todayStr, what.amount);
       };
     }

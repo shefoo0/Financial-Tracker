@@ -23,6 +23,7 @@ import { useToday } from '@/features/dashboard/useToday';
 import { useDiscardGuard } from '@/features/items/useDiscardGuard';
 import { MatchedLine } from '@/features/match/MatchedLine';
 import { askCleared } from '@/features/payday/delayed';
+import { saidByStatement } from '@/features/match/records';
 import { addToTodaysBalance, clearCheque } from '@/features/payday/early';
 import { newId } from '@/lib/id';
 import { usePro } from '@/lib/pro';
@@ -94,15 +95,17 @@ function ChequeEditor({ item, all, input, currency, today }: { item: Cheque | nu
   const { isPro } = usePro();
   const accounts = whereOptions({ mainName: input.settings.mainAccountName ?? 'Main account', accounts: input.accounts ?? [], debts: [], isPro, current: form.where });
   const guard = useDiscardGuard(JSON.stringify(form) !== initial);
+  // Cleared by the user: it took its money from the balance. One a statement cleared was in a balance typed that day.
+  const moved = item?.status === 'cleared' && !saidByStatement(input, { kind: 'cheque', id: item.id });
   const save = useRepoMutation(async (r, list: Cheque[], inBalance: boolean) => {
     const [edited] = list;
     await r.upsertCheques(list);
     // Cleared now: it leaves the account today. A new one added as cleared before today is history.
     if (edited.status === 'cleared' && item?.status !== 'cleared' && (item || edited.date >= today)) await clearCheque(r, edited, today, inBalance);
     // Cleared today by mistake: back into a balance typed today.
-    if (item?.status === 'cleared' && edited.status !== 'cleared' && chequeDay(item) === today) await addToTodaysBalance(r, { accountId: item.accountId }, today, item.amount);
+    if (item && moved && edited.status !== 'cleared' && chequeDay(item) === today) await addToTodaysBalance(r, { accountId: item.accountId }, today, item.amount);
     // Cleared today, but from another account or for another amount.
-    if (item?.status === 'cleared' && edited.status === 'cleared' && chequeDay(item) === today && chequeDay(edited) === today && (accountOf(item, input) !== accountOf(edited, input) || item.amount !== edited.amount)) {
+    if (item && moved && edited.status === 'cleared' && chequeDay(item) === today && chequeDay(edited) === today && (accountOf(item, input) !== accountOf(edited, input) || item.amount !== edited.amount)) {
       await addToTodaysBalance(r, { accountId: item.accountId }, today, item.amount);
       await addToTodaysBalance(r, { accountId: edited.accountId }, today, -edited.amount);
     }
@@ -110,7 +113,7 @@ function ChequeEditor({ item, all, input, currency, today }: { item: Cheque | nu
   const remove = useRepoMutation(async (r, id: string) => {
     await r.deleteCheque(id);
     // As with one-time items: what it took from a balance typed today goes back.
-    if (item?.status === 'cleared' && chequeDay(item) === today) await addToTodaysBalance(r, { accountId: item.accountId }, today, item.amount);
+    if (item && moved && chequeDay(item) === today) await addToTodaysBalance(r, { accountId: item.accountId }, today, item.amount);
   });
   const set = <K extends keyof ChequeForm>(k: K, v: ChequeForm[K]) => setForm((f) => ({ ...f, [k]: v }));
   const later = item ? laterInSeries(all, item) : [];
