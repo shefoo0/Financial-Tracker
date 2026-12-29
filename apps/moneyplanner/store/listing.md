@@ -240,7 +240,7 @@ New:
 - Search everything you've added, from the magnifier on Month.
 - Add again: your usual costs are one tap away in the Add sheet.
 - Your week: what you spent and what is due next, every Sunday evening.
-- Cards: choose which bank account a payment came from, and change it later.
+- Paid asks which bank, cash account or card it came from.
 - Spending by category and Month show cheques and debt payments.
 Fixed: card payments counted twice, older purchases on card statements, refunds and transfers.
 Tell us what is slow or confusing.

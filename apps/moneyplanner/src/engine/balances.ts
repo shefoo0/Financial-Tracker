@@ -1,6 +1,6 @@
 // Bank and cash balances per account (milestone 3b), by the same rules as the forecast: each account starts from its
-// own starting balance; items on a card are not cash; scheduled debt payments and cheques leave the main
-// account, a logged debt payment the account it was paid from.
+// own starting balance; items on a card are not cash; scheduled debt payments leave the main account, a logged one
+// and a cheque the account they were paid from.
 import { addDays, compareDates } from '@/lib/dates';
 import { MAIN_ACCOUNT_ID, type CreditCard, type Fils, type ISODate, type PlanInput } from '@/types';
 
@@ -22,9 +22,7 @@ export function cashIn(input: PlanInput, accountId: string, from: ISODate, to: I
   if (accountId === MAIN_ACCOUNT_ID || (input.debtPayments ?? []).some((p) => p.accountId === accountId)) {
     for (const p of debtOutflows(input, from, to)) if (accountOf(p, input) === accountId) net -= p.amount;
   }
-  if (accountId === MAIN_ACCOUNT_ID) {
-    net -= chequeOutflows(input, from, to).reduce((s, c) => s + c.amount, 0);
-  }
+  for (const c of chequeOutflows(input, from, to)) if (accountOf(c, input) === accountId) net -= c.amount;
   return net;
 }
 

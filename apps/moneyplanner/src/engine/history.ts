@@ -68,11 +68,9 @@ export function balanceHistory(input: PlanInput, today: ISODate, days: number): 
     }
     for (const c of input.cheques ?? []) {
       if (c.status !== 'cleared' || compareDates(chequeDay(c), lo) < 0 || compareDates(chequeDay(c), today) > 0) continue;
-      flows.push({ date: chequeDay(c), label: `Cheque to ${c.payee}`, kind: 'cost', amount: c.amount, source: 'cheque', refId: c.id });
+      addFlow({ date: chequeDay(c), label: `Cheque to ${c.payee}`, kind: 'cost', amount: c.amount, source: 'cheque', refId: c.id }, { accountId: c.accountId });
     }
   }
-  // Cheques leave the main account.
-  for (const f of flows) if (!accountOfFlow.has(f)) accountOfFlow.set(f, MAIN_ACCOUNT_ID);
   const byDay = new Map<ISODate, ForecastEvent[]>();
   for (const f of flows) {
     const list = byDay.get(f.date);

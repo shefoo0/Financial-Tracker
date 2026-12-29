@@ -24,6 +24,12 @@ export function cardOf(item: Placed, input: Pick<PlanInput, 'debts'>): string | 
   return (input.debts ?? []).some((d) => d.id === item.cardId && d.type === 'card' && !d.archived) ? item.cardId : null;
 }
 
+/** Where one occurrence really went: the account or card it was paid from when the user said so, else the item's own. */
+export const placeOfOccurrence = (item: Placed, override: Placed | null | undefined): Placed => {
+  const p = override?.accountId || override?.cardId ? override : item;
+  return { ...(p.accountId ? { accountId: p.accountId } : {}), ...(p.cardId ? { cardId: p.cardId } : {}) };
+};
+
 /** Money moved between the user's own accounts: never spending or income. */
 export const isTransfer = (t: { transferId?: string | null }) => !!t.transferId;
 

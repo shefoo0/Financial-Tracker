@@ -197,8 +197,14 @@ export const MIGRATIONS: string[] = [
   `,
   // v8: the day a cheque's money leaves when it is not the date on the cheque
   `ALTER TABLE cheques ADD COLUMN moves_on TEXT;`,
-  // v9: the account a logged debt payment was paid from (NULL = the main account)
-  `ALTER TABLE debt_payments ADD COLUMN account_id TEXT;`,
+  // v9: the account a logged debt payment, a cheque or one occurrence was paid from (NULL = the main account; for an
+  // occurrence, the item's own account)
+  `
+  ALTER TABLE debt_payments ADD COLUMN account_id TEXT;
+  ALTER TABLE cheques ADD COLUMN account_id TEXT;
+  ALTER TABLE occurrence_overrides ADD COLUMN account_id TEXT;
+  ALTER TABLE occurrence_overrides ADD COLUMN card_id TEXT;
+  `,
 ];
 
 export const SCHEMA_VERSION = MIGRATIONS.length;

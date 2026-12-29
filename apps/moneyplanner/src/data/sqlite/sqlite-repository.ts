@@ -133,6 +133,8 @@ const toOverride = (r: Row): OccurrenceOverride => ({
   newDate: r.new_date ?? null,
   newAmount: r.new_amount ?? null,
   paid: r.paid === 1,
+  ...(r.account_id ? { accountId: r.account_id } : {}),
+  ...(r.card_id ? { cardId: r.card_id } : {}),
 });
 
 const toTransaction = (r: Row): Transaction => ({
@@ -192,6 +194,7 @@ const toCheque = (r: Row): Cheque => ({
   seriesId: r.series_id ?? null,
   note: r.note ?? '',
   ...(r.moves_on ? { movesOn: r.moves_on } : {}),
+  ...(r.account_id ? { accountId: r.account_id } : {}),
 });
 
 const toImport = (r: Row): ImportRecord => ({
@@ -277,10 +280,11 @@ async function writeOverride(w: Writer, o: OccurrenceOverride) {
   ]);
   await w.runAsync(
     `INSERT INTO occurrence_overrides
-      (id, recurring_id, original_date, skip, new_date, new_amount, paid) VALUES (?, ?, ?, ?, ?, ?, ?)
+      (id, recurring_id, original_date, skip, new_date, new_amount, paid, account_id, card_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
      ON CONFLICT(id) DO UPDATE SET recurring_id = excluded.recurring_id, original_date = excluded.original_date,
-       skip = excluded.skip, new_date = excluded.new_date, new_amount = excluded.new_amount, paid = excluded.paid`,
-    [o.id, o.recurringId, o.originalDate, bool(o.skip), o.newDate, o.newAmount, bool(o.paid)],
+       skip = excluded.skip, new_date = excluded.new_date, new_amount = excluded.new_amount, paid = excluded.paid,
+       account_id = excluded.account_id, card_id = excluded.card_id`,
+    [o.id, o.recurringId, o.originalDate, bool(o.skip), o.newDate, o.newAmount, bool(o.paid), o.accountId ?? null, o.cardId ?? null],
   );
 }
 
@@ -332,11 +336,11 @@ async function writeDebtOverride(w: Writer, o: DebtOverride) {
 
 const writeCheque = (w: Writer, c: Cheque) =>
   w.runAsync(
-    `INSERT INTO cheques (id, payee, amount, date, purpose, status, series_id, note, moves_on) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `INSERT INTO cheques (id, payee, amount, date, purpose, status, series_id, note, moves_on, account_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
      ON CONFLICT(id) DO UPDATE SET payee = excluded.payee, amount = excluded.amount, date = excluded.date,
        purpose = excluded.purpose, status = excluded.status, series_id = excluded.series_id, note = excluded.note,
-       moves_on = excluded.moves_on`,
-    [c.id, c.payee, c.amount, c.date, c.purpose, c.status, c.seriesId, c.note, c.movesOn ?? null],
+       moves_on = excluded.moves_on, account_id = excluded.account_id`,
+    [c.id, c.payee, c.amount, c.date, c.purpose, c.status, c.seriesId, c.note, c.movesOn ?? null, c.accountId ?? null],
   );
 
 async function writeSettings(w: Writer, s: Partial<Settings>) {
@@ -535,8 +539,10 @@ export function createSqliteRepository(dbName: string = DB_NAME): Repository {
         const used = await db.getFirstAsync<{ n: number }>(
           `SELECT (SELECT COUNT(*) FROM recurring_items WHERE account_id = ?)
                 + (SELECT COUNT(*) FROM transactions WHERE account_id = ?)
-                + (SELECT COUNT(*) FROM debt_payments WHERE account_id = ?) AS n`,
-          [id, id, id],
+                + (SELECT COUNT(*) FROM debt_payments WHERE account_id = ?)
+                + (SELECT COUNT(*) FROM cheques WHERE account_id = ?)
+                + (SELECT COUNT(*) FROM occurrence_overrides WHERE account_id = ?) AS n`,
+          [id, id, id, id, id],
         );
         if (used && used.n > 0) await db.runAsync('UPDATE accounts SET archived = 1 WHERE id = ?', [id]);
         else await db.runAsync('DELETE FROM accounts WHERE id = ?', [id]);

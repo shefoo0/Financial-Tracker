@@ -648,6 +648,22 @@ export function runRepositoryContract(name: string, make: () => Promise<Reposito
         expect(await repo.listDebtPayments()).toEqual([dpay({ id: 'a', debtId: card().id })]);
       });
 
+      it('keeps where one payment of a recurring item and a cheque were paid from, and archives those accounts', async () => {
+        await repo.upsertAccount(acct({ id: 'A' }));
+        await repo.upsertAccount(acct({ id: 'B', sort: 2 }));
+        await repo.upsertRecurring(rec());
+        await repo.upsertOverride(ovr({ accountId: 'A' }));
+        await repo.upsertCheques([chq({ accountId: 'B' })]);
+        await repo.importAll(await repo.exportAll());
+        expect(await repo.listOverrides()).toEqual([ovr({ accountId: 'A' })]);
+        expect(await repo.listCheques()).toEqual([chq({ accountId: 'B' })]);
+        await repo.removeAccount('A');
+        await repo.removeAccount('B');
+        expect((await repo.listAccounts()).map((a) => a.archived)).toEqual([true, true]);
+        await repo.upsertOverride(ovr({ cardId: 'C1' }));
+        expect(await repo.listOverrides()).toEqual([ovr({ cardId: 'C1' })]);
+      });
+
       it('keeps the account and card of items, recurring items, imports and import layouts', async () => {
         await repo.upsertTransaction(txn({ id: 'onCard', cardId: 'C1' }));
         await repo.upsertTransaction(txn({ id: 'inSavings', accountId: 'acc-2' }));

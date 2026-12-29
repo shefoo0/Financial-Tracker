@@ -74,6 +74,9 @@ export interface OccurrenceOverride {
   newDate: ISODate | null;
   newAmount: Fils | null;
   paid: boolean;
+  /** The account (or card) this one was really paid from or received into; missing = the item's own. */
+  accountId?: string | null;
+  cardId?: string | null;
 }
 
 /** One concrete occurrence of a recurring item, after overrides. Produced by the engine. */
@@ -89,7 +92,7 @@ export interface Occurrence {
   amount: Fils;
   paid: boolean;
   overridden: boolean;
-  /** The recurring item's account and card (see RecurringItem). */
+  /** The account or card it was paid from, else the recurring item's (see RecurringItem). */
   accountId?: string | null;
   cardId?: string | null;
 }
@@ -369,6 +372,8 @@ export interface Cheque {
   date: ISODate;
   /** The day the money left when it is not that date. In the loaded plan, tomorrow while a cheque due by now has not cleared. */
   movesOn?: ISODate | null;
+  /** Bank account it is drawn on (Account.id); null or missing = the main account. */
+  accountId?: string | null;
   /** Free text, e.g. "Rent". */
   purpose: string;
   status: ChequeStatus;

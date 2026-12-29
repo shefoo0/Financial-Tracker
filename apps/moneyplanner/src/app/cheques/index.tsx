@@ -7,6 +7,8 @@ import { Button, EmptyState, Screen, ScreenHeader, SectionHeader, T } from '@/co
 import { Spacing } from '@/constants/theme';
 import { usePlanInput, useRepoMutation } from '@/data/DataProvider';
 import { isHeld } from '@/engine';
+import { accountOf, startOf, type Placed } from '@/engine/accounts';
+import { useAskAccount } from '@/features/accounts/useAskAccount';
 import { ChequeRow } from '@/features/cheques/ChequeRow';
 import { chequeCoverage, groupCheques, inDaysLabel } from '@/features/cheques/logic';
 import { useToday } from '@/features/dashboard/useToday';
@@ -25,7 +27,8 @@ export default function ChequesScreen() {
   const { data, raw, error, reload } = usePlanInput();
   const today = useToday();
   const [showCancelled, setShowCancelled] = useState(false);
-  const save = useRepoMutation((r, c: Cheque, inBalance: boolean) => clearCheque(r, c, today, inBalance));
+  const save = useRepoMutation((r, c: Cheque, inBalance: boolean, place?: Placed) => clearCheque(r, c, today, inBalance, place));
+  const account = useAskAccount(data ?? null);
 
   if (!data || !raw) {
     return (
@@ -50,13 +53,18 @@ export default function ChequesScreen() {
   const total = upcoming.reduce((s, c) => s + c.amount, 0);
   const next = upcoming[0];
 
-  const clear = async (c: Cheque, inBalance: boolean) => {
+  const clear = async (c: Cheque, inBalance: boolean, place?: Placed) => {
     try {
-      await save(c, inBalance);
+      await save(c, inBalance, place);
     } catch {
       Alert.alert("Couldn't update", 'The cheque was not changed. Please try again.');
     }
   };
+
+  const onClear = (c: Cheque) =>
+    account.ask({ kind: 'cost', place: { accountId: c.accountId } }, (chosen) =>
+      askCleared(c, startOf(accountOf(chosen ?? c, raw), raw).date, today, (inBalance) => void clear(c, inBalance, chosen)),
+    );
 
   const rows = (list: Cheque[], offset: number) =>
     list.map((c, i) => (
@@ -68,7 +76,7 @@ export default function ChequesScreen() {
         currency={currency}
         coverage={coverage.get(c.id)}
         onOpen={() => open(c.id)}
-        onClear={c.status === 'upcoming' ? () => askCleared(c, raw.settings.startingBalanceDate, today, (inBalance) => void clear(c, inBalance)) : undefined}
+        onClear={c.status === 'upcoming' ? () => onClear(c) : undefined}
         held={held.has(c.id)}
       />
     ));
@@ -145,6 +153,7 @@ export default function ChequesScreen() {
           )}
         </>
       )}
+      {account.sheet}
     </Screen>
   );
 }

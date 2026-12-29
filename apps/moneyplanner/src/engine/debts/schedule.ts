@@ -219,8 +219,10 @@ export function cardPurchases(card: CreditCard, input: PlanInput, to: ISODate, a
     out.push({ date: t.date, amount: t.kind === 'cost' ? t.amount : -t.amount, label: t.description, refId: t.id, kind: 'purchase' });
   }
   if (!actualOnly) {
-    const onCard = (input.recurring ?? []).filter((r) => r.cardId === card.id);
-    for (const o of occurrencesInRange(onCard, input.overrides ?? [], from, to)) out.push({ date: o.date, amount: o.kind === 'cost' ? o.amount : -o.amount, label: o.name, refId: o.recurringId, kind: 'purchase' });
+    // Regular costs on the card, and single ones the user paid with it.
+    const paidWith = new Set((input.overrides ?? []).filter((o) => o.cardId === card.id).map((o) => o.recurringId));
+    const onCard = (input.recurring ?? []).filter((r) => r.cardId === card.id || paidWith.has(r.id));
+    for (const o of occurrencesInRange(onCard, input.overrides ?? [], from, to)) if (o.cardId === card.id) out.push({ date: o.date, amount: o.kind === 'cost' ? o.amount : -o.amount, label: o.name, refId: o.recurringId, kind: 'purchase' });
   }
   return out.sort((a, b) => compareDates(a.date, b.date));
 }

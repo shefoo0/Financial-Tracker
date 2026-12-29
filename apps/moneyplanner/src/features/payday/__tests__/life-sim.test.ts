@@ -68,6 +68,8 @@ async function live(seed: number) {
   for (const d of [card, loan, plan]) await repo.upsertDebt(d);
   await repo.upsertCheques([0, 3, 6, 9].map((m): Cheque => ({ id: `chq${m}`, payee: 'Landlord', amount: 900_000, date: addMonths('2026-02-01', m), purpose: 'Rent', status: 'upcoming', seriesId: 's', note: '' })));
 
+  /** The account (or card) the user says something was paid from: nothing said, the main one, savings or the card. */
+  const anywhere = (cards: boolean) => (chance(0.3) ? undefined : chance(0.4) ? { accountId: 'main' } : cards && chance(0.5) ? { cardId: 'card' } : { accountId: 'savings' });
   const ledger: Ledger = { net: start + savings.startingBalance - card.balance };
   const lateSalary = new Map<string, string>();
   const problems: string[] = [];
@@ -96,12 +98,12 @@ async function live(seed: number) {
       const late = lateSalary.get(w.originalDate) ?? (chance(0.3) ? addDays(w.originalDate, between(1, 6)) : w.originalDate);
       lateSalary.set(w.originalDate, late);
       if (compareDates(late, day) <= 0) {
-        const undo = await incomeArrived(repo, plan0, w, day, id);
+        const undo = await incomeArrived(repo, plan0, w, day, id, false, anywhere(false));
         if (chance(0.2)) {
           await undo();
           const again = await see();
           if (total(again, day) !== ledger.net) problems.push(`${day}: undo of salary`);
-          await incomeArrived(repo, again, again.waiting!.find((x) => x.originalDate === w.originalDate)!, day, id);
+          await incomeArrived(repo, again, again.waiting!.find((x) => x.originalDate === w.originalDate)!, day, id, false, anywhere(false));
         }
         ledger.net += w.amount;
         did.push('salary arrived');
@@ -130,7 +132,8 @@ async function live(seed: number) {
       const rows = listUpcoming(plan0, day, 20).filter((u) => u.refId !== 'card' || u.date === day);
       const row = rows[Math.floor(r() * rows.length)];
       if (row) {
-        const undo = await markPaid(repo, plan0, row.markPaid, day, id);
+        const debt = row.markPaid.kind === 'debt' || row.markPaid.kind === 'cheque' || row.kind === 'income';
+        const undo = await markPaid(repo, plan0, row.markPaid, day, id, false, anywhere(!debt));
         if (undo && chance(0.2)) {
           await undo();
           did.push(`ticked and undid ${row.key}`);
@@ -146,7 +149,7 @@ async function live(seed: number) {
     // Cheques clear some days after their date.
     for (const c of (await load()).cheques) {
       if (c.status !== 'upcoming' || compareDates(c.date, day) > 0 || !chance(0.4)) continue;
-      const undo = await clearCheque(repo, c, day);
+      const undo = await clearCheque(repo, c, day, false, anywhere(false));
       if (chance(0.3)) {
         await undo();
         continue;

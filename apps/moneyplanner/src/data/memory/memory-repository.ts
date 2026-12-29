@@ -180,7 +180,7 @@ export function createMemoryRepository(seed?: Partial<BackupData>): Repository {
       upsertById(accounts, clone(account));
     },
     async removeAccount(id) {
-      const used = recurring.some((r) => r.accountId === id) || transactions.some((t) => t.accountId === id) || debtPayments.some((p) => p.accountId === id);
+      const used = recurring.some((r) => r.accountId === id) || transactions.some((t) => t.accountId === id) || debtPayments.some((p) => p.accountId === id) || cheques.some((c) => c.accountId === id) || overrides.some((o) => o.accountId === id);
       if (used) accounts = accounts.map((a) => (a.id === id ? { ...a, archived: true } : a));
       else accounts = accounts.filter((a) => a.id !== id);
     },

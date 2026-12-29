@@ -6,6 +6,8 @@ import { Button, Card, DateField, MoneyField, SectionHeader, T } from '@/compone
 import { Spacing } from '@/constants/theme';
 import { useRepoMutation } from '@/data/DataProvider';
 import { expandRecurring } from '@/engine';
+import { placeOfOccurrence, type Placed } from '@/engine/accounts';
+import { useAskAccount } from '@/features/accounts/useAskAccount';
 import { applyOverridePatch, type OverridePatch } from '@/features/items/overrides';
 import { askInBalance } from '@/features/payday/askInBalance';
 import { setOccurrencePaid } from '@/features/payday/early';
@@ -27,7 +29,8 @@ interface Row {
 
 export function UpcomingOccurrences({ input, item, overrides, currency }: { input: PlanInput; item: RecurringItem; overrides: OccurrenceOverride[]; currency: string }) {
   const c = useTheme();
-  const pay = useRepoMutation((r, row: Row, inBalance: boolean) => setOccurrencePaid(r, { item, originalDate: row.originalDate, existing: row.override, paid: !row.paid, today: today(), makeId: newId, inBalance }));
+  const pay = useRepoMutation((r, row: Row, inBalance: boolean, place?: Placed) => setOccurrencePaid(r, { item, originalDate: row.originalDate, existing: row.override, paid: !row.paid, today: today(), makeId: newId, inBalance, place }));
+  const account = useAskAccount(input);
   const upsert = useRepoMutation((r, o: OccurrenceOverride) => r.upsertOverride(o));
   const del = useRepoMutation((r, id: string) => r.deleteOverride(id));
   const [editing, setEditing] = useState<{
@@ -70,9 +73,11 @@ export function UpcomingOccurrences({ input, item, overrides, currency }: { inpu
   const notSaved = () => Alert.alert("Couldn't save", 'The change was not saved. Please try again.');
 
   const togglePaid = (row: Row) => {
-    const run = (inBalance: boolean) => void pay(row, inBalance).catch(notSaved);
-    if (row.paid) run(false);
-    else askInBalance(input, { title: item.name, kind: item.kind, date: row.date, accountId: item.accountId, cardId: item.cardId }, today(), run);
+    if (row.paid) return void pay(row, false).catch(notSaved);
+    account.ask({ kind: item.kind, place: item, cards: true }, (chosen) => {
+      const { accountId, cardId } = chosen ?? item;
+      askInBalance(input, { title: item.name, kind: item.kind, date: row.date, accountId, cardId }, today(), (inBalance) => void pay(row, inBalance, chosen).catch(notSaved));
+    });
   };
 
   const apply = async (row: Row, patch: OverridePatch): Promise<boolean> => {
@@ -119,7 +124,7 @@ export function UpcomingOccurrences({ input, item, overrides, currency }: { inpu
                 <View style={styles.flex}>
                   <T style={row.skipped && styles.struck}>{formatDate(row.date)}</T>
                   <T variant="caption" tone="secondary">
-                    {row.skipped ? 'Skipped' : row.paid ? 'Paid' : compareDates(row.date, today()) < 0 ? 'Overdue' : 'Planned'}
+                    {row.skipped ? 'Skipped' : row.paid ? `${item.kind === 'income' ? 'Received' : 'Paid'}${account.named(item.kind, placeOfOccurrence(item, row.override))}` : compareDates(row.date, today()) < 0 ? 'Overdue' : 'Planned'}
                     {moved ? ` · ${row.paid && compareDates(row.date, row.originalDate) < 0 ? 'was due' : 'moved from'} ${formatDate(row.originalDate)}` : ''}
                     {changedAmount && !row.skipped ? ' · amount changed' : ''}
                   </T>
@@ -193,6 +198,7 @@ export function UpcomingOccurrences({ input, item, overrides, currency }: { inpu
           );
         })
       )}
+      {account.sheet}
     </View>
   );
 }

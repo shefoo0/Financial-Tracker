@@ -3,11 +3,13 @@ import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Alert, KeyboardAvoidingView, Platform, StyleSheet } from 'react-native';
 
-import { Button, Card, DateField, EmptyState, MoneyField, headerSave, Screen, Segmented, T, TextField, ToggleRow } from '@/components/ui';
+import { Button, Card, DateField, EmptyState, MoneyField, headerSave, Screen, Segmented, SelectField, T, TextField, ToggleRow } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { useRepoMutation, usePlanInput } from '@/data/DataProvider';
 import { SeriesEditor } from '@/features/cheques/SeriesEditor';
 import { chequeDay } from '@/engine';
+import { accountOf, startOf } from '@/engine/accounts';
+import { whereOptions } from '@/features/accounts/where';
 import {
   emptyChequeForm,
   formFromCheque,
@@ -22,7 +24,8 @@ import { useDiscardGuard } from '@/features/items/useDiscardGuard';
 import { askCleared } from '@/features/payday/delayed';
 import { addToTodaysBalance, clearCheque } from '@/features/payday/early';
 import { newId } from '@/lib/id';
-import type { Cheque, ChequeStatus } from '@/types';
+import { usePro } from '@/lib/pro';
+import type { Cheque, ChequeStatus, PlanInput } from '@/types';
 
 const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
 
@@ -78,15 +81,17 @@ export default function ChequeScreen() {
       </KeyboardAvoidingView>
     );
   }
-  return <ChequeEditor key={id} item={isNew ? null : item} all={plan.raw.cheques} balanceDate={plan.raw.settings.startingBalanceDate} currency={currency} today={today} />;
+  return <ChequeEditor key={id} item={isNew ? null : item} all={plan.raw.cheques} input={plan.data} currency={currency} today={today} />;
 }
 
-function ChequeEditor({ item, all, balanceDate, currency, today }: { item: Cheque | null; all: Cheque[]; balanceDate: string; currency: string; today: string }) {
+function ChequeEditor({ item, all, input, currency, today }: { item: Cheque | null; all: Cheque[]; input: PlanInput; currency: string; today: string }) {
   const [initial] = useState(() => JSON.stringify(item ? formFromCheque(item) : emptyChequeForm(today)));
   const [form, setForm] = useState<ChequeForm>(() => JSON.parse(initial));
   const [applyLater, setApplyLater] = useState(false);
   const [errors, setErrors] = useState<Partial<Record<ChequeField, string>>>({});
   const [saving, setSaving] = useState(false);
+  const { isPro } = usePro();
+  const accounts = whereOptions({ mainName: input.settings.mainAccountName ?? 'Main account', accounts: input.accounts ?? [], debts: [], isPro, current: form.where });
   const guard = useDiscardGuard(JSON.stringify(form) !== initial);
   const save = useRepoMutation(async (r, list: Cheque[], inBalance: boolean) => {
     const [edited] = list;
@@ -94,7 +99,12 @@ function ChequeEditor({ item, all, balanceDate, currency, today }: { item: Chequ
     // Cleared now: it leaves the account today. A new one added as cleared before today is history.
     if (edited.status === 'cleared' && item?.status !== 'cleared' && (item || edited.date > today)) await clearCheque(r, edited, today, inBalance);
     // Cleared today by mistake: back into a balance typed today.
-    if (item?.status === 'cleared' && edited.status !== 'cleared' && chequeDay(item) === today) await addToTodaysBalance(r, {}, today, item.amount);
+    if (item?.status === 'cleared' && edited.status !== 'cleared' && chequeDay(item) === today) await addToTodaysBalance(r, { accountId: item.accountId }, today, item.amount);
+    // Cleared today, but from another account.
+    if (item?.status === 'cleared' && edited.status === 'cleared' && chequeDay(item) === today && chequeDay(edited) === today && accountOf(item, input) !== accountOf(edited, input)) {
+      await addToTodaysBalance(r, { accountId: item.accountId }, today, item.amount);
+      await addToTodaysBalance(r, { accountId: edited.accountId }, today, -edited.amount);
+    }
   });
   const remove = useRepoMutation((r, id: string) => r.deleteCheque(id));
   const set = <K extends keyof ChequeForm>(k: K, v: ChequeForm[K]) => setForm((f) => ({ ...f, [k]: v }));
@@ -110,7 +120,7 @@ function ChequeEditor({ item, all, balanceDate, currency, today }: { item: Chequ
     if (applyLater) for (const c of later) toSave.push({ ...c, payee: cheque.payee, amount: cheque.amount });
     let inBalance = false;
     if (item && item.status !== 'cleared' && cheque.status === 'cleared') {
-      const said = await new Promise<boolean | null>((resolve) => askCleared(cheque, balanceDate, today, resolve, () => resolve(null)));
+      const said = await new Promise<boolean | null>((resolve) => askCleared(cheque, startOf(accountOf(cheque, input), input).date, today, resolve, () => resolve(null)));
       if (said === null) return;
       inBalance = said;
     }
@@ -162,6 +172,7 @@ function ChequeEditor({ item, all, balanceDate, currency, today }: { item: Chequ
           <TextField label="Payee" value={form.payee} onChangeText={(t) => set('payee', t)} placeholder="e.g. Landlord" error={errors.payee} testID="cheque-payee" />
           <MoneyField label="Amount" value={form.amount} onChange={(v) => set('amount', v)} currency={currency} error={errors.amount} testID="cheque-amount" />
           <DateField label="Date on the cheque" value={form.date} onChange={(d) => set('date', d)} error={errors.date} testID="cheque-date" />
+          {accounts.length > 1 ? <SelectField label="Paid from" value={form.where} options={accounts} onChange={(w) => set('where', w)} testID="cheque-from" /> : null}
           <TextField label="Purpose (optional)" value={form.purpose} onChangeText={(t) => set('purpose', t)} placeholder="e.g. Rent" testID="cheque-purpose" />
         </Card>
         <Card style={styles.group}>

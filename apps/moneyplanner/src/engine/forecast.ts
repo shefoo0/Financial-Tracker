@@ -204,7 +204,6 @@ export function forecast(input: PlanInput, opts: { today: ISODate; days?: number
     return compareDates(d, m) < 0 ? d : m;
   }, sbd);
   const flowFrom = addDays(earliestStart, 1);
-  const mainFrom = addDays(sbd, 1);
   const byDay = new Map<ISODate, ForecastEvent[]>();
   let balanceAsOf = totalStartingBalance(input);
   const isCash = (item: { date: ISODate; accountId?: string | null; cardId?: string | null; transferId?: string | null }) =>
@@ -226,17 +225,17 @@ export function forecast(input: PlanInput, opts: { today: ISODate; days?: number
     }
   }
 
-  // Debt payments leave the account they were paid from (scheduled ones the main account), cheques the main one. A card payment after today only moves money from the bank to
-  // the card (what the card owes is already off the balance), so it is left out of the forecast.
+  // Debt payments and cheques leave the account they were paid from (scheduled payments the main account). A card
+  // payment after today only moves money from the bank to the card (what it owes is already off the balance), so it is
+  // left out of the forecast.
   if (compareDates(flowFrom, flowTo) <= 0) {
     for (const p of debtOutflows(input, flowFrom, flowTo)) {
       if (!countsAfterStart(accountOf(p, input), p.date, input)) continue;
       if (p.kind === 'card' && compareDates(p.date, asOf) > 0) continue;
       add({ date: p.date, label: p.label, kind: 'cost', amount: p.amount, source: 'debt', refId: p.debtId });
     }
-  }
-  if (compareDates(mainFrom, flowTo) <= 0) {
-    for (const c of chequeOutflows(input, mainFrom, flowTo)) {
+    for (const c of chequeOutflows(input, flowFrom, flowTo)) {
+      if (!countsAfterStart(accountOf(c, input), chequeDay(c), input)) continue;
       add({ date: chequeDay(c), label: `Cheque to ${c.payee}`, kind: 'cost', amount: c.amount, source: 'cheque', refId: c.id });
     }
   }

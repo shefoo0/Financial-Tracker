@@ -2,7 +2,7 @@
 // occurrence, and drop the override when nothing differs any more.
 import type { Fils, ISODate, OccurrenceOverride, RecurringItem } from '@/types';
 
-export type OverridePatch = Partial<Pick<OccurrenceOverride, 'skip' | 'newDate' | 'newAmount' | 'paid'>>;
+export type OverridePatch = Partial<Pick<OccurrenceOverride, 'skip' | 'newDate' | 'newAmount' | 'paid' | 'accountId' | 'cardId'>>;
 
 export type OverrideAction = { type: 'upsert'; override: OccurrenceOverride } | { type: 'delete'; id: string } | { type: 'none' };
 
@@ -27,8 +27,12 @@ export function applyOverridePatch(
     newDate: existing?.newDate ?? null,
     newAmount: existing?.newAmount ?? null,
     paid: existing?.paid ?? false,
+    ...(existing?.accountId ? { accountId: existing.accountId } : {}),
+    ...(existing?.cardId ? { cardId: existing.cardId } : {}),
     ...patch,
   };
+  if (!merged.accountId) delete merged.accountId;
+  if (!merged.cardId) delete merged.cardId;
   if (merged.newDate === ids.originalDate) merged.newDate = null;
   if (ids.baseAmount != null && merged.newAmount === ids.baseAmount) merged.newAmount = null;
   if (isDefaultOverride(merged)) return existing ? { type: 'delete', id: existing.id } : { type: 'none' };

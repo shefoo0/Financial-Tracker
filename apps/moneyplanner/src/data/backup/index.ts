@@ -96,6 +96,7 @@ const isOverride = (v: unknown): v is OccurrenceOverride =>
   nullOr(v.newDate, isDate) &&
   nullOr(v.newAmount, isAmount) &&
   isBool(v.paid) &&
+  hasLinks(v) &&
   // Moving an occurrence to its own date is stored as "no move" (null), so it can't appear in a real backup.
   v.newDate !== v.originalDate;
 
@@ -192,6 +193,7 @@ const isCheque = (v: unknown): v is Cheque =>
   (v.status === 'upcoming' || v.status === 'cleared' || v.status === 'cancelled') &&
   nullOr(v.seriesId, isId) &&
   (v.movesOn === undefined || nullOr(v.movesOn, isDate)) &&
+  isLink(v.accountId) &&
   isStr(v.note);
 
 const isImportRecord = (v: unknown): v is ImportRecord =>

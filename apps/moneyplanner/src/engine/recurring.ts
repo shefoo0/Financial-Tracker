@@ -2,6 +2,8 @@
 import type { Fils, ISODate, Occurrence, OccurrenceOverride, RecurringItem } from '@/types';
 import { addDays, compareDates, daysInMonth, diffDays, parseISODate, toISODate } from '@/lib/dates';
 
+import { placeOfOccurrence } from './accounts';
+
 /** Hard cap on generated originals per item per call (a runaway guard). */
 const MAX_GENERATED = 20000;
 
@@ -93,8 +95,7 @@ export function expandRecurring(
       amount: o?.newAmount ?? item.amount,
       paid: o ? !!o.paid : false,
       overridden: !!o,
-      ...(item.accountId ? { accountId: item.accountId } : {}),
-      ...(item.cardId ? { cardId: item.cardId } : {}),
+      ...placeOfOccurrence(item, o),
     });
   }
   return out.sort((a, b) => compareDates(a.date, b.date) || compareDates(a.originalDate, b.originalDate));

@@ -1,7 +1,7 @@
 // Money that comes or goes before its due date: it is dated the day it happened, so today's balance moves at once.
 import type { Repository } from '@/data/repository';
 import { accountBalances } from '@/engine/balances';
-import { accountOf, cardOf, startOf } from '@/engine/accounts';
+import { accountOf, cardOf, placeOfOccurrence, startOf } from '@/engine/accounts';
 import { applyOverridePatch, type OverrideAction } from '@/features/items/overrides';
 import { compareDates } from '@/lib/dates';
 import { MAIN_ACCOUNT_ID, type Cheque, type DebtPayment, type Fils, type ISODate, type OccurrenceOverride, type PlanInput, type RecurringItem, type Transaction } from '@/types';
@@ -47,11 +47,12 @@ async function write(repo: Repository, action: OverrideAction) {
 
 /**
  * Marks one payment of a recurring item paid or unpaid. Paid before its date, it moves to today; unpaid, back to its
- * due date. `inBalance`: the user said the balance they typed today already holds it.
+ * due date. `inBalance`: the user said the balance they typed today already holds it. `place`: the account or card the
+ * user said it was paid from (its own when left out); marked unpaid, that is forgotten.
  */
 export async function setOccurrencePaid(
   repo: Repository,
-  args: { item: RecurringItem; originalDate: ISODate; existing: OccurrenceOverride | undefined; paid: boolean; today: ISODate; makeId: () => string; inBalance?: boolean },
+  args: { item: RecurringItem; originalDate: ISODate; existing: OccurrenceOverride | undefined; paid: boolean; today: ISODate; makeId: () => string; inBalance?: boolean; place?: Place },
 ): Promise<OverrideAction> {
   const { item, originalDate, existing, paid, today } = args;
   const date = existing?.newDate ?? originalDate;
@@ -59,28 +60,30 @@ export async function setOccurrencePaid(
   const early = paid && compareDates(date, today) > 0;
   // Received or paid ahead of its due date, and that is now taken back.
   const back = !paid && !!existing?.paid && !!existing.newDate && compareDates(existing.newDate, originalDate) < 0 && compareDates(existing.newDate, today) <= 0;
-  const action = applyOverridePatch(existing, { recurringId: item.id, originalDate }, { paid, ...(early ? { newDate: today } : back ? { newDate: null } : {}) }, args.makeId);
+  const chosen = paid ? args.place : { accountId: null, cardId: null };
+  const action = applyOverridePatch(existing, { recurringId: item.id, originalDate }, { paid, ...(chosen ? { accountId: chosen.accountId, cardId: chosen.cardId } : {}), ...(early ? { newDate: today } : back ? { newDate: null } : {}) }, args.makeId);
   await write(repo, action);
-  if (paid && !args.inBalance && compareDates(date, today) >= 0) await addToTodaysBalance(repo, item, today, net);
-  if (back || (!paid && existing?.paid && date === today)) await addToTodaysBalance(repo, item, date, -net);
+  if (paid && !args.inBalance && compareDates(date, today) >= 0) await addToTodaysBalance(repo, args.place ?? placeOfOccurrence(item, existing), today, net);
+  if (back || (!paid && existing?.paid && date === today)) await addToTodaysBalance(repo, placeOfOccurrence(item, existing), date, -net);
   return action;
 }
 
 /**
  * Marks a cheque cleared: its money leaves the balance today, whatever the date on it. `inBalance`: the user said the
- * balance they set already had it taken off. Returns an undo.
+ * balance they set already had it taken off. `place`: the account it left, when it is not the cheque's own. Returns an undo.
  */
-export async function clearCheque(repo: Repository, cheque: Cheque, today: ISODate, inBalance = false): Promise<() => Promise<void>> {
-  const start = (await repo.getSettings()).startingBalanceDate;
+export async function clearCheque(repo: Repository, cheque: Cheque, today: ISODate, inBalance = false, place?: Place): Promise<() => Promise<void>> {
+  const accountId = place ? place.accountId : cheque.accountId;
+  const start = startOf(accountId ?? MAIN_ACCOUNT_ID, { settings: await repo.getSettings(), accounts: await repo.listAccounts() }).date;
   // As saved: the loaded plan gives one that is due another day.
   const { movesOn: _, ...saved } = cheque;
   const day = inBalance && compareDates(start, today) < 0 && compareDates(start, cheque.date) >= 0 ? start : today;
   const ahead = compareDates(cheque.date, today) > 0;
-  await repo.upsertCheques([{ ...saved, status: 'cleared', ...(ahead ? { date: today } : day !== cheque.date ? { movesOn: day } : {}) }]);
-  if (!inBalance) await addToTodaysBalance(repo, {}, today, -cheque.amount);
+  await repo.upsertCheques([{ ...saved, status: 'cleared', ...(place ? { accountId } : {}), ...(ahead ? { date: today } : day !== cheque.date ? { movesOn: day } : {}) }]);
+  if (!inBalance) await addToTodaysBalance(repo, { accountId }, today, -cheque.amount);
   return async () => {
     await repo.upsertCheques([saved]);
-    if (!inBalance) await addToTodaysBalance(repo, {}, today, cheque.amount);
+    if (!inBalance) await addToTodaysBalance(repo, { accountId }, today, cheque.amount);
   };
 }
 

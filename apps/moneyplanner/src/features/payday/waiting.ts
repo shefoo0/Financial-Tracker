@@ -1,7 +1,7 @@
 // "Did your salary arrive?" Regular income that is due counts only once the user says it came (developer, 2026-12).
 import type { Repository } from '@/data/repository';
 import { expandRecurring } from '@/engine';
-import { accountOf, startOf } from '@/engine/accounts';
+import { accountOf, startOf, type Placed } from '@/engine/accounts';
 import { addDays, compareDates } from '@/lib/dates';
 import type { ISODate, OccurrenceOverride, PlanInput, WaitingIncome } from '@/types';
 
@@ -56,12 +56,12 @@ export const waitForAnswers = (input: PlanInput, today: ISODate): PlanInput => w
 /** True when the balance was set after the money was due, so it may already be in it. */
 export const mayBeInBalance = (w: WaitingIncome): boolean => compareDates(w.balanceDate, w.originalDate) >= 0;
 
-/** "Yes": received on its due date, or today when it came late. `inBalance`: the balance the user set already holds it. */
-export async function incomeArrived(repo: Repository, input: PlanInput, w: WaitingIncome, today: ISODate, makeId: () => string, inBalance = false): Promise<() => Promise<void>> {
+/** "Yes": received on its due date, or today when it came late. `inBalance`: the balance the user set already holds it. `chosen`: the account it went into, when it is not the item's own. */
+export async function incomeArrived(repo: Repository, input: PlanInput, w: WaitingIncome, today: ISODate, makeId: () => string, inBalance = false, chosen?: Placed): Promise<() => Promise<void>> {
   const date = inBalance ? w.balanceDate : w.postponed ? today : w.date;
-  const place = input.recurring.find((r) => r.id === w.recurringId) ?? {};
+  const place = chosen ?? input.recurring.find((r) => r.id === w.recurringId) ?? {};
   const row = moved(w, date, makeId());
-  await repo.upsertOverride({ ...row, newDate: date === w.originalDate ? null : date, paid: true });
+  await repo.upsertOverride({ ...row, newDate: date === w.originalDate ? null : date, paid: true, ...(chosen ? { accountId: chosen.accountId } : {}) });
   if (!inBalance) await addToTodaysBalance(repo, place, date, w.amount);
   return async () => {
     if (w.override) await repo.upsertOverride(w.override);

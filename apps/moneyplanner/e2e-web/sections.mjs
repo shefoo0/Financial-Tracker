@@ -915,6 +915,21 @@ add('14 Accounts (milestone 3b)', async (d, step) => {
     if (sav === 0) throw new Error('Move money did not change the Savings balance');
     await d.back();
   });
+  await step('Pro: "Paid" on Home asks which account, uses it and can be undone; a cheque remembers its account', async () => {
+    if (!proBuild) return;
+    const row = async (name) => d.page.locator('[data-testid^="dashboard-upcoming-"]').filter({ visible: true }).evaluateAll((els, x) => els.findIndex((e) => e.innerText.includes(x)), name);
+    await d.tab('Home'); await d.see('Salary');
+    await d.tap(`#upcoming-paid-${await row('Salary')}`); await d.see('Received into which account?'); await d.settle(500); await d.shot('home-received-into');
+    await d.alertPick('No, add it'); // The balance was typed today: is it already in it?
+    await d.tapIn('paid-from-sheet', 'Savings'); await d.see(/Salary marked as received into Savings/); await d.settle(400); await d.shot('home-received-undo');
+    await d.tap('Undo');
+    const iso = (n) => { const x = new Date(Date.now() + n * 864e5); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`; };
+    await d.tab('Plan'); await d.tap('#plan-open-cheques'); await d.tap('#cheques-add'); await d.see('#cheque-screen');
+    await d.type('#cheque-payee', 'Dentist'); await d.type('#cheque-amount', '100'); await d.type('#cheque-date', iso(3));
+    await d.tap('#cheque-from'); await d.tapIn('cheque-from-options', 'Savings'); await d.settle(400); await d.shot('cheque-from'); await d.tap('#cheque-save-bottom');
+    await d.see('Dentist'); await d.tab('Home'); await d.see('Cheque to Dentist'); await d.alertPick('No, take it off');
+    await d.tap(`#upcoming-paid-${await row('Dentist')}`); await d.see(/Cheque to Dentist marked as cleared from Savings/); await d.tap('Undo'); await d.clearAlerts();
+  });
   await step('Pro: pay a card from Savings: the amount due is filled in and nothing is owed after; then change the account', async () => {
     if (!proBuild) return;
     const iso = (n) => { const x = new Date(Date.now() + n * 864e5); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`; };

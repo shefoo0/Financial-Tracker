@@ -2,7 +2,7 @@
 
 ## 1.0.0 (versionCode 4), closed test update
 
-Cheques and debt payments in Spending by category (Home) and in Month's summary (asked by the developer 2026-12-29). Card payments: the account they were paid from can be chosen and changed; a card statement asks whether older purchases are still to pay. Database v9 (one new column; older data reads as before). Listing: release notes only; store forms: no change.
+Cheques and debt payments in Spending by category (Home) and in Month's summary (asked by the developer 2026-12-29). Card payments: the account they were paid from can be chosen and changed; a card statement asks whether older purchases are still to pay. "Paid" on any payment asks which account it came from when there are several. Database v9 (new account columns; older data reads as before). Listing: release notes only; store forms: no change.
 
 ## 1.0.0 (versionCode 3), closed test update
 

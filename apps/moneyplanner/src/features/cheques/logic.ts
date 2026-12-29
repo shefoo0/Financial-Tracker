@@ -1,6 +1,7 @@
 // Cheque helpers: validation, series dates, grouping and the "covered or short" fact.
 import { chequeDay, forecast } from '@/engine';
 import { addDays, addMonths, compareDates, diffDays, isValidISODate } from '@/lib/dates';
+import { MAIN_WHERE, placeOf, whereOf, type Where } from '@/features/accounts/where';
 import { newId } from '@/lib/id';
 import type { Cheque, ChequeStatus, Fils, ISODate, PlanInput } from '@/types';
 
@@ -16,15 +17,17 @@ export interface ChequeForm {
   purpose: string;
   status: ChequeStatus;
   note: string;
+  /** The account it is drawn on ('main' or 'acc:<id>'). */
+  where: Where;
 }
 export type ChequeField = 'payee' | 'amount' | 'date';
 
 export function emptyChequeForm(now: ISODate): ChequeForm {
-  return { payee: '', amount: null, date: now, purpose: '', status: 'upcoming', note: '' };
+  return { payee: '', amount: null, date: now, purpose: '', status: 'upcoming', note: '', where: MAIN_WHERE };
 }
 
 export function formFromCheque(c: Cheque): ChequeForm {
-  return { payee: c.payee, amount: c.amount, date: c.date, purpose: c.purpose, status: c.status, note: c.note };
+  return { payee: c.payee, amount: c.amount, date: c.date, purpose: c.purpose, status: c.status, note: c.note, where: whereOf({ accountId: c.accountId }) };
 }
 
 export function validateCheque(form: ChequeForm, base: Pick<Cheque, 'id'> & Partial<Cheque>): { cheque: Cheque | null; errors: Partial<Record<ChequeField, string>> } {
@@ -43,6 +46,7 @@ export function validateCheque(form: ChequeForm, base: Pick<Cheque, 'id'> & Part
       purpose: form.purpose.trim(),
       status: form.status,
       note: form.note.trim(),
+      ...placeOf(form.where),
       ...(base.movesOn && form.date === base.date && form.status === 'cleared' ? { movesOn: base.movesOn } : {}),
     },
     errors,
