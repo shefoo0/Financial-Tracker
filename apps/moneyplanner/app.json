@@ -9,7 +9,7 @@
     "userInterfaceStyle": "automatic",
     "ios": {
       "bundleIdentifier": "com.shefoo.moneyplanner",
-      "buildNumber": "6",
+      "buildNumber": "7",
       "supportsTablet": false,
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false
@@ -47,7 +47,7 @@
       },
       "predictiveBackGestureEnabled": false,
       "package": "com.shefoo.moneyplanner",
-      "versionCode": 6,
+      "versionCode": 7,
       "permissions": [
         "android.permission.POST_NOTIFICATIONS",
         "android.permission.RECEIVE_BOOT_COMPLETED",
@@ -140,6 +140,7 @@
       ],
       "./plugins/with-mlkit-ocr-dependency",
       "./plugins/with-proguard-rules",
+      "./plugins/with-private-recents",
       "expo-iap",
       [
         "react-native-google-mobile-ads",

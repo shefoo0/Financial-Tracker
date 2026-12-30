@@ -1,5 +1,9 @@
 # Money Planner releases
 
+## 1.0.0 (versionCode 7), closed test update
+
+Amounts no longer show in Android's recent apps view (asked by the developer 2026-12-30). Android 13 and newer still allow screenshots; Android 12 and older block them inside the app. Holds all of versionCode 6. Listing: release notes only; privacy page and store forms: no change.
+
 ## 1.0.0 (versionCode 6), closed test update
 
 Fixes from the first whole-app audit (app-auditor, 2026-12-29), each with a test: a card payment made in another month than its bill is counted once (worked out from the data each time, so payments saved by earlier versions are right too); a payment between two due days asks which one it is for; a card's statement agrees with what the app counts as paid and with a card just added; a purchase matched from an SMS is not added again by the monthly statement; balances typed today stay right when a bill, cheque or imported item is matched, changed or deleted; ticks taken off on the review stay off. An import and the balances it moves are saved together. Holds all of versionCode 5. Listing: release notes only; privacy page: one line on matched rows; store forms: no change.
