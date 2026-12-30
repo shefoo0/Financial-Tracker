@@ -1,0 +1,28 @@
+# Ends while typing in a field low on a full-screen form: scripts/check-keyboard.mjs then measures that it is above the keyboard.
+appId: com.shefoo.moneyplanner
+name: Keyboard on a form
+---
+- launchApp:
+    clearState: true
+- runFlow: ../.maestro/common/skip-setup.yaml
+- tapOn:
+    id: tab-plan
+- scrollUntilVisible:
+    element:
+      id: plan-open-debts
+    visibilityPercentage: 50
+- tapOn:
+    id: plan-open-debts
+- tapOn:
+    id: debts-add-loan
+- assertVisible:
+    id: debt-screen
+- waitForAnimationToEnd:
+    timeout: 3000
+- scrollUntilVisible:
+    element:
+      id: debt-monthly
+    direction: DOWN
+- tapOn:
+    id: debt-monthly
+- inputText: "1500"

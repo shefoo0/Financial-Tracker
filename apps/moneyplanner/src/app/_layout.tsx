@@ -8,7 +8,7 @@ import { useEffect, type ReactNode } from "react";
 import { Platform } from "react-native";
 import { useFonts } from "expo-font";
 
-import { Button, EmptyState, Opening, OpeningStill, Screen } from "@/components/ui";
+import { Button, EmptyState, KeyboardRoot, Opening, OpeningStill, Screen } from "@/components/ui";
 import { FontFamily } from "@/constants/theme";
 import { ProfileProvider } from "@/data/profiles/ProfileProvider";
 import { ProProvider } from "@/lib/pro";
@@ -181,46 +181,48 @@ export default function RootLayout() {
   const [fontsReady, fontsFailed] = useFonts(WEB_FONTS as Record<string, number>);
   if (!fontsReady && !fontsFailed) return null;
   return (
-    <ProfileProvider
-      renderLoading={() => (
-        <Themed>
-          <OpeningStill />
-        </Themed>
-      )}
-      renderError={(error, retry) => (
-        <Themed>
-          <HideSplash />
-          <Screen>
-            <EmptyState
-              title="Your data couldn't be opened"
-              message={`Nothing has been deleted. Try again, and if it keeps happening, restore a backup from Settings. (${error})`}
-              action={
-                <Button label="Try again" onPress={retry} testID="retry-open" />
-              }
-            />
-          </Screen>
-        </Themed>
-      )}
-    >
-      <ProProvider>
-        <LookProvider>
-        <Themed>
-          <HideSplash />
-          <AlertScheduler />
-          <AutoBackup />
-          <WidgetSync />
-          <AdsProvider>
-          <LockGate>
-            <IncomingShareHandler />
-            <NotificationOpener />
-            <AppStack />
-            <StartAd />
-            <Opening />
-          </LockGate>
-          </AdsProvider>
-        </Themed>
-        </LookProvider>
-      </ProProvider>
-    </ProfileProvider>
+    <KeyboardRoot>
+      <ProfileProvider
+        renderLoading={() => (
+          <Themed>
+            <OpeningStill />
+          </Themed>
+        )}
+        renderError={(error, retry) => (
+          <Themed>
+            <HideSplash />
+            <Screen>
+              <EmptyState
+                title="Your data couldn't be opened"
+                message={`Nothing has been deleted. Try again, and if it keeps happening, restore a backup from Settings. (${error})`}
+                action={
+                  <Button label="Try again" onPress={retry} testID="retry-open" />
+                }
+              />
+            </Screen>
+          </Themed>
+        )}
+      >
+        <ProProvider>
+          <LookProvider>
+          <Themed>
+            <HideSplash />
+            <AlertScheduler />
+            <AutoBackup />
+            <WidgetSync />
+            <AdsProvider>
+            <LockGate>
+              <IncomingShareHandler />
+              <NotificationOpener />
+              <AppStack />
+              <StartAd />
+              <Opening />
+            </LockGate>
+            </AdsProvider>
+          </Themed>
+          </LookProvider>
+        </ProProvider>
+      </ProfileProvider>
+    </KeyboardRoot>
   );
 }

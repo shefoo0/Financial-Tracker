@@ -243,5 +243,5 @@ New:
 - Paid asks which bank, cash account or card it came from.
 - Spending by category and Month show cheques and debt payments.
 - Amounts stay hidden in recent apps.
-Fixed: late or early card payments, bank messages counted twice, refunds and transfers.
+Fixed: fields hidden by the keyboard, late or early card payments, messages counted twice.
 Tell us what is slow or confusing.

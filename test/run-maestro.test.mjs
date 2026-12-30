@@ -143,3 +143,13 @@ echo "[Passed] B"
   assert.equal(r.status, 1);
   assert.match(r.stdout, /Last taps in 01-a:\nTapping at \(10, 20\)/);
 });
+
+test("a check after each flow runs on passed flows, and fails the flow", () => {
+  const { dir, env } = setup(ANDROID);
+  const good = run(dir, { ...env, MAESTRO_AFTER_FLOW: `echo checked >> "${join(dir, "after")}"` });
+  assert.equal(good.status, 0, good.stdout + good.stderr);
+  assert.equal(readFileSync(join(dir, "after"), "utf8"), "checked\nchecked\n");
+  const bad = run(dir, { ...env, MAESTRO_AFTER_FLOW: "exit 1" });
+  assert.equal(bad.status, 1);
+  assert.match(bad.stdout, /Failed flows: 01-a 02-b/);
+});

@@ -143,7 +143,7 @@ export function checkApp(appDir) {
   const known = knownIds(source);
   const tabs = tabNames(appDir);
   const files = [];
-  for (const dir of [".maestro", ".maestro-screens", ".maestro-consent"]) {
+  for (const dir of [".maestro", ".maestro-screens", ".maestro-consent", ".maestro-keyboard"]) {
     const d = join(appDir, dir);
     if (!existsSync(d)) continue;
     for (const name of readdirSync(d)) if (name.endsWith(".yaml")) files.push(join(d, name));

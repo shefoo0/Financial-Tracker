@@ -4,6 +4,8 @@
 # testIDs from `maestro hierarchy`) straight into the GitHub Actions log: the
 # screenshots are in the artifact, but the log is quicker to read.
 #
+# MAESTRO_AFTER_FLOW: a command to run while the screen is still as a passed flow left it; the flow fails when it does.
+#
 #   scripts/run-maestro.sh <flows folder> <debug output folder> [maestro --device args...]
 set -uo pipefail
 mkdir -p "${2:-.}"
@@ -73,6 +75,7 @@ for flow in "$flows_dir"/*.yaml; do
     wait_for_steady_device
     run_flow "$@" && ok=1
   done
+  if [ "$ok" = 1 ] && [ -n "${MAESTRO_AFTER_FLOW:-}" ]; then limit 240 bash -c "$MAESTRO_AFTER_FLOW" || ok=0; fi
   if [ "$ok" = 1 ]; then
     echo "::endgroup::"
   else

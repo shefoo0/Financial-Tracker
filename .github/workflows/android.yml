@@ -267,6 +267,9 @@ jobs:
           script: |
             adb install -r out/*.apk
             mkdir -p maestro-debug && scripts/run-maestro.sh "apps/$APP/$FLOWS" maestro-debug
+            # The emulator hides the keyboard when it has a hardware one: show it, then check that fields stay above it.
+            adb shell settings put secure show_ime_with_hard_keyboard 1
+            if [ -d "apps/$APP/.maestro-keyboard" ] && [ "$FLOWS" = .maestro ]; then MAESTRO_AFTER_FLOW="node scripts/check-keyboard.mjs" scripts/run-maestro.sh "apps/$APP/.maestro-keyboard" maestro-debug/keyboard; fi
 
       - uses: actions/upload-artifact@v4
         if: always() && steps.flows.outputs.found == 'true'

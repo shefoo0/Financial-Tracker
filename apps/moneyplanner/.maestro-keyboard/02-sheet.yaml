@@ -1,0 +1,24 @@
+# Ends while typing in a sheet at the bottom of the screen (see 01-form.yaml).
+appId: com.shefoo.moneyplanner
+name: Keyboard on a sheet
+---
+- launchApp:
+    clearState: true
+- runFlow: ../.maestro/common/skip-setup.yaml
+- tapOn:
+    id: tab-budget
+- scrollUntilVisible:
+    element:
+      id: budget-goals-start
+    direction: DOWN
+- tapOn:
+    id: budget-goals-start
+- assertVisible:
+    id: goals-screen
+- tapOn:
+    id: goals-start-school
+- waitForAnimationToEnd:
+    timeout: 3000
+- tapOn:
+    id: goal-target
+- inputText: "6000"

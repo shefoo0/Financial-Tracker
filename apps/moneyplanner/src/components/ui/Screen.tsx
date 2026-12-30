@@ -1,11 +1,12 @@
 import { HeaderShownContext } from 'expo-router/react-navigation';
 import { createContext, type ReactNode, useContext, useMemo, useState } from 'react';
-import { type LayoutChangeEvent, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { type LayoutChangeEvent, Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { MaxContentWidth, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { hiddenFromA11y } from './internal';
+import { KeyboardScroll } from './keyboard';
 import { ScrollLockContext } from './scrollLock';
 import { T } from './text';
 
@@ -60,15 +61,14 @@ export function Screen({
     <SafeAreaView style={[styles.screen, { backgroundColor: c.field }]} edges={underHeader ? ['left', 'right'] : ['top', 'left', 'right']} testID={testID}>
       <View style={[styles.screen, { backgroundColor: c.background }]}>
         {scroll ? (
-          <ScrollView
+          <KeyboardScroll
             contentContainerStyle={styles.scrollContent}
             keyboardShouldPersistTaps="handled"
             keyboardDismissMode="on-drag"
-            automaticallyAdjustKeyboardInsets
             scrollEnabled={holds === 0}
             testID={testID ? `${testID}-scroll` : undefined}>
             {inner}
-          </ScrollView>
+          </KeyboardScroll>
         ) : (
           inner
         )}

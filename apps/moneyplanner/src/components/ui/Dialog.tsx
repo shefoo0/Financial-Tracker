@@ -1,9 +1,10 @@
 import { type ReactNode } from 'react';
-import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet } from 'react-native';
+import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { KeyboardSpace } from './keyboard';
 
 /** A small form in a box in the middle of the screen. It scrolls when it is taller than the space above the keyboard. */
 export function Dialog({ visible, onClose, children, testID }: { visible: boolean; onClose: () => void; children: ReactNode; testID?: string }) {
@@ -11,20 +12,21 @@ export function Dialog({ visible, onClose, children, testID }: { visible: boolea
   const insets = useSafeAreaInsets();
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        accessibilityViewIsModal
-        style={[styles.back, { backgroundColor: c.scrimLight, paddingTop: insets.top + Spacing.three, paddingBottom: insets.bottom + Spacing.three }]}>
-        <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityRole="button" accessibilityLabel="Close" />
-        <ScrollView
-          testID={testID}
-          style={[styles.box, { backgroundColor: c.backgroundElement, borderColor: c.border }]}
-          contentContainerStyle={styles.inside}
-          keyboardShouldPersistTaps="handled"
-          showsVerticalScrollIndicator={false}>
-          {children}
-        </ScrollView>
-      </KeyboardAvoidingView>
+      <View accessibilityViewIsModal style={{ flex: 1, backgroundColor: c.scrimLight }}>
+        <KeyboardSpace>
+          <View style={[styles.back, { paddingTop: insets.top + Spacing.three, paddingBottom: insets.bottom + Spacing.three }]}>
+            <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityRole="button" accessibilityLabel="Close" />
+            <ScrollView
+              testID={testID}
+              style={[styles.box, { backgroundColor: c.backgroundElement, borderColor: c.border }]}
+              contentContainerStyle={styles.inside}
+              keyboardShouldPersistTaps="handled"
+              showsVerticalScrollIndicator={false}>
+              {children}
+            </ScrollView>
+          </View>
+        </KeyboardSpace>
+      </View>
     </Modal>
   );
 }

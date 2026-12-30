@@ -15,6 +15,7 @@ export { Dialog } from './Dialog';
 export { SectionHeader } from './SectionHeader';
 export { Button } from './Button';
 export { TextField } from './TextField';
+export { KeyboardRoot } from './keyboard';
 export { KeyboardDoneBar } from './KeyboardDoneBar';
 export { MoneyField } from './MoneyField';
 export { DateField } from './DateField';

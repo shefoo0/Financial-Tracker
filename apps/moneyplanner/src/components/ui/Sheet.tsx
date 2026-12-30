@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { MaxContentWidth, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { KeyboardSpace } from './keyboard';
 import { useReduceMotion } from './Skeleton';
 import { T } from './text';
 
@@ -44,21 +45,25 @@ export function Sheet({
   const translateY = useRise(visible);
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <View style={[styles.modalContainer, { backgroundColor: c.scrim }]} accessibilityViewIsModal>
-        <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityRole="button" accessibilityLabel="Close" />
-        <Animated.View
-          testID={testID}
-          style={[styles.sheet, { transform: [{ translateY }], backgroundColor: c.background, paddingBottom: Math.max(insets.bottom, Spacing.three) }]}>
-          <View style={[styles.handle, { backgroundColor: c.textSecondary }]} />
-          {title ? (
-            <T variant="heading" accessibilityRole="header" style={{ marginBottom: Spacing.two }}>
-              {title}
-            </T>
-          ) : null}
-          <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
-            {children}
-          </ScrollView>
-        </Animated.View>
+      <View style={{ flex: 1, backgroundColor: c.scrim }} accessibilityViewIsModal>
+        <KeyboardSpace>
+          <View style={styles.modalContainer}>
+            <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityRole="button" accessibilityLabel="Close" />
+            <Animated.View
+              testID={testID}
+              style={[styles.sheet, { transform: [{ translateY }], backgroundColor: c.background, paddingBottom: Math.max(insets.bottom, Spacing.three) }]}>
+              <View style={[styles.handle, { backgroundColor: c.textSecondary }]} />
+              {title ? (
+                <T variant="heading" accessibilityRole="header" style={{ marginBottom: Spacing.two }}>
+                  {title}
+                </T>
+              ) : null}
+              <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+                {children}
+              </ScrollView>
+            </Animated.View>
+          </View>
+        </KeyboardSpace>
       </View>
     </Modal>
   );

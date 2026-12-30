@@ -2,7 +2,7 @@
 
 ## 1.0.0 (versionCode 7), closed test update
 
-Amounts no longer show in Android's recent apps view (asked by the developer 2026-12-30). Android 13 and newer still allow screenshots; Android 12 and older block them inside the app. Holds all of versionCode 6. Listing: release notes only; privacy page and store forms: no change.
+Amounts no longer show in Android's recent apps view (asked by the developer 2026-12-30). Android 13 and newer still allow screenshots; Android 12 and older block them inside the app. A field being typed in stays above the keyboard on every screen, sheet and dialog (reported by the developer 2026-12-30: Android 15 and newer no longer make room for it; new free package `react-native-keyboard-controller`, MIT); the emulator run now measures it. Holds all of versionCode 6. Listing: release notes only; privacy page and store forms: no change.
 
 ## 1.0.0 (versionCode 6), closed test update
 

@@ -95,6 +95,7 @@ publish.
   (release builds sign with the upload key from env vars), `store-lookup.mjs`
   (real ratings, prices, and low-star and 5-star reviews from both stores, for research),
   `run-maestro.sh` (runs each Maestro flow in CI and prints the screen on a failure),
+  `check-keyboard.mjs` (on the emulator, after each flow in `.maestro-keyboard/`: the field being typed in is above the keyboard),
   `preflight.mjs` (every GitHub workflow check, run locally in CI order, before any device run).
 - `ideas/` — research shortlists from `/find-ideas`.
 - `docs/` — generated GitHub Pages site; don't edit by hand.
