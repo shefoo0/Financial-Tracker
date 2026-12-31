@@ -236,12 +236,10 @@ No login or account: everything works offline on the device. Pro is sold three w
 
 ## Release notes
 
-New:
-- Import matches your bank's rows with what you already added. See each match and change it.
-- Cards show each statement: what it was for, and what paid it.
-- Search from Month, Add again, and Your week.
-- Paid asks which bank, cash account or card it came from.
-- Spending by category and Month show cheques and debt payments.
-- Amounts stay hidden in recent apps.
-Fixed: fields hidden by the keyboard, late or early card payments, messages counted twice.
-Tell us what is slow or confusing.
+Welcome to the first test version of Money Planner.
+- See your balance for the weeks ahead, with bills, salary, loans, cards and cheques.
+- Know what is safe to spend until payday.
+- Budget from payday to payday, and save for goals.
+- Import a bank statement: your first import is free.
+- No account and no bank link. Your data is kept on your phone.
+Please tell us what is slow, confusing or wrong.

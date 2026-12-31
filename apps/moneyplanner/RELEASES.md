@@ -1,8 +1,12 @@
 # Money Planner releases
 
-## 1.0.0 (versionCode 7), closed test update
+## 1.0.0 (versionCode 7), Google Play closed test: the first upload
 
 Amounts no longer show in Android's recent apps view (asked by the developer 2026-12-30). Android 13 and newer still allow screenshots; Android 12 and older block them inside the app. A field being typed in stays above the keyboard on every screen, sheet and dialog (reported by the developer 2026-12-30: Android 15 and newer no longer make room for it; new free package `react-native-keyboard-controller`, MIT); the emulator run now measures it. Holds all of versionCode 6. Listing: release notes only; privacy page and store forms: no change.
+
+Signed release, sample ads: run 52836812640 (889e933), 12 of 12 flows and 4 of 4 keyboard checks passed; artifact `moneyplanner-1.0.0-7-android`, kept until 2027-01-14.
+
+Nothing was uploaded to Google Play before this version (told by the developer 2026-12-30), so versionCodes 1 to 6 are skipped. Upload: waiting for the developer. Write the date of the closed test's 14 days here once 12 testers have joined.
 
 ## 1.0.0 (versionCode 6), closed test update
 
@@ -44,7 +48,7 @@ Test build run 51853892520 and signed release run 51857870322 (a3ba64d): 11 of 1
 | European consent form | Run 51665625366 (ee101eb): 3 of 3 flows passed |
 | Test build | Run 51660238465 (ee101eb): 11 of 11 flows passed |
 | Signed release, sample ads (`real_ads=false`) | Run 51669034698 (main, ee101eb): 11 of 11 flows passed; artifact `moneyplanner-1.0.0-1-android`, kept until 2027-01-07 |
-| Upload to the closed testing track | Uploaded and sent for review by the developer (told 2026-12-25); waiting for Google |
+| Upload to the closed testing track | Never uploaded (corrected by the developer 2026-12-30); versionCode 7 is the first upload |
 | 12 or more testers for 14 days in a row | Not started: write the start date here |
 | Pro products and the Play licence key | After the first upload |
 | Production access, then a release with `real_ads=true` | After the closed test |
